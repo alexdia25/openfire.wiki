@@ -14,7 +14,38 @@ them in order for the first time: narrative, worked examples, real commands you 
 For a diagram of how the pieces fit together (the offline pipeline, the runtime's modules),
 see [`docs/ARCHITECTURE.md`](https://github.com/alexdia25/openfire/blob/main/docs/ARCHITECTURE.md).
 
-**Read them in this order:**
+## The one rule that overrides everything else here
+
+**Never commit extracted game assets or decompiled code to this repository.** Every
+converter writes its output to `/build/`, which is gitignored. Every Ghidra project lives
+outside this repo entirely (`C:\Users\Alex\Documents\code\tools\ghidra_projects\`), because
+a Ghidra project file *is* a disassembled/decompiled copy of the copyrighted binary. What's
+committed here is original analysis and original code: which byte means what, and the
+converter that acts on that knowledge — never the game's own bytes or code. See
+`docs/PORTING_PLAN.md` section 0 for the full legal rationale.
+
+This is also why the images in `docs/process/images/` are either original schematic
+diagrams (redrawn to illustrate a finding, not real cel pixels) or, where noted, a
+synthetic debug visualization whose colours are procedurally assigned by numeric ID
+(`tools/convert_rfm.py`'s `render_debug_png()`) rather than sampled from the game's own
+art — never a crop of real extracted sprite art, even a small one.
+
+## Where things actually live
+
+| What | Where |
+|---|---|
+| The plan / current ground truth | `docs/PORTING_PLAN.md` |
+| This walkthrough | `docs/process/` |
+| Converters (Python, no dependencies) | `tools/*.py` |
+| Ghidra scripts (Java, compiled on the fly) | `tools/ghidra_scripts/` |
+| Dumped lookup tables from the binary | `tools/data/` |
+| Your own copy of the game | `C:\Users\Alex\Documents\returnfire` (not in this repo) |
+| Ghidra + JDK + the analysis project | `C:\Users\Alex\Documents\code\tools\` (not in this repo) |
+| Converter output | `build/` (gitignored, regenerate any time) |
+
+
+## Every worked example, in order
+
 
 1. [**Setting up the toolchain**](01-setting-up-the-toolchain) — what's installed, where,
    and why it has to run headless (no GUI automation available to an AI agent).
@@ -297,80 +328,6 @@ see [`docs/ARCHITECTURE.md`](https://github.com/alexdia25/openfire/blob/main/doc
     does aim the turret independently of the hull's own heading -- this project doesn't model
     that yet, a documented simplification, not touched by this fix.
 
-## The one rule that overrides everything else here
-
-**Never commit extracted game assets or decompiled code to this repository.** Every
-converter writes its output to `/build/`, which is gitignored. Every Ghidra project lives
-outside this repo entirely (`C:\Users\Alex\Documents\code\tools\ghidra_projects\`), because
-a Ghidra project file *is* a disassembled/decompiled copy of the copyrighted binary. What's
-committed here is original analysis and original code: which byte means what, and the
-converter that acts on that knowledge — never the game's own bytes or code. See
-`docs/PORTING_PLAN.md` section 0 for the full legal rationale.
-
-This is also why the images in `docs/process/images/` are either original schematic
-diagrams (redrawn to illustrate a finding, not real cel pixels) or, where noted, a
-synthetic debug visualization whose colours are procedurally assigned by numeric ID
-(`tools/convert_rfm.py`'s `render_debug_png()`) rather than sampled from the game's own
-art — never a crop of real extracted sprite art, even a small one.
-
-## Where things actually live
-
-| What | Where |
-|---|---|
-| The plan / current ground truth | `docs/PORTING_PLAN.md` |
-| This walkthrough | `docs/process/` |
-| Converters (Python, no dependencies) | `tools/*.py` |
-| Ghidra scripts (Java, compiled on the fly) | `tools/ghidra_scripts/` |
-| Dumped lookup tables from the binary | `tools/data/` |
-| Your own copy of the game | `C:\Users\Alex\Documents\returnfire` (not in this repo) |
-| Ghidra + JDK + the analysis project | `C:\Users\Alex\Documents\code\tools\` (not in this repo) |
-| Converter output | `build/` (gitignored, regenerate any time) |
-
-
-## Every worked example, in order
-
-1. [setting up the toolchain](01-setting-up-the-toolchain)
-2. [easy formats first](02-easy-formats-first)
-3. [ghidra workflow](03-ghidra-workflow)
-4. [worked example rfm format](04-worked-example-rfm-format)
-5. [worked example art car](05-worked-example-art-car)
-6. [verification philosophy](06-verification-philosophy)
-7. [try it yourself](07-try-it-yourself)
-8. [worked example art id mapping](08-worked-example-art-id-mapping)
-9. [worked example effect tint colour](09-worked-example-effect-tint-colour)
-10. [worked example target respawn](10-worked-example-target-respawn)
-11. [worked example edtn chunk](11-worked-example-edtn-chunk)
-12. [worked example header body](12-worked-example-header-body)
-13. [worked example reticle not swatch](13-worked-example-reticle-not-swatch)
-14. [worked example music mechanism](14-worked-example-music-mechanism)
-15. [worked example resolution and tick rate](15-worked-example-resolution-and-tick-rate)
-16. [worked example 3d projection](16-worked-example-3d-projection)
-17. [worked example reference iso](17-worked-example-reference-iso)
-18. [worked example vtable flip](18-worked-example-vtable-flip)
-19. [worked example asset registry](19-worked-example-asset-registry)
-20. [worked example palette offset](20-worked-example-palette-offset)
-21. [worked example vehicle mirroring bug](21-worked-example-vehicle-mirroring-bug)
-22. [worked example weapons and targets](22-worked-example-weapons-and-targets)
-23. [worked example enemy ai first pass](23-worked-example-enemy-ai-first-pass)
-24. [worked example capture the flag lead](24-worked-example-capture-the-flag-lead)
-25. [worked example turning sprite video](25-worked-example-turning-sprite-video)
-26. [worked example flag spawn condition](26-worked-example-flag-spawn-condition)
-27. [worked example terrain perspective](27-worked-example-terrain-perspective)
-28. [worked example 3d camera scaffold](28-worked-example-3d-camera-scaffold)
-29. [worked example baked terrain 3d](29-worked-example-baked-terrain-3d)
-30. [worked example billboard vehicle 3d](30-worked-example-billboard-vehicle-3d)
-31. [worked example vehicle roster](31-worked-example-vehicle-roster)
-32. [worked example ground decal prototype](32-worked-example-ground-decal-prototype)
-33. [worked example phase4 projectiles markers flag](33-worked-example-phase4-projectiles-markers-flag)
-34. [worked example decoration not tile art](34-worked-example-decoration-not-tile-art)
-35. [worked example coastal decoration mechanism](35-worked-example-coastal-decoration-mechanism)
-36. [worked example decorations in 3d](36-worked-example-decorations-in-3d)
-37. [worked example real tank geometry](37-worked-example-real-tank-geometry)
-38. [worked example classification audit](38-worked-example-classification-audit)
-39. [worked example real turret and barrel](39-worked-example-real-turret-and-barrel)
-40. [worked example turret tip linkage](40-worked-example-turret-tip-linkage)
-41. [worked example decorations as 3d entities](41-worked-example-decorations-as-3d-entities)
-42. [worked example turret facing backwards](42-worked-example-turret-facing-backwards)
 43. [worked example camera and tank scale](43-worked-example-camera-and-tank-scale)
 44. [worked example traced world scale](44-worked-example-traced-world-scale)
 45. [worked example traced vehicle movement](45-worked-example-traced-vehicle-movement)
