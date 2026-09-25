@@ -137,3 +137,20 @@ The net effect: every effect is 2 to 22 dB quieter (most 4 to 11) and the music 
 - **Positional gain and pan:** the steppers' gains for a voice with a source object (the distance function `FUN_00410df0`, which side each gain belongs to) are read only as far as the falloff; the port plays every cue at gain 1.0 and centre.
 - **The 20-voice priority cut and the priority itself** (the port's pool of 8 steals the oldest).
 - Whether the balance sounds right: nobody has listened.
+
+## Addendum: crushing a plant played its sound twenty times over
+
+A tank driving over a bush was "super loud and strange". The pick was right; the trigger was not.
+
+**The pick.** The bush's tile callback `FUN_00436640` (`DisasmForce.java 0x436640 0x4366f0`) plays no sound itself: once the vehicle is faster than `0x8000` and is not a Jeep it starts the entry's second effect record (`CALL 0x0042e8c0` with `[EBX + 0x28]`, the crush record, document 54). That record's script (`explosion_records.json`, `0x4451b8`) is `WAIT 1, DRAW_LIST 7, SOUND 13, TILE_STATE, END`. `SOUND 13` goes through the master index table: `0x44b9a0 + 13 * 4 = 0x44b9d4`, whose value is `0x44b6b8`: **BushCrush**, level `0x1111` (-7.4 dB), pitch 0. One sound, once per crush.
+
+**The bug.** The port started that sound in the tile callback, `_tile_blocks_vehicle`, which the drive code runs up to three times a tick for as long as the tank overlaps the bush's shape. `_crush_tile` returned early on the second call, but the emit after it did not, so the sample restarted every call until the effect cleared the tile: copies of the same sound stacked on top of each other (the pool of eight voices steals the oldest), far louder than one and phased. `tools/tests/crush_sound_check.gd` reproduced it: twenty collision tests against one bush gave 20 cues.
+
+```gdscript
+			if v.speed > crush_speed:
+				if _crush_tile(t, id):   # true only for the call that starts the crush
+					v.sound_cue.emit("BushCrush")
+				return false
+```
+
+`_crush_tile` now returns whether this call started the crush. The crate callback (`0x436a50`, ids 47 and 48) crushes with the ordinary destroy record, whose first sound is `BushCrush` (`DESTROY_SOUND_CUES`, document 84): it was silent in the port and now plays that cue, once. The check now gives one cue for twenty tests. The other emit sites in `game/` were read for the same pattern (a gate, the rotor's landing `Servo`, the fuel warning, the rearm `Ding`, the compass chime): each is guarded by an edge or a timer.
