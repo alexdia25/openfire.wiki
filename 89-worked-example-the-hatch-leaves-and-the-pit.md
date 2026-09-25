@@ -173,7 +173,7 @@ Measured: the leaves appear at tick 10 at offset 23 and reach 5 at tick 70 while
 - **The camera swoop-in** of Step 2 is now traced and built: [document 90](90-worked-example-the-camera-swoop-in).
 - **Port choices, untraced:** the pit's object space is taken as the world's axes (the undock object turns 180 degrees; the walls are fixed at the ground rather than moving with the object's height); the leaf shift is in world x.
 - **The dock direction** (leaves closing over the sinking vehicle) is read from code and reproduced, but there is no docking in the reference footage to compare against.
-- What `[0x458e38]` (set when the pad is cleared of class-10 objects) changes; the other `FUN_004161e0` callers; the unknown fields of the chain descriptors and the table at `0x44da70`.
+- ~~What `[0x458e38]` (set when the pad is cleared of class-10 objects) changes;~~ traced in [document 99](99-worked-example-the-flag-leftovers-and-the-pad-clearing): the lift's update destroys mines at the pad, returns or captures a flag lying by it; the other `FUN_004161e0` callers; the unknown fields of the chain descriptors and the table at `0x44da70`.
 - Pre-existing, not from this work: the confirm script logs `Condition "p_position > length"` once (a sound-side error, present before these changes).
 
 **Next:** [the next-steps doc](NEXT_STEPS).

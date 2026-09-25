@@ -86,7 +86,7 @@ and carrying it onto the home tile ends the match with the tan player winning.
 ## Not done
 
 The flag's own art and flutter and the carried drawing (the port keeps the earlier flat decal, now following
-the carrier); the direction arrow; the Jeep's gun and water mode; the base exit and own-flag return; the
+the carrier); the direction arrow; the Jeep's gun and water mode; the base exit and own-flag return (both traced in [document 99](99-worked-example-the-flag-leftovers-and-the-pad-clearing), together with the flag's Ding sound); the
 score screen; the placeholder AI never seeks the flag; the flag's ground-settling and last-safe-position rule.
 
 **Next:** back to [the next-steps doc](NEXT_STEPS).
