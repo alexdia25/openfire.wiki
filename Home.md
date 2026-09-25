@@ -385,3 +385,4 @@ art — never a crop of real extracted sprite art, even a small one.
 97. [worked example the engine loops](97-worked-example-the-engine-loops)
 98. [worked example the music](98-worked-example-the-music)
 99. [worked example the flag leftovers and the pad clearing](99-worked-example-the-flag-leftovers-and-the-pad-clearing)
+100. [worked example the sound levels and the music balance](100-worked-example-the-sound-levels-and-the-music-balance)

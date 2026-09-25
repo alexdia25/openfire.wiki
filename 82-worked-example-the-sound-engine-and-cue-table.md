@@ -71,14 +71,14 @@ int * __cdecl FUN_00408170(int param_1,int param_2)   // param_1 = descriptor ad
   if (*(int *)(iVar4 + 8) < 1) return 0;       // resource not loaded
   piVar2 = FUN_004294f0(&DAT_0048cac0);        // allocate a voice
   piVar2[4] = param_1;
-  piVar2[7] = *(byte *)(param_1 + 8);          // fade-in volume
-  piVar2[8] = *(byte *)(param_1 + 9);          // fade-out/sustain volume
+  piVar2[7] = *(byte *)(param_1 + 8);          // fade-in volume  [CORRECTION, document 100: the voice PRIORITY it starts at]
+  piVar2[8] = *(byte *)(param_1 + 9);          // fade-out/sustain volume  [the priority it drops to after +0xa ticks]
   piVar2[6] = *(byte *)(param_1 + 10) + DAT_0048ca48;   // fade deadline = now + byte(+0xa)
   ... bit 0x20 of byte(+0xb) picks the stepper (one-shot vs looping) ...
   iVar1 = *(int *)(param_1 + 0xc);             // pitch: 0 = resource default, >0 = explicit, <0 = relative
   piVar2[0x10] = iVar1 (or the resource's own rate if 0, or a negative-scaled rate if <0);
-  piVar2[0x11] = *(int *)(param_1 + 0x10);     // length / loop-count override
-  FUN_00408050(piVar2, param_2);               // untraced: presumably positional volume/pan from param_2's position
+  piVar2[0x11] = *(int *)(param_1 + 0x10);     // length / loop-count override  [CORRECTION, document 100: the LEVEL, 16.16, multiplied into the channel level by FUN_00407ec0]
+  FUN_00408050(piVar2, param_2);               // untraced: presumably positional volume/pan from param_2's position  [CORRECTION: it only links the voice to its source object]
   (*(code *)piVar2[0x12])(piVar2);             // first step
   FUN_00429670(&DAT_0048cab0, piVar2, FUN_00407b60);   // added to the active-voices list
   if (piVar2[0xc] != 0 && *(code**)(param_1 + 0x14) != 0) (**(code**)(param_1 + 0x14))(piVar2);
@@ -92,12 +92,12 @@ So every descriptor is a fixed 0x18-byte row:
 |---|---|---|
 | `+0x00` | `name_ptr` | a debug label string (the level-editor sound-test menu, document 31) -- descriptive only |
 | `+0x04` | `resource_ptr` | the loaded sample: `+0x08` = sample count (must be >=1 or the play is dropped), `+0x10` = base playback rate |
-| `+0x08` | byte | fade-in volume |
-| `+0x09` | byte | fade-out/sustain volume |
+| `+0x08` | byte | fade-in volume (**priority**, document 100) |
+| `+0x09` | byte | fade-out/sustain volume (**priority** after the fade ticks) |
 | `+0x0a` | byte | fade ticks (added to the current tick to make a deadline) |
 | `+0x0b` | byte | flags (bit `0x20` selects the looping stepper) |
 | `+0x0c` | dword | pitch (0 = resource default, >0 = explicit override, <0 = relative multiplier) |
-| `+0x10` | dword | length / loop-count override |
+| `+0x10` | dword | length / loop-count override (**the level**, 16.16: document 100) |
 | `+0x14` | dword | completion callback (nullable) |
 
 `FUN_00408170` reads `resource_ptr` (`+4`), and the resource struct's own `+0` is a **filename string pointer**

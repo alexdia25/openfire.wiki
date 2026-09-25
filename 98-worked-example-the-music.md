@@ -83,7 +83,7 @@ A line becomes a gapless `AudioStreamPlaylist` of its tracks; a type-0 transitio
 
 ## Not done / untraced
 
-- **Not listened to by me**: the decisions are checked, the sound itself is not. Volume (`-6 dB`, the original's mixer word is `0x7fff`, the maximum) and the type-0 fade length are the port's.
+- **Not listened to by me**: the decisions are checked, the sound itself is not. Volume: the mixer word `0x7fff` is the maximum and plays at 0 dB ([document 100](100-worked-example-the-sound-levels-and-the-music-balance); the port first used -6 dB, now 0). The type-0 fade length is the port's.
 - **The source-object rule:** a line requested with a source object (a vehicle's theme) is cancelled when that object's serial changes (`FUN_0040efe0`: `FUN_0040f1c0(-1, 0x7fffffff)`), i.e. the music stops the instant the vehicle is destroyed; in the port the death line replaces it in the same tick.
 - **The port starts inside the vehicle**, so it opens on the theme; the original opens on the hangar screen with Bunker. Priority `0x80` Bunker at the start and at each choice is only reproduced for the choice (`choosing`).
 - **Win (13)** has no caller among the traced request sites (the win screen's own sound is the `Win*.stm` stream of document 92); **Sub (16)**: the submarine object that sets bit `0x1000` (`0x434b35`) is not in the port; **Drums (17)** is the title screen's.
