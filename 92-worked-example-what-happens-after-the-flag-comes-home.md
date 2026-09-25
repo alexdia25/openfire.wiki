@@ -44,7 +44,7 @@ void FUN_00430620(byte winner, int level_byte) {
 }
 ```
 
-`[0x442fc0]` is a level byte (which field of the level it is is **untraced**); `DAT_00458fe8` is a tier 0-3 and picks a victory jingle from the table at `0x44e110`, whose four strings sit at `0x44e090` (`DumpDwords.java`, decoded to ASCII): `TITLE\Win.stm`, `TITLE\Win3.stm`, `TITLE\Win2.stm`, `TITLE\Win1.stm`. The ribbon is chosen by `FUN_004306b0` / `FUN_00430870` (identical loading code, one also loads the bitmap's palette):
+`[0x442fc0]` is the level's `LEVL` (0-8; **corrected by [document 101](101-worked-example-the-victory-jingles-and-what-follows-the-ribbon)**, which also decodes the jingles); `DAT_00458fe8` is a tier 0-3 and picks a victory jingle from the table at `0x44e110`, whose four strings sit at `0x44e090` (`DumpDwords.java`, decoded to ASCII, in memory order): `TITLE\Win.stm`, `TITLE\Win3.stm`, `TITLE\Win2.stm`, `TITLE\Win1.stm` (the table points tier 0 at `Win1`, 1 at `Win2`, 2 at `Win3`, 3 at `Win`). The ribbon is chosen by `FUN_004306b0` / `FUN_00430870` (identical loading code, one also loads the bitmap's palette):
 
 ```c
 uVar1 = winner + (DAT_00448d5c == 5 || DAT_00448d5c == 1 ? 2 : 0);      // display mode: low or high resolution
@@ -53,7 +53,7 @@ name  = PTR_s_TITLE_BanBL_bmp_0044e148[uVar1];    // [0] BanBL  [1] BanGL  [2] B
 x = table_0x44e158[tier * 8]  (-1 = centred: (screen_w - bitmap_w) / 2);   y = table_0x44e15c[tier * 8] = 0xb4 = 180  (doubled in the high-res mode)
 ```
 
-So the winner picks a **brown (tan) or green ribbon**, drawn centred with its top edge at y = 180. The four files are on the install (`TITLE\BANBL.BMP`, `BANGL.BMP` 180 x 52; `BANBH.BMP`, `BANGH.BMP` 360 x 104): a ribbon with a yellow shield, a flag and two laurels. The jingles `WIN.STM`, `WIN1-3.STM` are on the CD image only (in the ISO's `TITLE` directory: 20.5, 3.0, 6.8 and 6.2 MB); their header is `auds`, an audio stream, not video. **Their format is not decoded.**
+So the winner picks a **brown (tan) or green ribbon**, drawn centred with its top edge at y = 180. The four files are on the install (`TITLE\BANBL.BMP`, `BANGL.BMP` 180 x 52; `BANBH.BMP`, `BANGH.BMP` 360 x 104): a ribbon with a yellow shield, a flag and two laurels. The jingles `WIN.STM`, `WIN1-3.STM` are on the CD image only (in the ISO's `TITLE` directory: 20.5, 3.0, 6.8 and 6.2 MB); their header is `auds`; the files are an AVI-derived audio + Cinepak video stream whose audio is 22050 Hz 16-bit PCM (document 101 decodes it).
 
 ## Step 3: the ribbon sequence (`FUN_00431370`)
 
@@ -89,10 +89,10 @@ The debug autoplay's win screenshot (`RF_DEBUG_AUTOPLAY_SHOT`) shows the game go
 
 ## Not done / untraced
 
-- **The jingle** (`Win*.stm`, an `auds` stream on the CD image) is not played: the format is not decoded, and the four files are not part of the game folder the pack is built from.
-- **What the port does after the ribbon is a placeholder:** it waits for Enter and restarts the level. The original holds the ribbon for the jingle's length, fades out, and returns to the front end (states 6-7 and `[0x48cd98]`); what the front end does next (the next level, a menu) is untraced.
+- **The jingle** is decoded and played ([document 101](101-worked-example-the-victory-jingles-and-what-follows-the-ribbon): `tools/extract_win_jingles.py` reads the CD image, the level's LEVL picks the file).
+- **What the port does after the ribbon is a placeholder:** the ribbon now holds for the jingle and fades out over 500 ms as in the original, then the port waits for Enter and restarts the level. The original returns to the front end: its title screen and the "Drums" music, line 0x11 (document 101); the port has no front end.
 - The high-resolution bitmap at 1.5x (so it matches the low-res one at the port's 3x scale), the 0.5 s fade-in of the ribbon and the plain black behind it (the sequence has no scene draw between the fade and the bitmap; nothing else was seen) are the port's choices, marked in `win_ribbon.gd`.
-- What `[0x442fc0]` is (the level byte that picks the jingle tier) and whether `0x44e120`'s tiers correspond to the level's difficulty.
+- ~~What `[0x442fc0]` is~~: it is the level's LEVL and the tiers are the difficulty groups 0 / 1-4 / 5-7 / 8 (document 101).
 - The loss case (winner not 0 or 1) takes state 6 directly (a fade and out); the port's loss handling is document 88's sequence, whose end is the same handler, not yet compared.
 - Correction to [document 15](15-worked-example-resolution-and-tick-rate): it called this function family (`FUN_00430b10`, `FUN_00431370`, the table at `0x44e240`) "the boot-time logo slideshow ... not gameplay". The same machinery is also the end-of-match ribbon: the boot tables at `0x44e178` and this one at `0x44e240` share the step functions.
 
