@@ -22,7 +22,7 @@ Everything is queued in call order and painted in that order (document 89: `FUN_
 
 ## Step 3: what the port did
 
-The port draws each part as a quad and lets the GPU's depth test decide. For two quads in the same plane the depth values differ only by rounding, so which one wins changes from pixel to pixel and with the position and angle of the vehicle: z-fighting on the wheel. The camera's near plane is already 10 (`CAMERA_NEAR_PLANE`, which fixed the pad's layers in document 89), so this is not a precision problem but an exact tie. A survey of every type's descriptor for coplanar, overlapping parts finds exactly two such pairs: the Jeep's (1, 9) and (2, 10). (The Tank's turret parts, drawn by its own renderer, also have coplanar pairs; not checked in a driving run.)
+The port draws each part as a quad and lets the GPU's depth test decide. For two quads in the same plane the depth values differ only by rounding, so which one wins changes from pixel to pixel and with the position and angle of the vehicle: z-fighting on the wheel. The camera's near plane is already 10 (`CAMERA_NEAR_PLANE`, which fixed the pad's layers in document 89), so this is not a precision problem but an exact tie. A survey of every type's descriptor for coplanar, overlapping parts finds exactly two such pairs: the Jeep's (1, 9) and (2, 10). (The survey I first ran on the Tank listed five coplanar pairs, but it merged the hull's descriptor and the separate turret descriptor into one space; see the addendum: in the geometry the Tank really draws there are none.)
 
 ## Step 4: the fix in the port
 
@@ -45,7 +45,9 @@ static func coplanar_shifts(parts: Array) -> Array:
 
 **Checked how:** the Jeep was rendered side-on and pinned (`RF_DEBUG_HEADING=0` with `RF_DEBUG_NUDGE` for sub-pixel offsets), old renderer against new, everything else equal: the frames differ in 60 pixels, all inside the wheel band (tyre tops and hub rows), i.e. where the tie was being decided. A driving capture (`RF_DEBUG_DRIVE=1`) shows clean round wheels as in the footage. I could not see the flicker itself in a still (it needs the right position and angle), so the fix rests on the geometry above and on that pixel difference, not on a before-and-after of a visible artefact. **Confirmed by the reporter afterwards: the flicker is gone when driving.**
 
-## Not done
+## Addendum: the Tank
 
-- The Tank's turret quads (the box renderer) were not given the same treatment or checked while driving.
+The Tank's box renderer (`game/vehicle_box_3d.gd`) draws the six hull faces as sprites at their own positions (the top at y 0, the roof face at y 13.33, the treads at x = +-18, the front and back at z = -22 and 27) and the eight turret parts in the turret's own space (the top at y 24, the sides at x = +-8, sloped front and back panels, two sloped barrel panels, the muzzle ring at z = -32). The descriptor-space survey had put both descriptors in one list, which made the turret's parts look coplanar with hull parts that they are not near. `tools/tests/tank_coplanar_check.gd` builds the real quads (the faces, and the turret parts through `_turret_corners` at gun elevations 0, 8, 16 and 25) and asks the same question: **no part lies in the plane of an earlier overlapping one, so the Tank needs no shift.** The test stays as a guard. The helper moved to `game/coplanar_parts.gd` (`CoplanarParts.shifts` / `covered_pairs`) so any renderer can use it; `VehicleRender3D.coplanar_shifts` calls it.
+
+## Not done
 - The swim rows (document 62) reshape the strips so they stop being coplanar with the panels; the small outward shift stays and is harmless.
