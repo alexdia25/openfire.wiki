@@ -387,3 +387,4 @@ art — never a crop of real extracted sprite art, even a small one.
 99. [worked example the flag leftovers and the pad clearing](99-worked-example-the-flag-leftovers-and-the-pad-clearing)
 100. [worked example the sound levels and the music balance](100-worked-example-the-sound-levels-and-the-music-balance)
 101. [worked example the victory jingles and what follows the ribbon](101-worked-example-the-victory-jingles-and-what-follows-the-ribbon)
+102. [worked example the Jeep's wheels in the footage and the depth tie](102-worked-example-the-jeeps-wheels-in-the-footage-and-the-depth-tie)
