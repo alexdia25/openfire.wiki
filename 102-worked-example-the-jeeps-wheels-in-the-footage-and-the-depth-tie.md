@@ -43,7 +43,7 @@ static func coplanar_shifts(parts: Array) -> Array:
 
 `_quad` adds the part's shift to each corner, so the animated strips (the wheel frame, the swim rows) keep it. `tools/tests/vehicle_coplanar_check.gd` (7 checks): the left strip moves -0.05 in x, the right +0.05, no other Jeep part moves, exactly two parts move, the size is between the resolution and a pixel, and the MSV and Heli descriptors (whose two coplanar parts only share an edge) move nothing.
 
-**Checked how:** the Jeep was rendered side-on and pinned (`RF_DEBUG_HEADING=0` with `RF_DEBUG_NUDGE` for sub-pixel offsets), old renderer against new, everything else equal: the frames differ in 60 pixels, all inside the wheel band (tyre tops and hub rows), i.e. where the tie was being decided. A driving capture (`RF_DEBUG_DRIVE=1`) shows clean round wheels as in the footage. I could not see the flicker itself in a still (it needs the right position and angle), so the fix rests on the geometry above and on that pixel difference, not on a before-and-after of a visible artefact.
+**Checked how:** the Jeep was rendered side-on and pinned (`RF_DEBUG_HEADING=0` with `RF_DEBUG_NUDGE` for sub-pixel offsets), old renderer against new, everything else equal: the frames differ in 60 pixels, all inside the wheel band (tyre tops and hub rows), i.e. where the tie was being decided. A driving capture (`RF_DEBUG_DRIVE=1`) shows clean round wheels as in the footage. I could not see the flicker itself in a still (it needs the right position and angle), so the fix rests on the geometry above and on that pixel difference, not on a before-and-after of a visible artefact. **Confirmed by the reporter afterwards: the flicker is gone when driving.**
 
 ## Not done
 
