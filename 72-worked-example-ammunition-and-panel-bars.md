@@ -61,3 +61,7 @@ the fill `right - left + 1` (40); the port had used 40 for both, corrected.
 `FUN_004116a0`, document 66) that show how many vehicles of each type are left; the bar colours are still the unverified 15-bit reading.
 
 **Next:** the vehicle stock (`FUN_0040b400`, the counts at `0x48c880 + player * 0xd0 + 0xb8`), then sounds.
+
+## Correction ([document 103](103-worked-example-the-panel-in-the-footage-the-fuel-can-the-bar-colours-and-the-compass-lamp))
+
+`FUN_00411da0` takes the ammunition colour table only when the slot's `+0x14` flag is set, which only the Heli does (for the weapon that is not selected); every other weapon bar draws with the fuel table (amber). The port had used the ammunition table for every weapon bar; fixed.

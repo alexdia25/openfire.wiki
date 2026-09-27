@@ -93,3 +93,7 @@ targets reaching the number of players) and of bits `0x400` / `0x1000` is **not 
 **Correction (document 98):** this table is not an announcer. Its 18 entries are the game's *music lines* (a vehicle's theme, its death sting, the flag stings, the hangar theme "Bunker"), each a range of tracks of `SCORE.WAV` on the CD image; `FUN_0040f3c0` is the music director, `DAT_0048c734` counts the players on the vehicle-choice screen, and the "Win" line is not queued by any traced caller. The director and the music are built: [document 98](98-worked-example-the-music). The port still has no captions or voice lines because there are none.
 
 **Next:** back to [the next-steps doc](NEXT_STEPS).
+
+## Correction ([document 103](103-worked-example-the-panel-in-the-footage-the-fuel-can-the-bar-colours-and-the-compass-lamp))
+
+The compass is a **lamp**, not a target ring: the per-value palettes are built by `FUN_00424950` / `FUN_00424290` from the own PLUTs of cels 1969-1972 (17 steps, dim to lit) and are now reproduced (`tools/extract_compass_lamps.py`, `game/hud_panel.gd lamp_region`). The reference footage shows it: green at the flag, dim red off home, bright red with a halo pointing at it.

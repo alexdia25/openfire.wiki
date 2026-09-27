@@ -66,3 +66,7 @@ Kind 3 (`0x411c90`, a second base variant); kind 9 (Heli slot 8); the exact mean
 fuel bar (rectangle, easing 0.6 px per tick, colour steps) and radar window at the record's position and size. Screenshots of the Tank, MSV and Heli: **the radar window falls exactly on each panel's screen and the fuel bar on its fuel slot**
 (the empty dark bars beside them are the ammunition bars, not modelled), which confirms the record coordinates and the 1943-1946 order. The "hp" line left in the port's text is a debug aid. Not drawn: ammunition bars, the Jeep's
 compass, the radar grid/brackets, the slide-in; the 3x scale and the bottom-left position are the port's "modern" layout (the original's screen layout is traced in [document 96](96-worked-example-the-original-screen-layout-and-the-classic-hud)); the bar colours are the unverified 15-bit reading.
+
+## Correction ([document 103](103-worked-example-the-panel-in-the-footage-the-fuel-can-the-bar-colours-and-the-compass-lamp))
+
+The yellow/black icon beside the fuel bar in the reference footage is the jerry can of the panel's base cel (step 3), not an unmatched element. The ammunition bars' colour table choice is in document 103, step 2.
