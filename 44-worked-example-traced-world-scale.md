@@ -126,3 +126,19 @@ document 22 placeholder -- far too fast for a 24-unit tank).
 is now `RF_DEBUG_MARKERS=1` (the debug overlay defaults off, since it was hiding this real art).
 
 **Next:** back to [the next-steps doc](NEXT_STEPS).
+
+## Addendum: a structure's own shadow could z-fight its own wall base (user report, flickered with the camera)
+
+The palm's shadow quad above never touches the palm's own trunk footprint, so it never showed this; a building's does. A structure's shadow (an `"effect"`-kind cel, e.g. **1026** on the red-cross clinic, coastal ids 36-38) is a flat quad at z=0 whose footprint genuinely overlaps the same structure's own wall-base corners, also at z=0 — confirmed directly in `tools/data/coastal_decoration_corners.json` (id 36: the shadow spans x -16..48, y -23..9; the walls span x -16..16, y -9..9, a real overlap, not a guess). `game/decoration_field_3d.gd` builds one `MeshInstance3D` per `[atlas page, kind]` pair, so the shadow (`"effect"`, alpha-blended) and the walls (`"sprite"`, alpha-scissor) are two separate meshes sitting at the exact same depth in the overlap — the same tie as the Jeep's wheel strips against its side panels ([document 102](102-worked-example-the-jeeps-wheels-in-the-footage-and-the-depth-tie)), just between two decoration *kinds* instead of two parts of one vehicle descriptor. A depth tie between a transparent mesh and an opaque one is exactly what flickers with the camera angle: which one wins the depth test at that pixel varies with floating-point rounding that shifts continuously as the camera or the tracked vehicle moves.
+
+The fix is the same idea as document 102's, simpler here since only one kind (the shadow) ever needs to lose the tie: every decoration part already gets a uniform `+0.5` world-unit ground bias (`decoration_field_3d.gd`'s `_build()`); an `"effect"`-kind part now gets `0.5 - CoplanarParts.COPLANAR_STEP` instead, one coplanar step lower, so it always sits strictly under an overlapping sprite part rather than tied with it:
+
+```gdscript
+const SHADOW_Z_BIAS := 0.5 - CoplanarParts.COPLANAR_STEP
+...
+var ground_y: float = SHADOW_Z_BIAS if key[1] == "effect" else 0.5
+for c in part["corners"]:
+	corners.append(Vector3(cx + j.x + off[0] + c[0], c[2] + zoff + ground_y, cz + j.y + off[1] + c[1]))
+```
+
+`tools/tests/decoration_shadow_z_check.gd` (5 checks): the bias really is below the ordinary one by exactly one coplanar step, coastal id 36 really has a shadow part and a wall corner both at z=0 (confirming the overlap this fixes is real, not hypothetical), and the resulting world-space heights no longer tie.
