@@ -147,6 +147,16 @@ Frames of the Jeep driving off the pad (about 102-111 s) against fresh port scre
 
 2. **The rail lights, inconclusive.** Document 80 already traced the bay's bottom rail as seven carved recesses lit by a two-tick pointer sprite (cels 2091-2093, ticks 15 px = 3 recesses apart) that blinks through those three frames; the port's screenshot shows exactly that, two lit recesses three apart. One single frame of the recording (about 95 s) appeared to show *three* lit recesses (at positions 1, 4 and 7); the frames immediately before and after it (91, 93, 97, 99 s) show the same bay with all seven dark. Given document 80's mechanism already accounts for two lit at a time and the sample size here is one compressed video frame, this doesn't overturn that trace — recorded here as a data point, not a claim, in case it comes up again with a cleaner capture.
 
+### The radar's ping, seen for the first time
+
+Document 68 already found the radar's ping (cels 1947-1962, 32x32 rings of growing size, drawn for any class-1 object that did something in the last 64 ticks, picked by distance) but had never seen it fire, since nothing in the port draws it and nothing in the shorter capture sessions had shown it. A busy multi-vehicle fight later in the recording (about 950 s) does: the radar window is almost completely filled by a smooth red-centre-to-yellow-edge gradient — several overlapping, differently-aged rings from nearby explosions and hits, not the single faint ring a quiet moment would show. `game/radar_view.gd` draws the map and the flag's blip only; the ping itself is traced but still unbuilt (noted on issue #17).
+
+### A real Heli death, and a wrong guess corrected before it was written down
+
+The same recording (about 850-900 s) catches a Heli actually dying: its body stays intact — a recognisable helicopter silhouette, tipped nose-down — sitting on top of a growing pile of grey rubble, with a separate fiery orange explosion breaking out underneath a moment later. It never breaks into pieces. The port's own wreck drop (`RF_DEBUG_WRECK=1`) instead shatters the falling Heli into a scattered burst of disconnected fragments — a different look, and very possibly the same fall-physics guess document 87's "Step 4" already flagged as self-contradictory (issue #29); noted there and on #26 (the tumbling render) with the timestamp, as a concrete target for whoever traces the real fall.
+
+A nearby yellow shape in the same frame briefly looked like a running figure — worth checking seriously, given issue #46 asks whether on-foot infantry exist at all and nothing has ever confirmed or ruled it out. Zoomed in, it is a tumbling piece of yellow/black hazard-striped debris (the same stripe pattern as the fuel can and the hangar hatch border) with a dust trail, not a person. Recorded here only so the same shape doesn't get mistaken for infantry again — #46 stays exactly as open as before.
+
 ### Not yet compared
 
-Effects (explosions, hits), the loss (skull) screen, and the front end after a win (already tracked, issue #51).
+A precise, matched-frame check of the explosion/smoke visuals themselves (a single hit was tried with `RF_DEBUG_DESTROY_TILE`, which only advances one hit and gave a plausible-looking spark, but catching a specific multi-hit rubble moment needs a debug hook this session didn't build); the loss (skull) screen; and the front end after a win (already tracked, issue #51).
