@@ -390,3 +390,4 @@ art — never a crop of real extracted sprite art, even a small one.
 102. [worked example the Jeep's wheels in the footage and the depth tie](102-worked-example-the-jeeps-wheels-in-the-footage-and-the-depth-tie)
 103. [worked example the panel in the footage: the fuel can, the bar colours and the compass lamp](103-worked-example-the-panel-in-the-footage-the-fuel-can-the-bar-colours-and-the-compass-lamp)
 104. [worked example the render descriptor: the Tank (and every moving part) as data](104-worked-example-the-render-descriptor-and-the-tank-that-became-data)
+105. [worked example per-map vehicle rosters and level.override.json](105-worked-example-per-map-vehicle-rosters-and-level-override-json)
