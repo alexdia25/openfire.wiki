@@ -103,3 +103,50 @@ static func lamp_region(value: int) -> Rect2i:
 | MSV mine bar, Jeep pips | the frames sampled catch later moments (mines and missiles spent) | full at the start of a level | nothing to compare: the layout, position and size match, the values are not the same moment |
 
 The panel's layout, the base cels, the fuel bars, the pips' positions and the fuel can match the footage. The two-segment red/yellow pips beside the Tank's bars are part of the base cel (issue #28's question of what they show is still open).
+
+## Addendum: the world view and the hangar screen
+
+Continuing the same comparison (issue #32) past the panel: the world view, the vehicle-selection ("hangar") screen, and the loss/hangar's other pieces not yet checked.
+
+### The world view matches
+
+Frames of the Jeep driving off the pad (about 102-111 s) against fresh port screenshots at the same spot (`RF_VEHICLE=jeep RF_DEBUG_SCREENSHOT`, classic layout, same 4.5x crop as the panel): the camera's tilt and field of view (already RE-confirmed at a fixed 45 degrees, `game/terrain_view_3d.gd`'s header), the road width and the pad's hazard-striped hatch, and the palm trees' cast shadows (document 44's `SHADOW_ALPHA` ground quads) all land in the same place and at the same angle as the recording. No vehicle in the recording casts a shadow either, matching document 63's finding that live vehicles have none (only projectiles, missiles and wrecks do). Nothing to fix here.
+
+### The hangar screen: mostly right, one effect invisible
+
+`RF_DEBUG_AUTOPLAY=1` together with `RF_DEBUG_SCREENSHOT_WAIT_SELECTING=1` catches the docked vehicle-choice screen (`game/selector_screen.gd`, documents 76, 78, 80) for a screenshot. Laid over the recording's own hangar frame (about 91-99 s): the backdrop, the hangar picture, the four bays' frames and vehicle pictures, and the panel widget (fuel/ammo icons, the controller graphic) all match position and look. Two differences:
+
+1. **The spotlight was invisible.** The cursor's bay is lit by cel 2077, one of document 9's confirmed `PRE0=5` effect masks: a per-pixel *brightness* value (0-24 of a possible 0-31, document 9's "brighten" table), meant to be looked up against whatever is already on screen through a shared translation table this pack doesn't build. `tools/convert_car.py` stores that raw value straight into the PNG's alpha byte, deliberately (its own comment: "the true colour requires the runtime-built translation table this converter does not have"), and `selector_screen.gd` was already drawing it as an ordinary additively-blended sprite (its own comment: "approximated by an additive layer") — but a 0-24 alpha out of 255 is about 9% opaque, so the "approximation" was in practice nothing at all: the port's hangar screen showed no spotlight, next to the recording's clearly visible grey cone over the selected bay.
+
+    ```python
+    # tools/convert_car.py, unchanged: the raw mask value straight into the alpha byte
+    effect_buf[o] = effect_buf[o + 1] = effect_buf[o + 2] = 255
+    effect_buf[o + 3] = covered           # covered is the mask's real 0-31 value, not a 0-255 opacity
+    ```
+
+    `game/selector_screen.gd` now rescales that once at setup, so the shape the mask actually encodes (a real gradient, not a flag) is visible, still with the same white/additive approximation for the colour and blend mode:
+
+    ```gdscript
+    # before: the raw mask drawn as-is
+    var at := _atlas(String(_sel["sprites"]["highlight"]))
+    if at.atlas != null:
+        _glow.draw_texture_rect(at, Rect2(_glow_at, at.region.size * S), false, Color(1, 1, 1, 0.6))
+
+    # after: rescaled 0-31 -> 0-255 once, at setup
+    for y in glow_img.get_height():
+        for x in glow_img.get_width():
+            var c := glow_img.get_pixel(x, y)
+            glow_img.set_pixel(x, y, Color(1.0, 1.0, 1.0, minf(c.a * 255.0 / 31.0, 1.0)))
+    _glow_tex = ImageTexture.create_from_image(glow_img)
+    ...
+    if mc.selecting and _glow_tex != null:
+        _glow.draw_texture_rect(_glow_tex, Rect2(_glow_at, _glow_size * S), false)
+    ```
+
+   `tools/tests/hangar_glow_check.gd` (5 checks): the raw mask's peak alpha is low (confirming the bug existed), the rescaled texture's peak is the real 24/31, and the colour is unchanged. Screenshot: the port's selected bay now shows the same triangular cone shining down onto the vehicle as the recording. **Not fixed:** the real per-pixel background-recolour blend (the true colour and shape depend on what's already drawn underneath, document 9); this is still the same additive stand-in, just no longer invisible.
+
+2. **The rail lights, inconclusive.** Document 80 already traced the bay's bottom rail as seven carved recesses lit by a two-tick pointer sprite (cels 2091-2093, ticks 15 px = 3 recesses apart) that blinks through those three frames; the port's screenshot shows exactly that, two lit recesses three apart. One single frame of the recording (about 95 s) appeared to show *three* lit recesses (at positions 1, 4 and 7); the frames immediately before and after it (91, 93, 97, 99 s) show the same bay with all seven dark. Given document 80's mechanism already accounts for two lit at a time and the sample size here is one compressed video frame, this doesn't overturn that trace — recorded here as a data point, not a claim, in case it comes up again with a cleaner capture.
+
+### Not yet compared
+
+Effects (explosions, hits), the loss (skull) screen, and the front end after a win (already tracked, issue #51).
