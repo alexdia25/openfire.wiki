@@ -396,3 +396,4 @@ art — never a crop of real extracted sprite art, even a small one.
 108. [worked example the radar's grid overlay](108-worked-example-the-radar-grid)
 109. [worked example the game flow and the win screen that never appeared](109-worked-example-the-game-flow-and-the-win-screen-that-never-appeared)
 110. [worked example the last leftover sprite tables](110-worked-example-the-last-leftover-sprite-tables)
+111. [worked example a data-driven vehicle selector](111-worked-example-a-data-driven-vehicle-selector)
