@@ -104,3 +104,71 @@ else {
 `FUN_0041d5b0(a, b, rect)` is a plain axis-aligned box test: does `a - b` fall inside `rect`'s `{minX, minY, maxX, maxY}`. Put together with document 71's own already-traced bearing math, this reads as **an 8-way compass telling the player roughly which direction the enemy's current vehicle is from their own base** — corner-bracket cel 1964, cropped to one of 8 rectangles by this same sector value, exactly the "cursor" document 68 first spotted.
 
 **What still keeps this from being built:** the gating condition before the `FUN_0041d5b0` call (a per-vehicle-record flag around `+0x298`) and the exact rectangle `FUN_0041d5b0` tests against (a constant at what looks like `record + 0x2ac`, close enough to other already-traced per-type record fields — document 98's music theme at `+0x2bc` — that it is very plausibly a real per-type record field too, but not read closely enough to be sure whose position it is relative to, or whether every vehicle type even has this feature at all) were not pinned down with the same confidence as the bearing math itself. Attempting the crop-rectangle table and per-type position (`+0x1c`/`+0x20` of the same config struct) also ran into a second config struct at the identical `record + 0x270` offset being used for a *different* element kind (9, the Heli's weapon-select icons) in code this pass read while chasing this — meaning the struct's own field layout past `+0x18` cannot be trusted yet without sorting out that overlap first, the same category of mistake the second addendum just corrected. Given that, and this document already containing one shipped-then-reverted-then-refixed mistake, the direction indicator itself stays unbuilt rather than risk a third wrong attempt in one document. The trigger and the bearing math are traced with real confidence; the exact gate and the crop table are not, and are flagged as such rather than guessed past.
+
+## Fourth addendum: the "kind 9 overlap" was a misread, not a conflict — the cursor is built
+
+The third addendum's own blocker turned out to be a mistake of the same shape as the second addendum's, just one level up: a misread of *argument order*, not a real structural conflict. `FUN_00412cd0(panel, slot, kind, a, b, c)` creates every panel element — the already-traced fuel bar (document 68) calls it with `slot = 5, kind = 5`; the radar's own creation call is `slot = 9` (a literal, always 9), `kind = *(record + 0x270)` (data-driven: `6` for Tank/MSV/Heli, `8` for the Jeep's compass). The Heli's weapon-select icons (document 83, kind 9) are a *different slot* (8) with a *literal* kind of 9 — nothing shares `record + 0x270` with the radar's config struct at all. Re-deriving this precisely (re-reading the creation call directly, not trusting the earlier skim) found no overlap: the config struct's fields past `+0x18` are exactly where document 70 already said they were, and the crop-rectangle table and per-type position are both real, live data.
+
+`+0x270 + 0x24` (the cursor's own cel, already known from Step 1 to be the grid's cel + 1) and `+0x270 + 0x28` — a **pointer**, not the table itself — to the live 8-entry `{x0, y0, x1, y1}` byte rectangle table, read directly off the four vehicle records:
+
+```c
+// FUN_004122d0's crop, re-read directly (Step 1's own `pbVar10` line):
+pbVar10 = (byte *)(*(short *)(iVar4 + 0x80) * 4 + *(int *)(iVar1 + 0x28));   // iVar1+0x28 IS the pointer, not inline data
+FUN_0041d350(puVar8, 0, *pbVar10, pbVar10[1], pbVar10[2] - *pbVar10 + 1, pbVar10[3] - pbVar10[1] + 1);
+```
+
+Reading that pointer's own 8 entries for each of the Tank, MSV and Heli confirms a real baked-in "compass rose" cut into cel 1964 (and its own `+1` cels, 1974 and 1976): eight small crops arranged clockwise around the cel's edge, one per sector. `record + 0x298` (the same table's pointer, read directly off the full record rather than through the config struct) is nonzero for Tank/MSV/Heli and **zero for the Jeep** — confirming the third addendum's guess that this is how the feature disables itself for the one type with no radar at all, without needing a separate kind check. `record + 0x2ac` (four direct 16.16 dwords, not a pointer) is the dead-zone rectangle `FUN_0041d5b0` tests the enemy's position against, relative to the base position — inside it, the sector is forced to `8` (draw the whole cel, uncropped) rather than an unstable bearing at point-blank range.
+
+### Applied in the port
+
+`tools/extract_hud_panels.py` reads all four fields (`grid_cel`, the rectangle table via its pointer, the cursor's own position, and the dead zone) live off `RECORD` for Tank/MSV/Heli (the Jeep is excluded — it has no kind-6 radar at all):
+
+```python
+_base = _rec + 0x270
+_grid_cel = rfexe.dword(_base + 0x18, signed=True)
+panels[_id]["slot9"]["grid_cel"] = _grid_cel
+_rect_ptr = rfexe.dword(_rec + 0x298)
+panels[_id]["slot9"]["cursor"] = {
+    "cel": abs(_grid_cel) + 1,
+    "pos": [rfexe.dword(_base + 0x1c) / 65536.0, rfexe.dword(_base + 0x20) / 65536.0],
+    "rects": [[rfexe.byte(_rect_ptr + i * 4), rfexe.byte(_rect_ptr + i * 4 + 1),
+               rfexe.byte(_rect_ptr + i * 4 + 2) - rfexe.byte(_rect_ptr + i * 4) + 1,
+               rfexe.byte(_rect_ptr + i * 4 + 3) - rfexe.byte(_rect_ptr + i * 4 + 1) + 1] for i in range(8)],
+    "dead_zone": [rfexe.dword(_rec + 0x2ac + i * 4, signed=True) / 65536.0 for i in range(4)],
+}
+```
+
+`MatchController` ports the bearing/dead-zone/sector logic (`FUN_004122d0`'s tail, reusing document 71's `FUN_00422e70` the same way the Jeep's compass already does) as `radar_direction_sector()`, recomputed every 60 ticks like the original:
+
+```gdscript
+func _compute_direction_sector() -> int:
+	var nearest: Vehicle = null
+	var nearest_d2 := INF
+	for e in enemy_vehicles:
+		var ev: Vehicle = e
+		if ev != null and is_instance_valid(ev) and ev.alive:
+			var d2: float = ev.position.distance_squared_to(vehicle.position)
+			if d2 < nearest_d2:
+				nearest_d2 = d2
+				nearest = ev
+	if nearest == null:
+		return -1
+	var s9: Dictionary = pack.hud_panels.get("panels", {}).get(str(vehicle.vehicle_type), {}).get("slot9", {})
+	var cursor: Dictionary = s9.get("cursor", {})
+	if cursor.is_empty():
+		return -1
+	var dz: Array = cursor["dead_zone"]
+	var delta := nearest.position - _player_spawn_px
+	if delta.x >= dz[0] and delta.y >= dz[1] and delta.x <= dz[2] and delta.y <= dz[3]:
+		return 8
+	var to := nearest.position - _player_spawn_px
+	var steps := floori(fposmod(rad_to_deg(to.angle()), 360.0) / 5.625)
+	var bearing := (steps * 0x10000) & 0x3FFFFF
+	return mini(((bearing + 0x40000) & 0x380000) >> 0x13, 7)
+```
+
+Two **port choices, not traced**: which enemy (the original is a strict 1v1 game with exactly one "other team" vehicle and no such ambiguity; this port's single-player-vs-several-AI setup uses the nearest live one instead), and "the player's own base" position, which reuses `_player_spawn_px` — the same untraced stand-in the Jeep's compass already leans on for its own "home" (document 71). The base record's own position fields (`vehicle + 0x5c`'s own `+0x40`/`+0x44`) were read this pass but not connected to anything independently verifiable, so they aren't relied on here either.
+
+`RadarView.set_cursor()`/`_update_cursor()` show or hide a third overlay (added after the ping, before the grid — matching the callback's own draw order from Step 1) and crop it to the sector's own rectangle, or show it uncropped at sector 8. `tools/tests/radar_direction_check.gd` (11 checks) covers: no live enemy → `-1`; the only enemy dead → `-1`; sitting inside the dead zone → `8`; all four cardinal sectors (0, 2, 4, 6) against known bearings; the nearer of two live enemies wins over the farther one even when the farther one's bearing differs; and the Jeep's own panel carrying no cursor data at all. Visual rendering was not screenshotted this pass — this project's Godot instances run `--headless` for tracing and testing, and no windowed capture tool was available in this session — so the crop/atlas rendering itself rests on the automated checks and code review rather than a picture, unlike the ping and grid's own screenshots above.
+
+**Issue #17 is now fully built.** The one remaining open item is the off-map fill colour (this document's first addendum), which is a permanent port choice rather than a blocker: the real value lives only in runtime-allocated memory `RFIRE.BIN`'s static bytes never show.
