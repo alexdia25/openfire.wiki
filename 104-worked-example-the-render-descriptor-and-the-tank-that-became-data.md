@@ -103,6 +103,6 @@ A channel is a number the vehicle publishes: the fields the behaviour modules dr
 
 ## Port choices left marked
 
-- **Only the Tank's muzzle flash is presented.** The MSV's back-blast (record 0x4450d8) and the Heli's bomb flash are traced (`rocket_salvo.gd`, `heli_guns.gd` put them in their shot specs), but the listener that draws them was only connected for the Tank. A definition now opts in with `render.muzzle_flash` (true for the Tank only); it is a port choice, not a traced rule.
+- ~~Only the Tank's muzzle flash is presented.~~ **Fixed** (issue #53): the MSV's back-blast (record 0x4450d8) and the Heli's bomb flash (record 0x445168) were already fully traced -- `rocket_salvo.gd` and `heli_guns.gd` compute their attach offset in the same vehicle-relative frame (right, forward, absolute height) `terrain_view_3d._on_muzzle_flash` already expects, the same convention the Tank's own `cannon.gd` flash uses. Neither launcher rotates independently of the body the way the Tank's turret does, so neither needs the extra "yaw" the listener already defaults to 0. The only real gap was the listener's own `render.muzzle_flash` opt-in (true for the Tank only); dropped, so every shot spec with a "flash" now draws one.
 - **The Heli's rotor geometry was transcribed** from the port's former constants (documents 63, 79, 85) into `tools/data/heli_rotor.json`, not re-read from the binary.
 - Sprite ids still spelled in code: the mine embers, the Jeep's missile frames and the death skull frames (plan 2.7.5's list; they are not vehicle parts).
