@@ -66,3 +66,41 @@ if _rd.has("grid"):   # added AFTER _ping: FUN_004122d0 draws the grid last, ove
 Followed `+0x5c` one step past where Step 1 left it. The vehicle's own creation function, `FUN_0040b700`, sets it directly: `*(int *)(new_object + 0x5c) = param_3[2]` — the third of its own three arguments, not anything derived from a class or state table. That function is only ever reached indirectly (`FindPointerRefsMulti.java 40b700` finds one reference, a data slot at `0x445440` — a class-dispatch table entry, not a call site `FindCallRel.java` can follow), so the caller that fills `param_3[2]` for a *vehicle* specifically would need tracing through that dispatcher next — a bigger step than this pass had time for. Still open, but the exact next question to ask is now precise: what does the generic "spawn object of class N" dispatcher at `0x445440`'s table pass as its third argument when `N` is a vehicle class.
 
 The off-map background fill (`FUN_004121b0`, drawn behind the map bitmap whenever the tracked vehicle's radar window would run past the level's edge) traces to a real colour, just not one this project's tools can read: its PLUT override, `&DAT_0046aa04`, sits in memory the game only allocates and fills at runtime (`FUN_00424950`, the art loader, builds several such scratch buffers alongside the loaded file data) — there's no byte for it sitting in the static `RFIRE.BIN` a disassembler can show. The port fills black there instead, a port choice now recorded as one rather than an accidental gap.
+
+## Second addendum: the grid was never one shared cel — a real bug, fixed
+
+Re-reading the config struct's `+0x18` (the grid's own cel number) directly from all four vehicle records, not just the Tank's, found the first addendum's own fix was itself wrong in a new way: it used the Tank's cel (1963, 32 x 32) for every type. The real data:
+
+| type | `+0x18` | cel | size | window (document 70) | kind |
+| --- | --- | --- | --- | --- | --- |
+| Tank | 1963 | 32x32 | 32x32 | `effect.tint.colour.006`, document 9's tint-mask family |
+| MSV | 1973 | 39x34 | **39x34** — matches the MSV's own larger radar exactly | `effect.tint.colour.008`, same family |
+| Heli | **-1975** (negative) | 40x38 | close to its 32x32 window, not exact | `marker.hollow_square.33` — `PRE0 == 0`, an **ordinary sprite**, not a tint mask at all |
+| Jeep | 0 | — | — | no kind-6 element (kind 8, the compass, lives at this same record offset instead) |
+
+The MSV's cel being exactly its own window's size, while differing from the Tank's, rules out "one shared grid cel" as anything but a wrong guess — confirmed by the cel's own dimensions, not assumed. The Heli's `-1975` matches `FUN_004122d0`'s own negative branch (`iVar5 * -0x44 + celtable`, a different draw path with a toggling tint, `0xe`/`0xf`) that the first read of this function noted but didn't follow up on; that cel turning out to be a plain sprite (not a background-recolour blend) means it needs no additive-white approximation at all — a real ordinary draw, once the port stops trying to force it through the tint-mask code path.
+
+Fixed: `tools/extract_hud_panels.py` now reads each type's own `grid_cel` live via `rfexe`, and `RadarView.set_grid()` is called per vehicle-type change (`HudPanel._layout`), the same way the panel's other per-type elements already work, instead of `build_pack.py` resolving one shared cel out of `radar.json`. A screenshot of the MSV's panel now shows the grid covering its radar edge to edge, where it previously only covered a 32 x 32 patch inside the larger window, leaving an ungridded strip.
+
+**The lesson, again:** the first addendum already found the direction of a fix can't be assumed from a similar-looking earlier one (document 44's shadow bias). This is the same lesson from the *opposite* side — the underlying *data*, not just the arithmetic sign, needs checking per instance too. A single passing test built from one vehicle's numbers proved nothing about the other three.
+
+## Third addendum: the cursor's `+0x5c`, actually resolved this time
+
+Followed the second addendum's own lead — "what does the dispatcher pass as `FUN_0040b700`'s third argument for a vehicle" — properly. It turned out `FUN_0040b700` isn't reached through the class-dispatch table at all for a *player's own* vehicle: the confirm button's own handler, `FUN_0040b510` (document 76), builds an 8-dword argument block on its own stack and calls `FUN_0042c290(0x44db40, player, targetX, targetY, -0x200000, &args)` — a generic **spawn-object-of-this-class** function that itself calls `FUN_0040b700` with a pointer into that same stack block as `param_3`. The block's third dword (`param_3[2]`, the value that lands in `object + 0x5c`) is `&DAT_0048c880 + player * 0xd0` — **a pointer straight to the player's own per-player base record**, the same block issue #17's earlier docs already knew held vehicle stock counts. Document 68's "child (the player's marker)" label turns out to have been groping toward something real, just not quite named right: it isn't a child object at all, it's a pointer back to the player's own base.
+
+That base record's `+0x80` (the field the radar reads) is written by a small, self-contained routine inside the vehicle's own per-tick update, force-disassembled since Ghidra had not marked it as code (`DisasmForce.java 0x40c0b0 0x40c130`):
+
+```c
+if (/* a gating test, see below */) { *(short *)(base + 0x80) = 0xffff; }             // off
+else if (FUN_0041d5b0(enemyPos, basePos, someRecordRect) != 0) { *(short *)(base + 0x80) = 8; }   // "no clear direction"
+else {
+    bearing = FUN_00422e70(basePos, enemyPos);          // the SAME bearing function document 71's Jeep compass uses
+    sector = (bearing + 0x40000) & 0x380000 >> 0x13;     // round to the nearest of 8 compass sectors (0x400000 / 8 = 0x80000 each)
+    if (sector > 7) sector = 7;
+    *(short *)(base + 0x80) = sector;
+}
+```
+
+`FUN_0041d5b0(a, b, rect)` is a plain axis-aligned box test: does `a - b` fall inside `rect`'s `{minX, minY, maxX, maxY}`. Put together with document 71's own already-traced bearing math, this reads as **an 8-way compass telling the player roughly which direction the enemy's current vehicle is from their own base** — corner-bracket cel 1964, cropped to one of 8 rectangles by this same sector value, exactly the "cursor" document 68 first spotted.
+
+**What still keeps this from being built:** the gating condition before the `FUN_0041d5b0` call (a per-vehicle-record flag around `+0x298`) and the exact rectangle `FUN_0041d5b0` tests against (a constant at what looks like `record + 0x2ac`, close enough to other already-traced per-type record fields — document 98's music theme at `+0x2bc` — that it is very plausibly a real per-type record field too, but not read closely enough to be sure whose position it is relative to, or whether every vehicle type even has this feature at all) were not pinned down with the same confidence as the bearing math itself. Attempting the crop-rectangle table and per-type position (`+0x1c`/`+0x20` of the same config struct) also ran into a second config struct at the identical `record + 0x270` offset being used for a *different* element kind (9, the Heli's weapon-select icons) in code this pass read while chasing this — meaning the struct's own field layout past `+0x18` cannot be trusted yet without sorting out that overlap first, the same category of mistake the second addendum just corrected. Given that, and this document already containing one shipped-then-reverted-then-refixed mistake, the direction indicator itself stays unbuilt rather than risk a third wrong attempt in one document. The trigger and the bearing math are traced with real confidence; the exact gate and the crop table are not, and are flagged as such rather than guessed past.
