@@ -394,3 +394,4 @@ art — never a crop of real extracted sprite art, even a small one.
 106. [worked example standalone projects with no base content at all](106-worked-example-standalone-projects-with-no-base-content)
 107. [worked example the radar's ping](107-worked-example-the-radar-ping)
 108. [worked example the radar's grid overlay](108-worked-example-the-radar-grid)
+109. [worked example the game flow and the win screen that never appeared](109-worked-example-the-game-flow-and-the-win-screen-that-never-appeared)
