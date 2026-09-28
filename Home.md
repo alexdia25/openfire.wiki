@@ -392,3 +392,4 @@ art — never a crop of real extracted sprite art, even a small one.
 104. [worked example the render descriptor: the Tank (and every moving part) as data](104-worked-example-the-render-descriptor-and-the-tank-that-became-data)
 105. [worked example per-map vehicle rosters and level.override.json](105-worked-example-per-map-vehicle-rosters-and-level-override-json)
 106. [worked example standalone projects with no base content at all](106-worked-example-standalone-projects-with-no-base-content)
+107. [worked example the radar's ping](107-worked-example-the-radar-ping)
