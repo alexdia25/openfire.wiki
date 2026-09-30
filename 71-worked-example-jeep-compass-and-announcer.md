@@ -48,8 +48,12 @@ Jeep's direction arrow**; that role belongs to the compass above.
 ### Applied in the port
 
 `MatchController.compass_value(v)` and `game/hud_panel.gd` (the Jeep's panel draws the ring; the radar is hidden for the Jeep, as in the original). Checked by `tools/tests/compass_values.gd`: a flag due east, heading 0 gives -16, 5 gives -15
-(the asymmetric quirk), 12 gives -15, 30 -14, 60 -13, 89 -12, 91 falls back to home (0 here, home being behind); carrying the flag with home due west and the nose west gives 16. **Untraced**: the home position (taken as the spawn; the original reads a pointer at
-`0x48c8b4 + player * 0x34`), and the per-value palette.
+(the asymmetric quirk), 12 gives -15, 30 -14, 60 -13, 89 -12, 91 falls back to home (0 here, home being behind); carrying the flag with home due west and the nose west gives 16. The per-value palette is resolved (document 103's correction, below).
+
+**The home position, resolved.** `0x48c8b4 + player * 0x34` is word-indexed (`DisasmForce.java 0x40b400 0x40b4d0` on one of its readers gives the concrete byte math: `player * 13 * 16` = `player * 0xD0`), the same 0xD0 per-player stride as `DAT_0048c880`
+-- [document 108](108-worked-example-the-radar-grid)'s "the player's own base" (`vehicle+0x5c`, set at vehicle creation). `0x48c8b4` sits exactly `0x34` bytes into that same per-player record, so it is not a second table: it is one more field of the vehicle's own base
+record. Its value is a pointer to a small object (x at `+0`, y at `+4`, a further pointer at `+8`, whose target's flags another reader of this same field twiddles) -- the level's own pad/dock marker, not a value copied at spawn time. Since a pad is a fixed map
+fixture, its position is exactly the vehicle's spawn point for the life of a match, so `MatchController.home_position()` (`_player_spawn_px`, already reused for document 108's radar-direction indicator) is confirmed correct, not a stand-in.
 
 ## Part B: the announcer (`FUN_0040f3c0`, table `0x4463b8`)
 

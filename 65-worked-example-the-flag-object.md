@@ -19,8 +19,21 @@ Both draw callbacks (disassembled with `DisasmForce.java 0x403300 0x403350` and 
 `variant = whole(obj+0x5c) + (obj+0x10 != 0 ? 13 : 0)`, so **each set is 13 wave frames per team**: 1803-1815 tan and 1816-1828 green, 1829-1841 and
 1842-1854, 1855-1867 and 1868-1880. A contact sheet of the cels agrees (frame 0 is the folded rest frame, 1-9 wave, 10-12 settle). The registry had them
 as terrain patches, dirt trails and a "gem" (mislabelled); they are now `marker.flag.*` (hand-edited with a matching `classify_batch2.py` block).
-The ground callback also sets a camera-dependent tilt of the cloth (`(cam+0x24 + 0xffe70000) >> 3`, read from the camera record): **that tilt is not
-reproduced** (listed under untraced choices); the carried callback sets no tilt.
+The ground callback also sets a camera-dependent tilt of the cloth (`(cam+0x24 + 0xffe70000) >> 3`, read from the camera record); the carried callback
+sets no tilt. Followed further (`DisasmForce.java 0x403300 0x403350`, then `DecompileMany.java 0x41b4b0 0x41b4b1` for where the result is consumed):
+`0x44043c` is exactly `-25.0` (16.16) and `0x440440` is the byte `3`, so the term is `tilt = (pitch - 25.0) / 8.0`, `pitch` being the camera's *current*
+pitch field (document 90's `cam+0x24`, eased from 64.0 down to a steady 24.0 outside a swoop). `FUN_0041b4b0` takes the absolute value of that fixed-point
+result and its whole part indexes a small rotation-matrix table (`DAT_00481710`, built at runtime the same way document 16's 64-step heading table is,
+so its entries cannot be read out of the static binary), which it composes by 3x3 matrix multiplication with the flag's own heading matrix and then the
+camera's view matrix, before the shared perspective-divide (document 16) projects the corners to the screen. **This is a correction internal to the
+original's own hand-rolled fixed-function 3D pipeline, not a stylistic flourish**: that pipeline composes each object's matrices by hand outside of any
+generic perspective-correct camera, so a change in camera pitch alone does not automatically re-orient an object's quad toward the viewer the way a real
+camera transform would, and the ground flag's near-vertical cloth is exactly the shape that would otherwise read wrong (too edge-on) as the camera's
+pitch changes -- most visibly during the camera swoop-in (document 90), since steady-state gameplay sits at pitch 24 (tilt index 0, effectively no
+correction). [Document 16](16-worked-example-3d-projection) already recorded the port's own architectural choice not to reimplement that fixed-function
+pipeline (64-step matrix tables, hand-composed view matrices, perspective-divide lookup) and to use Godot's real 3D engine and a real perspective camera
+instead. Under a real camera, `FlagMarker3D`'s ground cloth quad is genuine oriented 3D geometry and is already projected correctly at any camera pitch --
+there is nothing left for an equivalent term to correct. Traced and consciously not ported, not an open unknown.
 
 ## Step 2: the update `FUN_00432920` (decompiled)
 
@@ -52,7 +65,9 @@ safe spot) and by screenshots (a flag on the ground with its base and green clot
 
 ## Not done
 
-The camera tilt of the ground cloth; the object spawned next to the flag when the other team has a vehicle within 320 units (`FUN_004161e0`, unidentified); the radar blip (interface);
-the sounds (grab, drop); the flag's collision shape moving with its heading (the box of document 57 is used unrotated).
+The object spawned next to the flag when the other team has a vehicle within 320 units (`FUN_004161e0`, unidentified); the radar blip (interface);
+the sounds (grab, drop); the flag's collision shape moving with its heading (the box of document 57 is used unrotated). The camera tilt of the ground
+cloth is traced (Step 1) and deliberately not ported: it corrects for the original's own fixed-function view pipeline, which the port replaced with a
+real 3D camera that doesn't have the gap it was correcting.
 
 **Next:** back to [the next-steps doc](NEXT_STEPS).

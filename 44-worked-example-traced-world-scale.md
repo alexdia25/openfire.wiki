@@ -49,7 +49,11 @@ units wide** (on a 32-unit tile; matches the ~24-unit road). Scale = 24/64 = **0
    (`FUN_00414130`), now recorded as `tile_seed` by `tools/convert_rfm.py` and reproduced in
    `DecorationField3D`. Palms now scatter organically as in the reference. **Caveat:** the
    seed rule is read from the decompile, not cross-checked against a real capture of the
-   original's palm positions.
+   original's palm positions. **The reseed is deliberately temporary:** `FUN_00436540` reads
+   (not consumes) the shared `rand()` stream's next value before reseeding to `tile_seed`, and
+   restores that value with `srand()` after building the table, handing the RNG back to its
+   ordinary (not level-derived) stream for everything else -- [document 75](75-worked-example-scattered-mines-and-the-mine-layer)'s
+   addendum on the scattered mines follows this same function further.
 3. **Team colour + the missing ids.** A flag-8 part's cel is offset by bits 14-15 of the tile word
    (`FUN_0041b2b0`), which `FUN_0042e4f0` fills from `primary_table[raw].param4` (0 or 1 on every
    tile that spawns a flag-8 decoration: tan/green). Carried per decoration as `variant`, resolved in

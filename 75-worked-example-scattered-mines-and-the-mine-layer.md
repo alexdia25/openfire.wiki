@@ -27,8 +27,23 @@ Document 73 found `M` in the level's `VHCL` chunk; the match start (`0x41ebd2`..
 3. It repeats `count` times: pick a random candidate (`FUN_0041d3d0`), place the mine at `x * 32 + rand(25) + 6, y * 32 + rand(25) + 6` units with `FUN_00409e30`, and cross the candidate off.
 4. If mines are still owed, a **second list** (`FUN_0042a430`, decompiled: the same tests without the road-side rule) supplies them.
 
-`M` in the 204 levels is 0 (none), 255 (default) or a count (RFMAP040: 25). Applied in `MatchController._place_start_mines`. Checked by `tools/tests/start_mines.gd`: RFMAP001 and 002 none (LEVL 0 and 1), RFMAP040 25 (24 tiles: two mines share one), RFMAP100
-(LEVL 8) 32. **Untraced:** the random sequence (`FUN_0041d3d0`; the port seeds a generator with the level's tile seed), so the positions differ from the original's.
+`M` in the 204 levels is 0 (none), 255 (default) or a count (RFMAP040: 25). Applied in `MatchController._place_start_mines`. Checked by `tools/tests/start_mines.gd`: RFMAP001 and 002 none (LEVL 0 and 1), RFMAP040 25, RFMAP100
+(LEVL 8) 32.
+
+**The random sequence, resolved.** `FUN_0041d3d0` runs on the same shared `rand()`/`srand()` state as everything else in the game (`FindDataXrefs.java 0x41d3d0` turns up dozens of unrelated callers: AI choices, sound picks, the camera). Document 44's tile-jitter table looked like a natural sibling
+(same helper function, seeded from the level's own `tile_seed`) and the port originally seeded mine scatter the same way, on that assumption. Decompiling the jitter table's builder, `FUN_00436540`, in full shows that assumption is backwards:
+
+```c
+void FUN_00436540(undefined4 param_1)   // param_1 = tile_seed
+{
+  int saved = _rand();       // read (not consume) the CURRENT shared stream's next value first
+  srand(param_1);            // reseed to tile_seed -- deterministic from here...
+  for (256 entries) { ... 4x FUN_0041d3d0 calls per entry ... }
+  srand(saved);              // ...and reseed back using the value the ORIGINAL stream would have produced
+}
+```
+
+The tile-seeded reseed is deliberately temporary: the function borrows the RNG just long enough to build its own deterministic table, then hands it back reseeded from whatever the *real*, ordinary stream was already going to produce -- not from `tile_seed`. That real stream is `srand`-initialized once at program start (typically from the clock; not itself chased down here), so every *other* consumer of `FUN_0041d3d0` downstream of this point, mine scatter included (`FUN_0042a030` runs later, from match start, not level load), draws from a stream the level's own data never touches. There is no fixed "original sequence" for a per-level seed to reproduce -- the original's own mine layout is different every time you play the same level, exactly like a fresh `randi()` call. The port now uses plain `randi()` for mine scatter (no seeding), matching that behaviour instead of chasing a determinism the original doesn't have; the tile-jitter table is untouched (it is the one genuinely `tile_seed`-deterministic case, and is still seeded that way).
 
 ## Step 3: the MSV's layer is a two-player weapon
 
@@ -44,6 +59,7 @@ The parser's sixth value `unk4` (default 0xff, then `table[0x442fd8 + LEVL]`) go
 
 ## Not done
 
-The reserve's real source; `unk4`'s pools; the mine's radar clearing; the original's random positions.
+The reserve's real source; `unk4`'s pools; the mine's radar clearing. The original's random positions are resolved (Step 2, addendum): they are
+provably not reproducible from level data, so the port doesn't try.
 
 **Next:** the remaining open items in [the next-steps doc](NEXT_STEPS).

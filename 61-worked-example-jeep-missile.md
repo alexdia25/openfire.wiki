@@ -70,8 +70,15 @@ and its animation counter `+0x70` grows `0x2aaa` per tick, wrapping at 12.0.
 - **Tile callback `0x4158f0`:** `FUN_0042e8c0` with 1.5, destroys itself, impact 4 (`0x444ac8`, the same as a shell's).
   (Document 45: a hit removes `max(1, whole damage)` hit points, so 1.5 removes 1.)
 - **Landing (z < 0):** if nothing was hit, destroy handler `0x4156f0` spawns the record `0x448988[impact]`: **0 ground
-  `0x444840`, 1 water `0x4445e8`, 2 the pavement tiles (art `0x49`-`0x53`) `0x444a30`**. The water test (`FUN_0042f280`)
-  is untraced, so water counts as ground here.
+  `0x444840`, 1 water `0x4445e8`, 2 the pavement tiles (art `0x49`-`0x53`) `0x444a30`**. The water test, resolved:
+  `FUN_00415730` (the missile's own update, disassembled in full) calls `FUN_0042f280` (document 62) at the landing point.
+  Deep water (2) is always the water record. A shallow point (1) is refined further by `FUN_0042f5b0`
+  (disassembled from all three of its callers): it samples the *four corners* of a box around the point --
+  `+-12` units by default, or a per-record byte at `[record+0x5c]+0x3b` when that pointer is set (not chased further)
+  -- against class 0 (land). If **any** corner is land, the shore is close enough that the impact counts as ground
+  (`goto`s past the water branch entirely); only a shallow point with no land in that box plays the water record.
+  So it is not "water counts as ground" nor "any water splashes" -- it is "isolated shallow water splashes; shallow
+  water within about 12 units of a shore does not."
 
 ## Step 5: its art
 
@@ -95,11 +102,18 @@ shadow cel as the shell's. The mine's cels 1081-1083 were also tightened in the 
   controller picks a blocked building's centre as the target from 45 units away, the missile removes 1 hit point (6 to 5) and
   plays the tile-hit record; the random fallback stays within 48-62 units.
 
+**The half-width quad, resolved.** `FUN_0041b750` (decompiled in full) is structurally the same generic transform pipeline as the
+flag's `FUN_0041b4b0` (document 65): it composes the object's optional heading and tilt matrices with one more fixed rotation
+(`DAT_0044941c`, shared across every call through this function, unrelated to any per-corner mirroring) and the camera's view
+matrix, then projects whatever corners the descriptor gives it. There is no flip, no absolute-value, no doubling step anywhere in
+it -- the quad is genuinely asymmetric as authored (x -2.7..0) and is drawn exactly that way; the sprite's own 12 spin frames carry
+the visual rotation, not the quad's shape. `ProjectileBillboard3D.MISSILE_CORNERS` already draws it unmirrored; confirmed correct,
+not a guess.
+
 ## Not done / open
 
-Ammo (16) and the empty click; the last-touched-object rule and vehicle-vs-vehicle contact; the water landing record; the missile's
-sound (`0x44b9ec` table); whether the half-width quad (x -2.7..0) is drawn mirrored by the draw function `0x41b750` (it draws the
-descriptor's corners after rotating them, nothing more was found); a Jeep-vs-enemy check in the running game (this level has no
+Ammo (16) and the empty click; the last-touched-object rule and vehicle-vs-vehicle contact; the missile's
+sound (`0x44b9ec` table); a Jeep-vs-enemy check in the running game (this level has no
 enemy vehicles); the second and third buttons (`0x40dfe0`, the water mode, and `0x40e070`, the flag action of document 57).
 
 **Next:** back to [the next-steps doc](NEXT_STEPS).
