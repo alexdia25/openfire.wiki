@@ -397,3 +397,4 @@ art — never a crop of real extracted sprite art, even a small one.
 109. [worked example the game flow and the win screen that never appeared](109-worked-example-the-game-flow-and-the-win-screen-that-never-appeared)
 110. [worked example the last leftover sprite tables](110-worked-example-the-last-leftover-sprite-tables)
 111. [worked example a data-driven vehicle selector](111-worked-example-a-data-driven-vehicle-selector)
+112. [worked example the submarine](112-worked-example-the-submarine)
