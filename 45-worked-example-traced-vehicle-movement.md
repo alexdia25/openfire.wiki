@@ -148,9 +148,27 @@ triggers the pool replacement.
 
 ## Not done
 
-- Ammo and rearm tiles; the "in water" speed cap (what sets state `+0x70` is untraced); auto-steer; the `+0xec` tilt
-  smoothing.
+- Ammo and rearm tiles; the "in water" speed cap (what sets state `+0x70` is untraced).
+- ~~Auto-steer~~ and ~~the `+0xec` tilt smoothing~~: resolved, see the addendum below.
 - Jeep, MSV and Heli behaviour and weapon slots (later documents).
 - Vehicle-vs-vehicle damage: solved in [document 47](47-worked-example-vehicle-damage) (hit points are record
   `+0x28`, not `+0xe8`).
 - ~~The 62 -> 63 stage of a building.~~ Done (document 44, checked again in [document 93](93-worked-example-the-buildings-stages-checked-against-the-code)).
+
+## Addendum: auto-steer and the `+0xec` "tilt smoothing" (issue #30)
+
+**Auto-steer** is not a vehicle feature. The "both turn bits" branch is the enemy AI's steering channel ([document 94](94-worked-example-terrain-passability-and-the-jeeps-road-following)); nothing a player does reaches it. What remains is the AI controller itself (`enemy_vehicle.gd` is still a placeholder), which is AI work and not a gap in the drive function.
+
+**The smoothing** is in `FUN_0040c190` (Tank) and `FUN_0040db80` (Jeep), right after the state loads (`0x40c1c0-0x40c217`, `0x40dbbb-0x40dc0b`). It is not a vehicle tilt, so the name above was wrong:
+
+```
+target  = mul(obj.speed (+0x54), state+0xe8)
+cur     = state+0xec
+if target > cur:  cur += rate_up   * dt ; clamp so it does not pass target
+else:             cur -= rate_down * dt ; clamp so it does not pass target
+state+0xec = cur
+```
+
+`rate_up`/`rate_down` come from the table at `0x4453a8`, indexed by the vehicle type, 8 bytes a row: `0x51e/65536` (0.02) up and `0x20c/65536` (0.008) down per tick, the same for all four types. `0x40b862` initialises `state+0xec` to the type record's max speed (`+0x168`) divided by `state+0x120`, and every writer of `+0x120` is in camera code (`0x416a9d`, `0x416c9a`, `0x416f88`, `0x417406`).
+
+A search of the code range (`FindDispOps.java` for `+ 0xec]`) finds no reader of the value except the smoothing itself (the read at `0x42ab59` is another object, whose `+0xec` is a matrix). The other tilt, `obj+0x70` = 1.5 x speed, is what the port already uses (`Vehicle.pitch_deg()`, document 63). So the smoothing has no visible effect that was found and nothing is modelled. Caveat: a read through a pointer to the block instead of a `+0xec` displacement would not show up in that search.
