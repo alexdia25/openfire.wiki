@@ -77,7 +77,8 @@ The other buttons (`0x4000000`, `0x2000000` of the input word) go to state `0x41
 `game/selector_screen.gd` draws all of the above (backdrop, hangar, bays, cursor, lift, panel, map window, fade) on a 640 x 480 (2x) centred area, `MatchController` runs the fade-in, confirms only at fade 1.0, runs the script (`undocking`) and then the view's fade-in.
 Checked by screenshots (the whole screen at the start, three moments of a Jeep's confirm, the map window), `select_check.gd`, `dock_check.gd` (the script takes 144 ticks), the level playthrough and the debug autoplay (both now wait for the script).
 
-**Port-only or approximated:** the 2x scale and centring, `M` for the map (the original's other buttons), the spotlight's tint (an additive layer), the frame's window position, the display of "unlimited" stock (255 shown as 99), and the sounds (skipped: the sound pass). **Not done:** the panel's own slide-in and
+**Port-only or approximated:** the 2x scale and centring, `M` for the map (the original's other buttons), the frame's window position, the display of "unlimited" stock (255 shown as 99), and the sounds (skipped: the sound pass). The spotlight's tint is no longer
+an approximation (issue #64): a real background-recolour blend shader reproduces document 9's own brighten formula. **Not done:** the panel's own slide-in and
 the `d0` platform not being shown under the confirmed vehicle beyond the picture, and the counts panel's second icon for the MSV (two players only).
 
 **Next:** the docking animations ([document 79](https://github.com/alexdia25/openfire/blob/main/docs/process/79-worked-example-docking-animations.md)).

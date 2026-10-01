@@ -205,8 +205,9 @@ generic decoration-render path for as long as the vehicle sits parked and ready 
 80 Step 2), the exact id written (89, this addendum), what that id draws (cel 1778, `tools/data/coastal_decorations.json`), and what cel 1778 actually is (`effect.glow.001`, a confirmed `PRE0=5` glow mask). The earlier palette-rotate half of `FUN_0040b400`
 (Step 2/3, Addendum 1) is still real and still runs at the same time, but the glow is almost certainly the effect the footage actually shows; where (if anywhere) the palette rotate is visible remains exactly as open as Addendum 1 left it.
 
-**For the port:** `game/dock_ready_indicator_3d.gd`'s invented ring ([issue #37](https://github.com/alexdia25/openfire/issues/37)) can now be replaced with the real thing -- the same background-recolour glow blend [issue #64](https://github.com/alexdia25/openfire/issues/64)
-is already about building for the hangar spotlight, reused here at the pad's tile centre while `MatchController.can_dock()` is true. Not implemented in this pass (write-up only).
+**Applied in the port (issues #37, #64):** `game/dock_ready_indicator_3d.gd`'s invented ring is replaced with the real thing -- a flat world-space quad drawing cel 1778 (`effect.glow.001`) through the same background-recolour blend shader built for the hangar
+spotlight (`game/shaders/background_recolour_3d.gdshader`, the spatial counterpart of the 2D one), visible exactly while `MatchController.can_dock()` is true, sized to the sprite's own pixel dimensions in world units. No colour animation: the decoration
+mechanism draws a static part, not an animated one, so the real "9.1 steps a second" cadence belongs entirely to the still-unaccounted-for palette rotate above, not to the glow. Checked by `tools/tests/dock_ready_glow_check.gd`.
 
 ## Not done
 
