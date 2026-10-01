@@ -145,6 +145,38 @@ is a full invention, tracked as [issue #37](https://github.com/alexdia25/openfir
 different asset file entirely, or something with no visible effect in practice), which a mask/cel scan like this one structurally cannot find. That would need a different kind of search (code xrefs to the runtime palette slots 12-15 directly, not asset content)
 to settle, and is left as the open question, not resolved here.
 
+## Addendum 2: the user says the footage shows the dock itself lighting up -- chasing the other lead this time
+
+The palette-rotate dead end above is one of *two* things `FUN_0040b400` does; the other is the "camera flag" write Step 2's decompile showed but didn't chase ("a UI/state bit, not chased further"). The user reported that the real footage reads as **the dock
+lighting up**, not a separate marker -- which points straight back at that second, unchased write, not another palette search. Re-disassembling the full function (`DisasmForce.java 40b400 40b4ca`) and cross-referencing it against
+[document 71](71-worked-example-jeep-compass-and-announcer)'s independent trace of the same per-player record resolves what it actually touches, and corrects Step 2's guess:
+
+```
+0040b49c  EAX = player * 0xD0                          ; the SAME per-player record stride as document 71/108
+0040b4a5  EAX = [0x48c8b4 + EAX]                        ; document 71: "a pointer to a small object (x at +0, y at +4, a further pointer at +8 ...)"
+0040b4ab  TEST EAX,EAX ; JZ done                        ;   -- the home pad's own fixed record, not a camera
+0040b4af  EAX = [EAX + 8]                                ; "... whose target's flags another reader of this same field twiddles" -- document 71 already flagged this exact write, unidentified at the time
+0040b4b4  TEST EAX,EAX ; JZ done
+0040b4b6  ECX = [EAX]                                    ; the target's own first dword
+0040b4b8  ECX = (ECX & 0xffffecff) | 0x2c80              ; clear bits 8/9/12, set bits 7/10/11/13
+0040b4c4  [EAX] = ECX
+```
+
+So it is **not** a camera struct at all: it is whatever object currently sits in the `+8` slot of the player's own fixed home-pad record -- the same record [document 71](71-worked-example-jeep-compass-and-announcer) resolved as "the level's own pad/dock
+marker, not a value copied at spawn time". Chasing who else touches that record: `FUN_0040b510` (the ONLY other reader of `0x48c8b4`, found by a data-xref sweep) reads this record's `x, y` to spawn the lift/undock object -- `FUN_0042c290(0x44db40, player, x,
+y, ...)`, **the exact class id document 89 already names as the lift object**. There is also a generic per-frame reset (`FUN_0040b4d0`, the only other writer): once a frame, for every player, it clears the *whole* 7-bit range (`AND 0xffffc07f`, i.e. bits
+7-13 all at once) on the same `+8` target, then `FUN_0040b400` re-asserts its subset every tick the vehicle sits ready. That start-of-frame-clear/per-tick-reassert shape is exactly what a transient per-frame render flag looks like -- not a one-time state change.
+
+**What the `+8` target actually is, and why "lighting up" fits:** nothing yet proves it, but the shape is suggestive enough to record as a real lead rather than drop. Bits packed at 7-13 of a first dword are exactly where a 3DO-era CCB's own flags word
+(`Flags` is the CCB struct's first field, `tools/convert_car.py`'s `CCB_FIELDS`) keeps control bits -- Return Fire began life on 3DO hardware, and the whole blend-effect mechanism this project already reverse-engineered (document 9: `PRE0`, `PIXC`, shared
+translation tables) is a software reimplementation of that hardware's own cel/blend pipeline. If the `+8` pointer is a per-instance copy of the pad's own CCB-like draw descriptor (not the shared, static one every ordinary tile reuses), toggling bits there
+while parked-and-ready would make the pad's *own* draw call switch into a blend/recolour path for as long as the flag holds -- i.e. exactly "the dock lighting up", using the **same kind of background-recolour mechanism as the hangar spotlight** (document
+9/64) rather than a separate sprite, which is precisely why the full `ART.CAR` pixel scan in Addendum 1 above could never have found it: there would be nothing to find in the asset data, only in which CCB flags get set at the moment of drawing.
+
+**Not confirmed:** what object actually occupies the `+8` slot (a per-instance draw descriptor is a hypothesis fitting the evidence, not a read fact), and whether the renderer's blit path actually branches on these specific bits the way real 3DO CCB flags would
+suggest -- that needs the dispatcher that reads a CCB's `Flags` field before blitting it, which hasn't been chased yet. Left as the next concrete step for whoever picks this up: find what reads bits 7/10/11/13 (or the full 7-13 range) of a CCB-shaped `Flags`
+field during drawing, not just what writes them.
+
 ## Not done
 
 What (if anything) on screen actually displays palette entries 12-15 (the addendum above narrows this to "almost certainly not an `ART.CAR` sprite", not an answer), so the real visual effect of `FUN_0040b400` remains unknown; the camera-flag bit set in the
