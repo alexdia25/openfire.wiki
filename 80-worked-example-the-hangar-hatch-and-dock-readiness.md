@@ -131,10 +131,25 @@ img.alpha_composite(pointer_sprite, (87, 73))   # raw e["pointer"] for Tank, no 
   the hangar art's own carved slots and trays.
 - Checked by screenshots (the dock-ready ring cycling through four colours while parked, absent while driving away; all four hangar bays' pointers seated in their slots and every vehicle flush on its tray) and the existing test suite (unaffected).
 
+## Addendum: a full-file scan, prompted by the user asking to check the overworld's own entry to the hangar again
+
+Step 3 above only checked cel 90/91 (the hatch) for palette bytes 22-25 (shared-PLUT entries 12-15, the range `FUN_0040b400` rotates) and found neither — leaving open whether *something else* in `ART.CAR` is the real target. Scanning the raw indexed pixels of
+every one of the file's 2161 shared-PLUT, non-effect cels (not just the hatch) for those four byte values found exactly **one** hit in the whole file: cel 2140 (128 x 112), which contains a single pixel of byte value 24 (entry 14) among its other three colours
+(24, 32, 136, 165). Rendering it through the shared palette shows why that's not a real answer either: it's a dense grid of monospaced digits 0-9, white on dark blue — a font/digit sheet, not a hazard light, dock marker, or anything plausibly tied to docking.
+The one matching pixel is almost certainly incidental (an anti-aliased edge shade between the sheet's two real colours landing, by chance, in the rotated range) rather than a deliberate design choice — four distinct byte values for what reads as a 2-colour
+bitmap already says most of them are edge artifacts, not intended colours. (Also noted in passing: the registry's `"2140": "effect.static_noise.01"` is wrong given this render — it's a digit sheet, not noise; left as a small follow-up for whoever next touches
+`packs/registry/asset_ids.json`, not chased further here.)
+
+So the stronger, now file-wide version of Step 3's finding stands: **nothing in `ART.CAR` is a deliberate match for the palette range `FUN_0040b400` rotates.** This doesn't change the port's own honest conclusion (the ring in `game/dock_ready_indicator_3d.gd`
+is a full invention, tracked as [issue #37](https://github.com/alexdia25/openfire/issues/37)) — if anything it reinforces it: whatever the original's hazard-light effect actually touched was very likely never a `ART.CAR` sprite at all (a raw UI rectangle fill, a
+different asset file entirely, or something with no visible effect in practice), which a mask/cel scan like this one structurally cannot find. That would need a different kind of search (code xrefs to the runtime palette slots 12-15 directly, not asset content)
+to settle, and is left as the open question, not resolved here.
+
 ## Not done
 
-What (if anything) on screen actually displays palette entries 12-15, so the real visual effect of `FUN_0040b400` remains unknown; the camera-flag bit set in the function's last few lines; which of the seven rail slots the original actually lights (this port's
-alignment happens to land on slots 2 and 5 of 7, since that's where the raw table coordinates put it — nothing traced says those two specifically matter over another matching pair); whether the original mirrors its hangar pointer at all for the right-hand bays;
-the Heli's own docking readiness shown identically to the ground vehicles' in this pass (its tolerance is simply larger, 32 units, per document 77) — nothing suggests it should differ, but that isn't confirmed either.
+What (if anything) on screen actually displays palette entries 12-15 (the addendum above narrows this to "almost certainly not an `ART.CAR` sprite", not an answer), so the real visual effect of `FUN_0040b400` remains unknown; the camera-flag bit set in the
+function's last few lines; which of the seven rail slots the original actually lights (this port's alignment happens to land on slots 2 and 5 of 7, since that's where the raw table coordinates put it — nothing traced says those two specifically matter over
+another matching pair); whether the original mirrors its hangar pointer at all for the right-hand bays; the Heli's own docking readiness shown identically to the ground vehicles' in this pass (its tolerance is simply larger, 32 units, per document 77) —
+nothing suggests it should differ, but that isn't confirmed either.
 
 **Next:** back to [the next-steps doc](NEXT_STEPS).
