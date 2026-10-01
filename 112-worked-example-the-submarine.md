@@ -113,20 +113,22 @@ PUSH ECX(target)  PUSH 0x0  PUSH 0xa  PUSH 0x355555  PUSH 0x0  PUSH 0x44ec20  PU
 CALL 0x00415480                        ; FUN_00415480(&sub.pos, &DAT_0044ec20, 0, 0x355555, 10, 0, target)
 ```
 
-*Translation:* launch **projectile type 10** from the submarine's position plus the offset `DAT_0044ec20 = (-0x200000, 0, 0)` (**32 units in -x, level with the sub**, not rotated: heading argument 0), initial pitch `0x355555`, team/owner index 0, and pass the **target** as the init argument. The projectile table (`0x4489a0`, document 58) row 10 is `0x448bf8`: **object descriptor `0x448920` (class `0x10`, name "Death Missle"), speed 3.0, damage 400.0, lifetime 90 ticks, pitch rate 7208, flags 0, art `0x4546f0` (the large orange rocket, cel 1072/1073, document 46), impact table `0x448988`.** `0x448920` is referenced by exactly that one row (`FindPointerRefsMulti.java 448920`), so the "Death Missle" object is the submarine's alone; the other eleven rows use `0x448878` (and `0x4488c8` for type 3). The one literal `PUSH 0xa` into `FUN_00415480` is this call; the other callers push 3, 0xb, 3 and 4, and three more take the type from a register (a vehicle weapon's field, not each checked; the port's cannon, Heli and MSV weapon tables use types 0, 6, 7 and 8, none is 10).
+*Translation:* launch **projectile type 10** from the submarine's position plus the offset `DAT_0044ec20 = (-0x200000, 0, 0)` (**32 units in -x, level with the sub**, not rotated: heading argument 0), initial pitch `0x355555`, team/owner index 0, and pass the **target** as the init argument. The projectile table (`0x4489a0`, document 58) row 10 is `0x448bf8`: **object descriptor `0x448920` (class `0x10`, name "Death Missle"), speed 3.0, damage 400.0, flags 0 (the row's lifetime 90 and pitch rate 7208 are not read by this object's tick, see below), art `0x4546f0` (the large orange rocket, cel 1072/1073, document 46), impact table `0x448988`.** `0x448920` is referenced by exactly that one row (`FindPointerRefsMulti.java 448920`), so the "Death Missle" object is the submarine's alone; the other eleven rows use `0x448878` (and `0x4488c8` for type 3). The one literal `PUSH 0xa` into `FUN_00415480` is this call; the other callers push 3, 0xb, 3 and 4, and three more take the type from a register (a vehicle weapon's field, not each checked; the port's cannon, Heli and MSV weapon tables use types 0, 6, 7 and 8, none is 10).
 
 The rocket's tick `FUN_00415100` is a **homing** update, run until it hits something:
 
 ```c
 if (target == 0) { FUN_0042c4d0(obj); obj->+0xc |= 0x200; obj->+0x73 = 3; return; }   // lost its target: explode/vanish
 FUN_004319e0(&heading, FUN_00422e70(&obj->pos, &target->pos), DAT_00448914);  // turn toward the target, limited by 0x6666
-pitch target = clamp(elevation to the target) into [0xaaaaa .. 0x355556]; limited by DAT_00448918 = 0x3333 (both in `FUN_004319e0`'s units, not traced further; the table's own `pitch_rate_raw` 7208 is not what this reads)
-velocity = rotate((0, -speed, 0), heading, pitch) ... smoothed with FUN_0042cdd0
+pitch target = atan2(height above the target, horizontal distance in whole units); a DOWNWARD angle above 0xaaaaa (60 degrees) is cut to 60, upward angles are not limited;
+turn the pitch toward it at DAT_00448918 = 0x3333 (1.125 degrees a tick; the heading's 0x6666 is 2.25 degrees), `FUN_004319e0`
+wanted velocity = rotate((0, -speed, 0), pitch, heading), each matrix index being the angle rounded down to 5.625 degrees;
+the real velocity (obj+0x64/0x68/0x6c) only approaches it with FUN_0042cdd0, by 0x7ae (0.03) units a tick per tick in x and y, 0x1999 (0.1) in z
 ... FUN_0042c830(obj, velocity * dt);                                          // move
 if (z < 0) { ground/water impact: explosion by the cell's terrain, see below }
 ```
 
-(Plus a smoke puff `0x445238` on a random 1-in-4 tick, document 50.) The collision callback `FUN_00415420` applies the damage: it **ignores any object of class `0xf`** (another submarine), and for anything else calls that class's own handler (class record `+0x3c`) with the projectile's damage word (`record +0x24` = 400.0), then removes the rocket. There is **no team test** in this callback; whether the vehicle's own damage handler uses the rocket's team index 0 is **untraced** (it matters for the second player). The rocket is 3.0 units per tick for at most 90 ticks: it can reach 270 units (about 8 tiles) from its muzzle, with a turn rate limit. Whether a Heli can dodge it by out-flying or out-turning is a consequence of those numbers (the Heli's top speed is 1.8 units per tick), not something observed.
+(Plus a smoke puff `0x445238` on a random 1-in-4 tick, document 50.) The collision callback `FUN_00415420` applies the damage: it **ignores any object of class `0xf`** (another submarine), and for anything else calls that class's own handler (class record `+0x3c`) with the projectile's damage word (`record +0x24` = 400.0), then removes the rocket. There is **no team test** in this callback; whether the vehicle's own damage handler uses the rocket's team index 0 is **untraced** (it matters for the second player). **Correction to the first version of this document:** there is no lifetime in this tick (I had read the type row's 90 ticks as one). The rocket flies at 3.0 units a tick until it hits something or loses its target, and because its velocity can only change by 0.03 units a tick per tick it turns in a very wide arc (a full reversal takes about 200 ticks). So it overshoots and circles; whether a moving Heli can dodge it indefinitely is a consequence of those numbers (the Heli's top speed is 1.8), not something observed.
 
 Every vehicle's hit points in the port's pack are at most 26 (Heli 15, Jeep 1, Tank 22, MSV 26), so 400 is a certain kill however armour is applied.
 
@@ -140,14 +142,62 @@ Every vehicle's hit points in the port's pack are at most 26 (Heli 15, Jeep 1, T
 | 240 to 340 | *rise*, frames 1-20 |
 | 340 to 520 | frames 20-25 loop, 180 ticks |
 | 520 | one Death Missle launches 32 units to the west, homing on wherever the Heli now is |
-| ~520 + the rocket's life (at most 90) | the rocket explodes or expires: *wait* ends, the submarine dives (frames 25, then 15 to 1) |
+| 520 + the flight | the rocket hits something (or its target dies): *wait* ends, the submarine dives (frames 25, then 15 to 1) |
 | after the dive | *hunt* again: another 240 ticks if a vehicle is still off the map, otherwise the object is removed |
 
-So a Heli that stays out gets a rocket about every 10 to 11 seconds (the 520 ticks above, plus a dive of up to 100 ticks, plus the rocket's flight); one that comes back inside the map before the launch is safe; one that comes back after the launch still has the rocket homing on it (the link to the target survives until the Heli dies or the rocket ends).
+So a Heli that stays out gets a rocket about every 10 seconds plus the rocket's flight (the 520 ticks above, plus a dive of up to 100 ticks); one that comes back inside the map before the launch is safe; one that comes back after the launch still has the rocket homing on it (the link to the target survives until the Heli dies or the rocket ends).
 
 ## Applied in the port
 
-**Nothing yet.** The music side is already wired (`MatchController.submarine_present` feeds `bit_sub`, document 98), but no object ever sets it. Building this is its own step: a map-edge test in the Heli's drive (as pack data, not a `vehicle_type == 3` branch), a pack table for the submarine (timings, sprite id, quad, projectile type, muzzle offset), and a homing projectile that follows a target in heading and elevation (the port's projectiles have no homing yet; document 61's lobbed Jeep missile is a different mechanism). Issue #68 stays open for that build.
+Built (engine `e1e100a`, game repo commit with the same issue number). **How it is defined generically** (the engine never names the game; the game's content is data):
+
+| piece | where | what it is |
+|---|---|---|
+| `EdgeGuard` | engine `game/edge_guard.gd` | the five-state machine of Step 2, pure logic, driven by a table |
+| `world/edge_guard.json` | pack table, `Pack.edge_guard` | frames (sprite ids), the quad, `spawn_margin` 32, `hunt_ticks` 240, `aim_ticks` 180, the animation numbers, the shot's `projectile` type, `muzzle` and launch pitch |
+| `homing` | the shot's row in `vehicles/projectile_types.json` | heading rate, pitch rate, the two accelerations, the 60-degree down limit |
+| `flags.triggers_edge_guard` | a vehicle definition | which vehicles make the guard (the Heli only, from `pack_builder.gd` / `build_pack.py`'s `BEHAVIOUR`) |
+
+The data comes from `tools/data/edge_guard.json` (this document's numbers); a pack without the table, or a vehicle without the flag, simply never has a guard. Quoting the original and the port side by side:
+
+```c
+if (cell == off_map_cell && (x < -0x200000 || y < -0x200000 || 0x10200000 < x || 0x10200000 < y))  FUN_00434e80();   // Heli drive, FUN_0040e0e0
+```
+```gdscript
+# MatchController._update_edge_guard
+var o := off_map_overshoot(v.position)
+if o > 0.0:
+    over[v] = o
+    bait = v.triggers_edge_guard() and o > float(cfg.get("spawn_margin", 32.0))
+if edge_guard == null and bait:
+    edge_guard = EdgeGuard.new(cfg)
+```
+```c
+// FUN_00434c00: with a target, timer += dt; if (timer > 0xf0) { move onto it; link; state = rise (0x434d10); return 1; }
+```
+```gdscript
+# EdgeGuard._hunt
+_timer += ticks
+if _timer > _f("hunt_ticks", 240.0):
+    position = best.position
+    target = best
+    state = State.RISE
+    return true
+```
+```c
+// FUN_00415100's velocity step: x and y approach the wanted velocity by 0x7ae * dt, z by 0x1999 * dt
+```
+```gdscript
+# Projectile._homing_step
+homing_vel = Vector3(move_toward(homing_vel.x, want_v.x, axy), move_toward(homing_vel.y, want_v.y, axy),
+        move_toward(homing_vel.z, want_v.z, az))
+position += Vector2(homing_vel.x, homing_vel.y) * ticks
+z += homing_vel.z * ticks
+```
+
+`MatchController.submarine_present` (the music's Sub line) is now simply `edge_guard != null`. `EdgeGuardView3D` draws `shown_frame()` on the quad. Checks: the engine's `tests/edge_guard_check.gd` (state machine, homing, a whole match on the synthetic pack) and `tools/tests/edge_guard_pack_check.gd` (the real pack: Heli only, 25 real frames, guard created at once, rocket launched at tick 521, Heli killed at 718); importer parity still passes (2,676 files). Screenshots (`RF_DEBUG_OFFMAP`, `RF_DEBUG_CAMERA_FREE=1`) show the sub rising and holding at its loop frames with its wake.
+
+**Port choices and gaps, marked:** the rocket's launch sound (`Missile.SDT`, descriptor `0x44b5f8`) and its smoke puffs are not played or drawn; the rocket's team index is passed as "tan" but nothing reads it; the guard watches the one player vehicle (the original scans two player slots). **The port's camera clamps at the map edge** (a placeholder from document 28), so a Heli more than about 200 units out is off screen and the player would not see the sub that is hunting it; the original's camera behaviour past the edge is untraced (its radar draws a background past the edge, document 108, which suggests it does not clamp).
 
 ## Not traced
 
