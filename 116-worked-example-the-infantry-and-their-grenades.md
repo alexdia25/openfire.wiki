@@ -136,10 +136,47 @@ if (z < 0) { remove; explode: table index 0 on land, 1 on water, 2 on a road (ti
 - **Shot or blown up.** `0x433ce0` is the same death for any projectile or explosion. **There is no hit-point check**: one hit of any size kills a soldier. (Document 99's class-17 "ground splash" is this mark, and the lift's pad-clearing sweep ([document 99](99-worked-example-the-flag-leftovers-and-the-pad-clearing)) removes these marks, not shrapnel.)
 - **A soldier's own team does not protect it**: the walk-away behaviour applies to all vehicles, and the crush handler does not look at the team.
 
-## What this means for the port
+## Applied in the port (issue #74, 2026-10-02)
 
-- **Applied in the port: nothing.** No soldier exists. A player shooting level 1's five buildings gets the destroyed tile and nothing else; the original floods the area with up to 25 enemies throwing grenades.
-- To build it from this document: a spawn hook in `MatchController._damage_tile_amount` (a hit that leaves exactly 1 hp, from a pack table keyed by tile id: `min`, `max`, `flip_team`, footprint), a wreck hook for the crewman, a `Soldier` object with the IDLE / WALK AWAY / THROW / PAUSE states, a `Grenade` projectile with a parabola and the three explosion kinds, the crush and projectile kill, and a corpse mark. The explosion record for a grenade (`0x448988[type]`) and the soldier's sprites (descriptors `0x44e928` / `0x44e9c0`, registry cels 655-754 as a visual guess) must be traced first.
+Engine `game/soldier.gd` (behaviour), `soldier_view_3d.gd` (drawing), `MatchController` (the world: release, movement, crush, kill, throw); the numbers are `tools/data/infantry.json`, which both importers turn into the pack's `world/infantry.json`.
+
+*The release*, beside `FUN_00434980` and the damage functions' `hp > 1 && hp - dmg < 2` test:
+
+```gdscript
+if hp > dmg:
+	if hp > 1 and hp - dmg < 2:
+		_release_soldiers(t, id)   # the hit that leaves exactly 1 hit point throws the building's soldiers
+	_tile_hp[t] = hp - dmg
+	return false
+...
+var n := int(b.get("max", 0)) - int(b.get("min", 0))      # n = max - min from the entry's flags (the pack's `buildings`)
+var count := n + randi() % n                               # n + rand(n)
+var side := level.get_variant(t.x, t.y)
+if bool(b.get("flip_team", false)): side ^= 1              # flag 0x8000
+```
+
+*Walking away*, beside `FUN_00433d80`'s `FUN_00422e70(self, target) + 0x200000` and the one-tick offset:
+
+```gdscript
+var away := (heading_to(position, target.position) + 32 + jitter) & 63     # +180 degrees is +32 steps
+jitter = 0                                    # obj+0x71 is cleared as soon as it has been used once
+var moved := _slide(away, ticks)              # 0.2 units a tick, sliding round tiles and soldiers
+```
+
+*The throw*, beside `FUN_00434220`: `grenades -= 1`, the 120-179 tick pause, and the aim scattered by `(dist >> 18)` units from two `rand` differences become
+
+```gdscript
+var s := int(d) >> 2                                   # a quarter of the distance, in whole units
+aim.x += float(randi() % s - randi() % s)
+aim.y += float(randi() % s - randi() % s)
+thrower.call(self, aim)                                 # -> MatchController._soldier_throw: Projectile.start_lob(s.position, 0.0, aim)
+```
+
+and the grenade is **the Jeep's lobbed missile** (`FUN_004159a0` has exactly two callers, the Jeep's `FUN_00415b00` at `0x415c65` and this throw at `0x434306`): damage 1.5 and the landing records of document 61, with the thrower immune.
+
+The soldier's sprites are **cels 655-754**: `FUN_00433950` picks the part block from the team and `((heading + 0x40000) & 0x380000) >> 19` (`0x44e4a8` team 0, `0x44e6a8` team 1, 0x40 bytes a facing), part 1 the body at `base + frame` (bases 655, 675, 695, 715, 735 for facings 0-4; facings 5-7 reuse 3, 2, 1 with the corner order swapped; team 1 is +10) and part 0 cel 755 (flag `0x10`). Frames: 0-5 walk, 6 the wind-up, 7-9 the follow-through, 9 the standing pose. Checked by `addons/openfire_engine/tests/soldier_check.gd` (the behaviour on a fake world, the release rule, crush, kill, throw), `tools/tests/infantry_pack_check.gd` (RFMAP001's five buildings release 15-25 enemy soldiers) and a real-scene screenshot (`RF_DEBUG_SOLDIERS=2900,2640 RF_DEBUG_LEVEL=RFMAP001`, run `terrain_view_3d.tscn` directly).
+
+**Port choices, marked in the code** (needs-trace on issue #74): the wreck's crewman is not made; wading (anim states 3-4, descriptor `0x44e9c0`) keeps the land frames; the body mark (`Stay`) a dead soldier leaves is not drawn; the shadow part (cel 755, flag `0x10`) is drawn as a plain sprite and looks like a white streak, so what the flag does is open; the scream and throw cues play only within 424 units of the player (cues are flat); the original's removal 120 ticks after a soldier was last drawn is not modelled.
 
 ## Not traced, so port choices to avoid
 
