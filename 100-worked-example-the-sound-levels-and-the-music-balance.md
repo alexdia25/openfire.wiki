@@ -154,3 +154,7 @@ A tank driving over a bush was "super loud and strange". The pick was right; the
 ```
 
 `_crush_tile` now returns whether this call started the crush. The crate callback (`0x436a50`, ids 47 and 48) crushes with the ordinary destroy record, whose first sound is `BushCrush` (`DESTROY_SOUND_CUES`, document 84): it was silent in the port and now plays that cue, once. The check now gives one cue for twenty tests. The other emit sites in `game/` were read for the same pattern (a gate, the rotor's landing `Servo`, the fuel warning, the rearm `Ding`, the compass chime): each is guarded by an edge or a timer.
+
+## Update (document 117)
+
+The mixer's open details are traced and built in [document 117](117-worked-example-the-sound-mixer-and-where-every-sound-comes-from): positional gain and pan (an ear 10 units either side of the listener, a linear falloff from 40 to 424 units), the 0x7fff budget, the 15-voice limit, the looping stepper, and every cue's call site (Reload, TireIn/TireOut and the projectiles' launch sounds are now traced; ExplDebris, ExplLow, PanelUp are only in the debug sound-test menu).

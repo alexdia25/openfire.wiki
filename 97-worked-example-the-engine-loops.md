@@ -83,3 +83,7 @@ The loop plays while the vehicle exists (alive, not docked in the base). The old
 - The tread's start at creation is inferred from the record field, not from the handler.
 
 **Next:** [the next-steps doc](NEXT_STEPS).
+
+## Update (document 117)
+
+The mixer's open details are traced and built in [document 117](117-worked-example-the-sound-mixer-and-where-every-sound-comes-from): positional gain and pan (an ear 10 units either side of the listener, a linear falloff from 40 to 424 units), the 0x7fff budget, the 15-voice limit, the looping stepper, and every cue's call site (Reload, TireIn/TireOut and the projectiles' launch sounds are now traced; ExplDebris, ExplLow, PanelUp are only in the debug sound-test menu).

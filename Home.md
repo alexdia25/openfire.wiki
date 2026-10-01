@@ -402,3 +402,4 @@ art — never a crop of real extracted sprite art, even a small one.
 114. [worked example the gun turrets](114-worked-example-the-gun-turrets)
 115. [worked example the Drone that punishes camping](115-worked-example-the-drone-that-punishes-camping)
 116. [worked example the infantry and their grenades](116-worked-example-the-infantry-and-their-grenades)
+117. [worked example the sound mixer and where every sound comes from](117-worked-example-the-sound-mixer-and-where-every-sound-comes-from)

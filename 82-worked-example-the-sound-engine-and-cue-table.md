@@ -287,3 +287,7 @@ found for any of the 18 lines.
 **Next:** wire up more of the traced-but-not-applied rows (`tools/data/sound_cues.json`'s `applied: false` entries
 each note a candidate trigger point) once their exact call site is traced, the same way `heli`/`OutAmmo` already
 had a marked hook waiting. Back to [the next-steps doc](NEXT_STEPS).
+
+## Update (document 117)
+
+The mixer's open details are traced and built in [document 117](117-worked-example-the-sound-mixer-and-where-every-sound-comes-from): positional gain and pan (an ear 10 units either side of the listener, a linear falloff from 40 to 424 units), the 0x7fff budget, the 15-voice limit, the looping stepper, and every cue's call site (Reload, TireIn/TireOut and the projectiles' launch sounds are now traced; ExplDebris, ExplLow, PanelUp are only in the debug sound-test menu).

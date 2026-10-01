@@ -69,7 +69,7 @@ if ((wreck->flags & 0x4000000) != 0) {
 }
 ```
 
-*Translation:* **one crewman per destroyed vehicle, on the wreck's own team, placed beside it.** Not traced: exactly what sets the two flags on the *wreck*. In the vehicle's own code (`FUN_0040b980`) `0x4000000` is set when a move was blocked and redone, and `0x1000000` is set at creation for types with a creation sound (record `+0x240`); the wreck is created from the vehicle and probably inherits them, but that was not checked. So *when* the crewman appears, and whether every type leaves one, needs a look at footage or a closer trace.
+*Translation:* **one crewman per destroyed vehicle, on the wreck's own team, placed beside it.** **The two flags, traced afterwards (issue #74's leftovers).** `0x1000000` is set on the wreck by its init `FUN_0040c7e0` when the dying vehicle's state hit points (`state+0x14`) are below 1: **a vehicle destroyed by damage leaves a crewman; one that sank or ran dry (hit points left) does not.** `0x4000000` is set by the wreck's update `FUN_0040c8f0` when the wreck's speed is 0, its height below 1 and it is not over deep water: **the crewman appears once the wreck has landed and settled** (after the 8 ticks `FUN_0040cca0` waits). All four vehicle types have a footprint shape (`record+0x148`, `+8` non-zero), so all four leave a crewman. The previous guess about the vehicle code's flag meanings was wrong.
 
 ## Step 3: a soldier's day
 
@@ -176,7 +176,15 @@ and the grenade is **the Jeep's lobbed missile** (`FUN_004159a0` has exactly two
 
 The soldier's sprites are **cels 655-754**: `FUN_00433950` picks the part block from the team and `((heading + 0x40000) & 0x380000) >> 19` (`0x44e4a8` team 0, `0x44e6a8` team 1, 0x40 bytes a facing), part 1 the body at `base + frame` (bases 655, 675, 695, 715, 735 for facings 0-4; facings 5-7 reuse 3, 2, 1 with the corner order swapped; team 1 is +10) and part 0 cel 755 (flag `0x10`). Frames: 0-5 walk, 6 the wind-up, 7-9 the follow-through, 9 the standing pose. Checked by `addons/openfire_engine/tests/soldier_check.gd` (the behaviour on a fake world, the release rule, crush, kill, throw), `tools/tests/infantry_pack_check.gd` (RFMAP001's five buildings release 15-25 enemy soldiers) and a real-scene screenshot (`RF_DEBUG_SOLDIERS=2900,2640 RF_DEBUG_LEVEL=RFMAP001`, run `terrain_view_3d.tscn` directly).
 
-**Port choices, marked in the code** (needs-trace on issue #74): the wreck's crewman is not made; wading (anim states 3-4, descriptor `0x44e9c0`) keeps the land frames; the body mark (`Stay`) a dead soldier leaves is not drawn; the shadow part (cel 755, flag `0x10`) is drawn as a plain sprite and looks like a white streak, so what the flag does is open; the scream and throw cues play only within 424 units of the player (cues are flat); the original's removal 120 ticks after a soldier was last drawn is not modelled.
+**The leftovers, traced and built:**
+
+- **The shadow.** Part flag `0x10` is the port's known shadow flag (`FUN_0041b2b0` ignores it; the shell's shadow cel 1076 is the same kind of pure-white mask): cel 755 is the soldier's *shadow*, not a dust puff, drawn as translucent black (alpha 5/32) on the ground.
+- **Wading.** Anim states 3 and 4 switch the draw descriptor to `0x44e9c0` (callback `0x433a10`): **no body at all**, one ground quad (corners `0x44e970`: x -4..4, y -4..12, z 0.5, so it trails behind) turned by the heading, cel `756 + 25 * team + frame` with frames 10-17 (moving: the phase wraps inside 10 to 18) and 18-19 (standing). That is cels 766-775 (tan) and 791-800 (green), the last of the registry's `dust_puff` cels, which are therefore the wading ripple. `Soldier._animate` ports `FUN_00433ab0`'s two wrap rules; `SoldierView3D` draws the rotated ripple.
+- **The body mark** (`Stay`, class 17): `FUN_0040ad10` (descriptor `0x44ea58`, part `0x44ea38`) is a flat 8 x 8 ground quad, cel `806 + variant` (the registry's `trooper_clash` cels, now identified as the six splats), variant `2 * rand(3) + team` (`FUN_00433ce0`), removed after 120 ticks (`FUN_0040aca0`: created + 0x78); only on land. `GroundMark` and `GroundMarkView3D`.
+- **The crewman** as above (`MatchController._on_vehicle_wrecked`, `_spawn_crewman`: stepped out 3 units at a time along the wreck's heading minus 90 degrees until clear of its footprint, as in `FUN_0040cd00`).
+- **Removal when undrawn** (`FUN_00433ab0`: 120 ticks after the draw callback last stamped it): the port has no per-object drawn flag, so a soldier counts as drawn within 512 units (the Tank's spawn-rectangle extent, `record+0x27c * 16`) of a live vehicle. **Port choice**, in `world/infantry.json` (`active_half_extent`).
+
+**Still port choices:** the scream and throw cues play only within 424 units of the player (cues are flat; positional audio is issue #22); the wreck's landing time is the port's own guess (issue #29); the registry still calls cels 655-754 `trooper_run` and 755-800 `dust_puff` (hand-editing the registry changes every pack id; left as is).
 
 ## Not traced, so port choices to avoid
 
