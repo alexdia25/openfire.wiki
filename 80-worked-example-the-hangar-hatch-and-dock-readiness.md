@@ -177,10 +177,41 @@ while parked-and-ready would make the pad's *own* draw call switch into a blend/
 suggest -- that needs the dispatcher that reads a CCB's `Flags` field before blitting it, which hasn't been chased yet. Left as the next concrete step for whoever picks this up: find what reads bits 7/10/11/13 (or the full 7-13 range) of a CCB-shaped `Flags`
 field during drawing, not just what writes them.
 
+## Addendum 3: resolved -- the "CCB flags" guess was wrong, but the real mechanism was one grep away
+
+Addendum 2's hypothesis (a per-instance CCB flags word) was a guess that turned out to be wrong in its specifics, but right that bits 7-13 feed a renderer, not a camera. Searching every decompiled function already sitting in this project's own scratch output
+for the literal mask `0x3f80` (rather than guessing what kind of object `+8` points to) landed directly on `FUN_00408c80` -- and that function is not new: it is **[document 35](35-worked-example-coastal-decoration-mechanism)'s own coastal-decoration spawner**,
+already fully traced for a completely different reason (placing trees and bushes near the coast):
+
+```c
+// FUN_00408c80, called once per tile as the floor is drawn (document 35)
+uVar2 = (*param_2 & 0x3f80) >> 7;             // the tile's own 7-bit "coastal/decoration id" field (document 35)
+if (uVar2 != 0) {
+    local_10 = (param_3 + 0x10) * 0x10000;    // this tile's world-space centre
+    local_c  = (param_4 + 0x10) * 0x10000;
+    FUN_0041afb0(param_1, *(int *)(&DAT_00447038 + uVar2 * 0x38), &local_10, param_2, 0);  // queue a real decoration object here
+}
+```
+
+**Bits 7-13 of a tile's in-memory word are the exact same field document 35 already named the coastal-decoration id** (set for ordinary coastal tiles by the level loader, `FUN_0042e4f0`). `FUN_0040b400` is doing nothing camera- or CCB-related at all: it is
+**borrowing the home pad tile's own decoration slot**, every tick it's parked-ready, to make the generic per-tile decoration spawner (the identical mechanism that places bushes and saplings near the coast) queue a real object at the pad's tile centre --
+id **89** (`0x59`, exactly the 7-bit value `0x2c80 >> 7` packs). `tools/data/coastal_decorations.json` (document 35's own extracted table) already has this id: a single part, **cel 1778**. The registry already has cel 1778 identified and confirmed on its own,
+unrelated to docking: **`effect.glow.001`, `PRE0=5`, "per-pixel brightness index into the 32-row brighten table (explosion/glow gradient)"** -- the exact same kind of mask as the hangar cursor's own spotlight (cel 2077, issue #64), and (checked directly:
+`convert_car.py`'s `_VALUE_MEANINGFUL_PRE0`/`rf_effect_cel.py`) one of only two real `PRE0==5` cels in the entire game. Decoding its raw mask (64 x 64, values 0-24, same shared PLUT as cel 2077) and rescaling for visibility renders a soft, round, centred
+radial glow -- nothing like a hazard stripe or a ring, exactly like a light.
+
+**So, fully resolved:** the dock-ready cue is a **soft round glow cel (1778), sitting at the pad's own tile centre, drawn through the identical background-recolour brighten blend as the hangar spotlight**, queued every frame through the game's completely
+generic decoration-render path for as long as the vehicle sits parked and ready -- cleared instantly (`FUN_0040b4d0`'s per-frame reset) the moment it drives off or docks. That is "the dock lighting up", confirmed end to end: the trigger and cadence (document
+80 Step 2), the exact id written (89, this addendum), what that id draws (cel 1778, `tools/data/coastal_decorations.json`), and what cel 1778 actually is (`effect.glow.001`, a confirmed `PRE0=5` glow mask). The earlier palette-rotate half of `FUN_0040b400`
+(Step 2/3, Addendum 1) is still real and still runs at the same time, but the glow is almost certainly the effect the footage actually shows; where (if anywhere) the palette rotate is visible remains exactly as open as Addendum 1 left it.
+
+**For the port:** `game/dock_ready_indicator_3d.gd`'s invented ring ([issue #37](https://github.com/alexdia25/openfire/issues/37)) can now be replaced with the real thing -- the same background-recolour glow blend [issue #64](https://github.com/alexdia25/openfire/issues/64)
+is already about building for the hangar spotlight, reused here at the pad's tile centre while `MatchController.can_dock()` is true. Not implemented in this pass (write-up only).
+
 ## Not done
 
-What (if anything) on screen actually displays palette entries 12-15 (the addendum above narrows this to "almost certainly not an `ART.CAR` sprite", not an answer), so the real visual effect of `FUN_0040b400` remains unknown; the camera-flag bit set in the
-function's last few lines; which of the seven rail slots the original actually lights (this port's alignment happens to land on slots 2 and 5 of 7, since that's where the raw table coordinates put it — nothing traced says those two specifically matter over
+What (if anything) on screen displays palette entries 12-15 -- Addendum 3 resolved the OTHER half of `FUN_0040b400` (the dock's own visible glow, cel 1778/`effect.glow.001`) but the palette rotate itself is still unaccounted for, since confirmed neither to
+touch the hatch's own pixels (Step 3) nor any `ART.CAR` sprite file-wide (Addendum 1); which of the seven rail slots the original actually lights (this port's alignment happens to land on slots 2 and 5 of 7, since that's where the raw table coordinates put it — nothing traced says those two specifically matter over
 another matching pair); whether the original mirrors its hangar pointer at all for the right-hand bays; the Heli's own docking readiness shown identically to the ground vehicles' in this pass (its tolerance is simply larger, 32 units, per document 77) —
 nothing suggests it should differ, but that isn't confirmed either.
 
