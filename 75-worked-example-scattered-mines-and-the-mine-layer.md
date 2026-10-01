@@ -55,7 +55,7 @@ Until the two-player mode exists the port gives the MSV its full 10 mines whenev
 
 ## Step 4: `unk4` and the pools
 
-The parser's sixth value `unk4` (default 0xff, then `table[0x442fd8 + LEVL]`) goes to `FUN_00409ea0`, which builds two lists (one per team) of `min(unk4, 5)` records at `0x457f60` / `0x457fb0`, 32 bytes each. What the records are is untraced (a per-team pool of at most 5 of something).
+The parser's sixth value `unk4` (default 0xff, then `table[0x442fd8 + LEVL]`) goes to `FUN_00409ea0`, which builds two lists (one per team) of `min(unk4, 5)` records at `0x457f60` / `0x457fb0`, 32 bytes each. What the records are is untraced (a per-team pool of at most 5 of something). **Answered by [document 115](115-worked-example-the-drone-that-punishes-camping): they are the Drone pool; `unk4` is the number of Drones each team may have alive.**
 
 ## Not done
 

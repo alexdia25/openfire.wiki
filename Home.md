@@ -398,3 +398,7 @@ art — never a crop of real extracted sprite art, even a small one.
 110. [worked example the last leftover sprite tables](110-worked-example-the-last-leftover-sprite-tables)
 111. [worked example a data-driven vehicle selector](111-worked-example-a-data-driven-vehicle-selector)
 112. [worked example the submarine](112-worked-example-the-submarine)
+113. [worked example the original's computer opponents: what exists, and what does not](113-worked-example-the-originals-computer-opponents)
+114. [worked example the gun turrets](114-worked-example-the-gun-turrets)
+115. [worked example the Drone that punishes camping](115-worked-example-the-drone-that-punishes-camping)
+116. [worked example the infantry and their grenades](116-worked-example-the-infantry-and-their-grenades)

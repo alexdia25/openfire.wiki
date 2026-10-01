@@ -55,7 +55,7 @@ if hp > dmg:
 
 ## Not done / untraced
 
-- **The debris branch** (`FUN_00434980`) is not modelled: nothing in level 1 uses it; the ids that ask for it (entries with `[3] & 0xff8000`) were not listed.
+- **The debris branch** (`FUN_00434980`) is not modelled. **Correction ([document 116](116-worked-example-the-infantry-and-their-grenades)): it is the soldier spawn (a hit that leaves 1 hit point releases 2 to 9 infantry, class 14 `MAN`), and level 1 does use it: five building tiles (ids 24, 34, 35) release 15 to 25 enemy soldiers.** The first sentence of this bullet said nothing in level 1 uses it; I had only looked at the level's one building (ids 22, 62, 63). Original text: the ids that ask for it (entries with `[3] & 0xff8000`) were not listed.
 - **Which explosion plays at each stage** is traced in documents 50 and 51 (the record of the destroyed tile); not re-checked here.
 - **The tile word's hit points after a crush** (`FUN_0042e8c0` is also called with damage from vehicles' weight): not compared line by line.
 

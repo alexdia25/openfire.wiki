@@ -78,7 +78,7 @@ The loop plays while the vehicle exists (alive, not docked in the base). The old
 
 ## Not done / leads
 
-- **`Drone.SDT`** (`0x44b568`, flag `0x21` looping, pitch relative `-1.0`) belongs to something else: `FUN_0040a7b0` spawns objects of a class at `0x443838` (up to a count in `DAT_00457f90`, four view-relative "lanes", a voice at their common position `DAT_00457f70`), and starts the drone voice when the first exists. That is a flying object the port does not have, plausibly the level's `M` count of document 73 ("what it spawns is untraced"). Worth tracing before the AI: it may be an enemy.
+- **`Drone.SDT`** (`0x44b568`, flag `0x21` looping, pitch relative `-1.0`) belongs to something else. **Answered by [document 115](115-worked-example-the-drone-that-punishes-camping): it is the enemy attack aircraft that comes for a vehicle standing still; the `M` count guessed below is the mine count, and the Drone budget is `unk4`.** Original lead: `FUN_0040a7b0` spawns objects of a class at `0x443838` (up to a count in `DAT_00457f90`, four view-relative "lanes", a voice at their common position `DAT_00457f70`), and starts the drone voice when the first exists. That is a flying object the port does not have, plausibly the level's `M` count of document 73 ("what it spawns is untraced"). Worth tracing before the AI: it may be an enemy.
 - Enemy and other vehicles' engines (the falloff above applies to them), the positional pan, the mixer's volume scale, the `length` loop window.
 - The tread's start at creation is inferred from the record field, not from the handler.
 

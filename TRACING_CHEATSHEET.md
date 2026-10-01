@@ -22,7 +22,8 @@ Everything is a `dword` (4 bytes) at an offset; offsets below are hex, in bytes.
 
 | Name | What it is | Fields seen so far |
 |---|---|---|
-| **object** (`obj`) | one live thing (vehicle, shell, flag) | `+0x10` team/player index, `+0x14` -> its class table (first dword = class number, 1 = vehicle), `+0x40/+0x44/+0x48` x/y/z position, `+0x4c` heading, `+0x54` speed, `+0x60` -> the player's *state* |
+| **object** (`obj`) | one live thing (vehicle, shell, flag, turret, soldier) | `+0x10` team/player index, `+0x14` -> its class table (first dword = class number, 1 = vehicle), `+0x18` its current **behaviour** (a function pointer the per-tick function calls; behaviours swap it to change state), `+0x1c` the cell (tile word) it is in, `+0x2c` the object it is linked to (a turret's or Drone's target), `+0x40/+0x44/+0x48` x/y/z position, `+0x4c` heading, `+0x54` speed, `+0x60` -> the player's *state* (for a vehicle) |
+| **class table** | what `FUN_0042c290(class, team, x, y, z, extra)` creates an object from; the name string makes it self-describing | `+0` class number, `+4` pointer to the class **name**, `+8` init, `+0xc` end handler, `+0x10` per-tick, `+0x14` draw descriptor, `+0x1c` first behaviour, `+0x30` size word, `+0x34` blocked-by-tile, `+0x38` collided-with-object, `+0x3c` hit callbacks. `python tools/scan_class_tables.py` lists all 19 ([document 113](113-worked-example-the-originals-computer-opponents)) |
 | **state** | per-player block at `0x458100 + player*0x140` | `+8` input flags, `+0x4c` "hit until" tick, `+0x50` gun elevation, `+0x58` weapon counter, `+0x70` in water, `+0x80` water immersion, `+0x84` engine |
 | **record** | per-vehicle-type constants at `0x4456b8 + type*0x2e8` | speed, armour (`+0x24`), hit points (`+0x28`), fuel (`+0x210`), weapon slots |
 | **descriptor** | how a thing is drawn | `+0` draw callback, `+0x24` init callback, `+0x2c` corner count, `+0x30` corners, `+0x34` part count, `+0x38` parts |
@@ -77,6 +78,8 @@ Things that trip people up:
   reached through code. Use `FindPointerRefsMulti` (scans raw bytes) instead.
 - **"Function creation failed" / empty output** means the address is inside a function or was never code. Use
   `DisasmForce`, and start at the real first instruction (`PUSH EBP`).
+- **The decompiler loses arguments it does not read.** `FUN_0042cd70()` is shown without parameters, but the disassembly pushes two position pointers and cleans them after the call: it is the real distance between them (16.16 units, horizontal only). When the call site pushes arguments, trust it. Likewise `FUN_00422e70(a, b)` is the **heading from a toward b** (not the reverse), and `FUN_0042cda0(a, b)` the squared distance.
+- **Behaviours and callbacks are only reachable through data.** A function that is a class-table slot, a descriptor `+0x24` init callback or an object's `+0x18` has no caller Ghidra knows: `FindPointerRefsMulti` finds who stores its address, then `DisasmForce` / `ForceDecompile` reads it. A descriptor's `+0x24` init callback runs *while the thing is drawn*, which is how a turret tile wakes (document 114).
 - **Field names are per object type.** `+0x40` is a position on a vehicle but a sound value on another object;
   always check what the pointer in `ESI` is before naming a field (find the caller and see what it passes).
 

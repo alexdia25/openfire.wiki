@@ -59,7 +59,7 @@ Reading it gives the labels (`param_3[0x5a]` is dword 0x5a of the record, i.e. r
 | bit 1 | speed goes up by `accel * dt`, up to `max_forward * scale` | `[0x5c]` accel, `[0x5a]` max forward |
 | bit 2 | speed goes down by the same amount, down to `max_reverse * scale` | `[0x5c]` brake, `[0x5b]` max reverse |
 | bits 3 / 4 | heading turns one way / the other by `turn * dt` | `[0x5e]` |
-| bits 3 and 4 together | `FUN_004319e0` steers toward a target heading at `state+0xb0`: the enemy AI's steering channel, not a player action (document 94) | |
+| bits 3 and 4 together | `FUN_004319e0` steers toward a target heading at `state+0xb0`: the joystick controller's steering channel, not the keyboard's and not an AI (**corrected by [document 113](113-worked-example-the-originals-computer-opponents)**; first called the enemy AI's in document 94) | |
 | bit 0 | friction pulls speed toward 0 by `friction * dt` | `[0x5d]` |
 
 The last lines look the heading up in a 64-entry table of unit vectors (built by `FUN_0041ae50`, entries `0x40000`
@@ -157,7 +157,7 @@ triggers the pool replacement.
 
 ## Addendum: auto-steer and the `+0xec` "tilt smoothing" (issue #30)
 
-**Auto-steer** is not a vehicle feature. The "both turn bits" branch is the enemy AI's steering channel ([document 94](94-worked-example-terrain-passability-and-the-jeeps-road-following)); nothing a player does reaches it. What remains is the AI controller itself (`enemy_vehicle.gd` is still a placeholder), which is AI work and not a gap in the drive function.
+**Auto-steer** is not a vehicle feature. The "both turn bits" branch is the steering channel of the **joystick controller** `FUN_0042cf30`, which turns a stick or D-pad direction into an absolute heading ([document 113](113-worked-example-the-originals-computer-opponents), Step 1); a keyboard player never reaches it. **Correction:** this paragraph and document 94 first called it "the enemy AI's"; the original has no computer-driven vehicle. What remains is the joystick controller itself (the port reads only the keyboard path), which is input work and not a gap in the drive function.
 
 **The smoothing** is in `FUN_0040c190` (Tank) and `FUN_0040db80` (Jeep), right after the state loads (`0x40c1c0-0x40c217`, `0x40dbbb-0x40dc0b`). It is not a vehicle tilt, so the name above was wrong:
 
