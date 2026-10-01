@@ -168,6 +168,13 @@ func pad_leaf_offset() -> float:
 `game/hangar_pit_3d.gd` draws the pit (the four walls, the strip, the plate at the object's height, the two leaves at `+-pad_leaf_offset()`, the second strip; in the painter's order of Step 5, under the ground plane) from sprite ids; `TerrainTileRenderer` gives every tile except the pit surround an opaque underlay so the ground texture, now baked on a transparent viewport with an alpha-scissor material, has a real hole only there (`HOLE_SPRITE_ID`); `terrain_view_3d.gd` redraws the ground on `pad_art_changed`.
 Measured: the leaves appear at tick 10 at offset 23 and reach 5 at tick 70 while docking; on undock they start at 5, are hidden from tick 60, and the rise takes 106 ticks.
 
+## Addendum: this sequence now plays at match start too, not only mid-game (issue #63)
+
+Step 1's own footage caption says it plainly and it had gone unapplied: "the video has four hangar screens (game start, level 2 start, and two respawns after a death)" -- the port only ever wired this whole sequence (hangar choice -> hatch opens -> rise -> camera
+swoop) into death respawns and the port-only quick-swap key, and spawned the very first vehicle of a match already alive, stocked and sitting in the open. `MatchController._spawn_vehicle_and_enemies()` now starts the vehicle parked under a closed pad and opens
+the same hangar `_finish_player_death()` does, so the existing `_update_dock()` state machine (this document, document 90) plays out identically at match start -- no new mechanism, the existing one was simply never called from there. Per-pack opt-out:
+`manifest.json`'s `"spawn_through_hangar": false`, for a game with no hangar of its own ([openfire-engine@9602118](https://github.com/alexdia25/openfire-engine/commit/9602118a437fed5f0ca0901ef2127e41f3360d9e)).
+
 ## Not done / untraced
 
 - **The camera swoop-in** of Step 2 is now traced and built: [document 90](90-worked-example-the-camera-swoop-in).
