@@ -175,10 +175,27 @@ swoop) into death respawns and the port-only quick-swap key, and spawned the ver
 the same hangar `_finish_player_death()` does, so the existing `_update_dock()` state machine (this document, document 90) plays out identically at match start -- no new mechanism, the existing one was simply never called from there. Per-pack opt-out:
 `manifest.json`'s `"spawn_through_hangar": false`, for a game with no hangar of its own ([openfire-engine@9602118](https://github.com/alexdia25/openfire-engine/commit/9602118a437fed5f0ca0901ef2127e41f3360d9e)).
 
+## The pit's object space and height (issue #34)
+
+Two reads settle the port's two choices. **Object space:** the pit's callback `0x42ebb0` and the leaves' `0x42ea10` call `FUN_0041b250`, which transforms the descriptor's corners with the view matrix alone (`FUN_00410c60(buffer, corners, drawobj_view + 0x3c, count)`); the routine that turns a part by the object's heading is `FUN_0041b430` (the Tank's hull, document 104), which builds `DAT_0048a4b0 + (heading >> 16) * 9` first. The lift object's 180 degree heading is therefore never applied to the pit or the leaves: their space is the world's axes. **Height:** `FUN_0041afb0` (the routine that turns an object into a draw object) sets the draw object's z with
+
+```
+if (descriptor[+0x10] & 0x10) drawobj[+0x18] = 0;                 // flag 0x10: ignore the object's height
+else                          drawobj[+0x18] = position.z + descriptor[+0x1c];
+```
+
+and the descriptor dumps (`DumpDwords.java 0x44dab0 18`, `0x44d8f8`, `0x44d890`) read `+0x10` = `0x10` for the pit and for the leaves and `0` for the vehicle's plate: the walls and the leaves stay at the ground and only the plate rises and sinks with the object, which is what `HangarPit3D` does:
+
+```gdscript
+_plate.position.y = minf(mc.vehicle.z + 0.05, PLATE_MAX_Y)   # the plate follows the object's z; the walls and leaves are built once at fixed y
+```
+
+(The leaves' x shift is applied to the draw object's `+0x10` after the view rotation, which for this camera, a pitch about the x axis, is world x.)
+
 ## Not done / untraced
 
 - **The camera swoop-in** of Step 2 is now traced and built: [document 90](90-worked-example-the-camera-swoop-in).
-- **Port choices, untraced:** the pit's object space is taken as the world's axes (the undock object turns 180 degrees; the walls are fixed at the ground rather than moving with the object's height); the leaf shift is in world x.
+- ~~Port choices, untraced: the pit's object space; whether the walls follow the object's height~~ traced, see "The pit's object space and height" below (the port's choices were right). Still untraced: whether a leaf that reaches into a neighbouring tile shows there (the order of the tile loop).
 - **The dock direction** (leaves closing over the sinking vehicle) is read from code and reproduced, but there is no docking in the reference footage to compare against.
 - ~~What `[0x458e38]` (set when the pad is cleared of class-10 objects) changes;~~ traced in [document 99](99-worked-example-the-flag-leftovers-and-the-pad-clearing): the lift's update destroys mines at the pad, returns or captures a flag lying by it; the other `FUN_004161e0` callers; the unknown fields of the chain descriptors and the table at `0x44da70`.
 - Pre-existing, not from this work: the confirm script logs `Condition "p_position > length"` once (a sound-side error, present before these changes).

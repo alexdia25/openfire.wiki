@@ -81,4 +81,36 @@ Checked by screenshots (the whole screen at the start, three moments of a Jeep's
 an approximation (issue #64): a real background-recolour blend shader reproduces document 9's own brighten formula. **Not done:** the panel's own slide-in and
 the `d0` platform not being shown under the confirmed vehicle beyond the picture, and the counts panel's second icon for the MSV (two players only).
 
+## The pointer under the cursor's bay, mirrored on the right (issue #38)
+
+The pointer is drawn inside the cursor branch of `FUN_00417d60` (`piVar6` walks the 10-dword bay table `0x4491c0`; `piVar6[2]`, `piVar6[3]` are the pointer's x, y; `iVar5`, `iVar1` the hangar's origin; a cel record is the 3DO CCB, `+0x10` x, `+0x14` y, `+0x18` HDX in 12.20 fixed point (1.0 = `0x100000`), `+0x24` VDY in 16.16, `+0x3c` the width):
+
+```
+iVar2 = FUN_00413c90(((clock >> 4) % 3) * 0x44 + celtable + 0x22b6c);   // cel 2091 + frame
+*(iVar2 + 0x18) += -0x4000;                  // HDX: 1.0 -> 0.984375
+*(iVar2 + 0x24) += -4;                       // VDY: a rounding-sized change
+*(iVar2 + 0x10) = piVar6[2] + iVar5 + 0x6666;   // x + 0.4
+*(iVar2 + 0x14) = piVar6[3] + iVar1 + 0x10000;  // y + 1
+if (0x3c0000 < piVar6[2]) {                  // table x past 60 px: the right-hand bays
+    *(iVar2 + 0x18) = 0x8000 - *(iVar2 + 0x18);              // HDX = 0x8000 - 0xFC000 = -0xF4000: mirrored, 0.953125 wide
+    *(iVar2 + 0x10) += (*(iVar2 + 0x3c) + 1) * 0x10000;      // starts width + 1 to the right, so it covers the same span
+}
+```
+
+So the original **does** mirror the pointer for the Tank and Jeep bays (table x 87) and not for the MSV and Heli (x 12); document 80 had dropped an invented mirror, and this is the traced one. Which of the rail's seven slots light needs no table: the three pointer cels are 35 x 2 pictures of a rail with a block every 5 pixels, and the cels themselves light slots 3 and 6, then 1, 4 and 7, then 2 and 5 (pixel columns 11 and 26; 1, 16 and 31; 6 and 21), a chase across the clock's `(clock >> 4) % 3`.
+
+The port (`tools/extract_selector.py` writes `pointer_mirror` per bay and a `pointer_draw` block; `SelectorScreen._blit_pointer`; checked by `tools/tests/hangar_pointer_check.gd`):
+
+```gdscript
+func _blit_pointer(id: String, p: Vector2, mirror: bool) -> void:
+	...
+	if not mirror:
+		draw_texture_rect(at, Rect2(_origin + (p + off) * S, Vector2(w * sx, h) * S), false)   # sx = 0.984375
+		return
+	var start := p + off + Vector2(w + float(d.get("mirror_shift", 0.0)), 0.0)                  # + width + 1
+	draw_set_transform(_origin + start * S, 0.0, Vector2(-1.0, 1.0))
+	draw_texture_rect(at, Rect2(Vector2.ZERO, Vector2(w * msx, h) * S), false)                  # msx = 0.953125
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+```
+
 **Next:** the docking animations ([document 79](https://github.com/alexdia25/openfire/blob/main/docs/process/79-worked-example-docking-animations.md)).
