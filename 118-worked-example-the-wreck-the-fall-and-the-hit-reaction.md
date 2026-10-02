@@ -216,7 +216,7 @@ Verified by `tests/wreck_check.gd` in the engine (synthetic pack: the order of t
 
 ## Still open
 
-- The `FWall` pieces ([issue #81](https://github.com/alexdia25/openfire/issues/81)): the landing explosion's pieces, the Heli's "shattered" end, probably the buildings' too.
+- ~~The `FWall` pieces~~ **Traced and built in [document 119](119-worked-example-the-flying-wreckage)** (only the Heli's body makes pieces).
 - The collision test of the wreck's own movement (`FUN_0042c830`): a sliding or falling wreck is not stopped by tiles or other vehicles in the port.
 - The Heli's `0x440bd0` descriptor (above) and the lob's initial spin (for the Heli's push from a missile).
 - The `Stay` mark's removal (`FUN_0040aca0`): the original removes it only after it has been out of sight 720 ticks past its deadline; the port keeps it.
