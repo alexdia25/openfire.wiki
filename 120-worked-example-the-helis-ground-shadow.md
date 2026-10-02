@@ -63,4 +63,5 @@ var layers := 1 if shear == 0.0 and mode >= int(_cfg.get("single_layer_from_roto
 ## Still open
 
 - The dying Heli: the wreck dispatcher `0x42eae0` draws `0x440ed8`, the body and the stopped rotor `0x4406c0` for a *dying* vehicle; with the Shadow object living on, what the Shadow does when its owner becomes a wreck (its tick frees it when the owner link goes, `FUN_00409bd0`) is not decoded.
-- The bank/pitch bob tables `0x4454a0` / `0x4454d8` ([issue #26](https://github.com/alexdia25/openfire/issues/26)).
+- The bank/pitch "bob tables" `0x4454a0` / `0x4454d8` have no reader: the drive handler `FUN_0040e0e0` uses neither (the wobble in `state+0x90/0x94` is what document 63 took for a bob; it is the hover drift, built). They look like unused data.
+- The rotor's opacity: no code evidence (unchanged).

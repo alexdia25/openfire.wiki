@@ -39,7 +39,7 @@ Decompiled. Compared with the ground handler of [document 45](45-worked-example-
   decays at `0x28f4` = 0.16; the turn bank is multiplied by the speed when the speed is below 1.0, so a hovering
   Heli does not bank. `obj+0x70` is set to `1.5 x speed` in steps: the nose-down pitch (15 degrees at full speed).
   `FUN_0041b590` builds the drawing matrix from these two angles, then the heading.
-- Random values written to `state+0x90/0x94` while it hovers (a wobble) are not used by anything read so far.
+- Random values written to `state+0x90/0x94` while it hovers (a wobble): **corrected in [document 120](120-worked-example-the-helis-ground-shadow): they are the velocity's target while no key is held** (a random walk of (rand(0x28f) - 0x147) / 65536 a tick, within +-0.03; the Heli drifts about when left alone). Built as `RotorDrive._hover_wobble`.
 
 Because it flies at z 50 and its shape is 0-10 high above that, **it clears every building (up to 34) and cannot be hit by
 level fire**: the collision test of document 53 needs the heights to overlap. While it climbs (the first 100 ticks) it can
