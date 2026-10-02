@@ -81,36 +81,31 @@ Checked by screenshots (the whole screen at the start, three moments of a Jeep's
 an approximation (issue #64): a real background-recolour blend shader reproduces document 9's own brighten formula. **Not done:** the panel's own slide-in and
 the `d0` platform not being shown under the confirmed vehicle beyond the picture, and the counts panel's second icon for the MSV (two players only).
 
-## The pointer under the cursor's bay, mirrored on the right (issue #38)
+## The pointer under the cursor's bay (issue #38): the footage beats the decompile
 
-The pointer is drawn inside the cursor branch of `FUN_00417d60` (`piVar6` walks the 10-dword bay table `0x4491c0`; `piVar6[2]`, `piVar6[3]` are the pointer's x, y; `iVar5`, `iVar1` the hangar's origin; a cel record is the 3DO CCB, `+0x10` x, `+0x14` y, `+0x18` HDX in 12.20 fixed point (1.0 = `0x100000`), `+0x24` VDY in 16.16, `+0x3c` the width):
+The pointer is drawn inside the cursor branch of `FUN_00417d60` (`piVar6` walks the 10-dword bay table `0x4491c0`; `piVar6[2]`, `piVar6[3]` are the pointer's x, y; `iVar5`, `iVar1` the hangar's origin):
 
 ```
 iVar2 = FUN_00413c90(((clock >> 4) % 3) * 0x44 + celtable + 0x22b6c);   // cel 2091 + frame
-*(iVar2 + 0x18) += -0x4000;                  // HDX: 1.0 -> 0.984375
-*(iVar2 + 0x24) += -4;                       // VDY: a rounding-sized change
+*(iVar2 + 0x18) += -0x4000;                  // HDX
+*(iVar2 + 0x24) += -4;                       // VDY
 *(iVar2 + 0x10) = piVar6[2] + iVar5 + 0x6666;   // x + 0.4
 *(iVar2 + 0x14) = piVar6[3] + iVar1 + 0x10000;  // y + 1
 if (0x3c0000 < piVar6[2]) {                  // table x past 60 px: the right-hand bays
-    *(iVar2 + 0x18) = 0x8000 - *(iVar2 + 0x18);              // HDX = 0x8000 - 0xFC000 = -0xF4000: mirrored, 0.953125 wide
-    *(iVar2 + 0x10) += (*(iVar2 + 0x3c) + 1) * 0x10000;      // starts width + 1 to the right, so it covers the same span
+    *(iVar2 + 0x18) = 0x8000 - *(iVar2 + 0x18);              // HDX flipped
+    *(iVar2 + 0x10) += (*(iVar2 + 0x3c) + 1) * 0x10000;      // shifted by width + 1
 }
 ```
 
-So the original **does** mirror the pointer for the Tank and Jeep bays (table x 87) and not for the MSV and Heli (x 12); document 80 had dropped an invented mirror, and this is the traced one. Which of the rail's seven slots light needs no table: the three pointer cels are 35 x 2 pictures of a rail with a block every 5 pixels, and the cels themselves light slots 3 and 6, then 1, 4 and 7, then 2 and 5 (pixel columns 11 and 26; 1, 16 and 31; 6 and 21), a chase across the clock's `(clock >> 4) % 3`.
+Read as a 3DO cel this is a mirror for the Tank and Jeep bays (table x 87) with a 1 px drop, and it was built that way first (engine `f0dd4df`). **The footage disagrees**, so the footage is what the port follows. At the level 2 start (about 181 to 189 s) the Tank's pointer shows, one frame per second, three light patterns in the order "three lights, two lights at pixel columns 6 and 21, two at 11 and 26", the order the clock steps through cels 2092, 2093, 2091. Measured against the port (the hangar art aligned by cross-correlation, lights in hangar pixels), the lights of the **unmirrored** cel at the table position land within half a pixel of the footage for the Tank (x 89.8 / 104.7 / 119.8 for the three-light frame, y 74.0) and for the Heli (x 19.9 / 34.9), while the mirrored placement is off by one to two pixels, reverses the pattern order, and the extra row drop puts the lights 1 px under the rail. So whatever the PC renderer does with the flipped HDX, it does not show: **the pointer is drawn the same way in all four bays**, at the table position, which is what the port did before and again does now. (The decompiled flip and the +1 row are an unexplained mismatch, not a rule to reproduce.)
 
-The port (`tools/extract_selector.py` writes `pointer_mirror` per bay and a `pointer_draw` block; `SelectorScreen._blit_pointer`; checked by `tools/tests/hangar_pointer_check.gd`):
+Which of the rail's seven slots light needs no table: the three pointer cels are 35 x 2 pictures of a rail with a block every 5 pixels, and they light slots 3 and 6, then 1, 4 and 7, then 2 and 5 (pixel columns 11 and 26; 1, 16 and 31; 6 and 21), a chase across the clock's `(clock >> 4) % 3`. The port draws those cels as they are:
 
 ```gdscript
-func _blit_pointer(id: String, p: Vector2, mirror: bool) -> void:
-	...
-	if not mirror:
-		draw_texture_rect(at, Rect2(_origin + (p + off) * S, Vector2(w * sx, h) * S), false)   # sx = 0.984375
-		return
-	var start := p + off + Vector2(w + float(d.get("mirror_shift", 0.0)), 0.0)                  # + width + 1
-	draw_set_transform(_origin + start * S, 0.0, Vector2(-1.0, 1.0))
-	draw_texture_rect(at, Rect2(Vector2.ZERO, Vector2(w * msx, h) * S), false)                  # msx = 0.953125
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+var pp := Vector2(hx, hy) + Vector2(e["pointer"][0], e["pointer"][1])
+_blit(String(sp["pointer"][frame % 3]), pp)          # same for every bay
 ```
+
+Checked by `tools/tests/hangar_pointer_check.gd` (the lit columns of the three cels, and that the data carries no mirror).
 
 **Next:** the docking animations ([document 79](https://github.com/alexdia25/openfire/blob/main/docs/process/79-worked-example-docking-animations.md)).
