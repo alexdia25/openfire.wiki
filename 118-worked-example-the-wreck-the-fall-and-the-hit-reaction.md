@@ -99,7 +99,7 @@ What the sequence says, in play:
 | the same, moving at speed `s` | the same, but it **slides at full speed for the 8 ticks** (friction belongs to the third behaviour) and then slows by 0.1 a tick |
 | the same, shot to below -40 | settled-at-rest comes first, so a *standing* wreck never reaches the landing block; a *moving* one explodes again and bursts at tick 1 and is the decal at once |
 | out of fuel | no explosion; the body stays 8 ticks and then **stays as a hulk** (descriptor `+0x148`, which has a footprint) for 720 ticks; the crewman steps out; no mark |
-| Heli shot down in the air (hit points 0 to -40) | falls as its intact body (12 parts, cels 524-574, no rotor) with the nose pitch it had, drifting along its heading, 0.02 a tick faster up to 1.0 a tick; **lands after about 75 ticks from 50 units**; explosion, pieces, then the decal (cel 606) |
+| Heli shot down in the air (hit points 0 to -40) | falls as its intact, flat body (12 parts, cels 524-574, no rotor, no pitch or bank: see Step 4), drifting along its heading, 0.02 a tick faster up to 1.0 a tick; **lands after about 75 ticks from 50 units**; explosion, pieces, then the decal (cel 606) |
 | Heli shot to below -40 in the air | `0 < z` after the landing block: the **object is removed at once**; only the explosion and the pieces remain |
 
 That last pair matches the footage note in issue #29 (a Heli whose body stays whole, tipped onto a rubble pile) and the "shatters apart" memory: the two are two hit-point ranges.
@@ -108,9 +108,9 @@ The numbers (`tools/data/wreck.json`): gravity `0x51e` = 0.01999 a tick a tick (
 
 ## Step 4: what the descriptors say about the Heli
 
-`+0x148` is the body descriptor (`0x440b70`, drawn by `0x403550`). `+0x160` is `0x440bd0`: **the same twelve parts and corner array, but drawn by `0x41b4b0`**, a draw function that takes an extra rotation (`item+0x20`) and does not build the pitch and bank matrix `FUN_0041b590` makes. After the 8 ticks the dying Heli is therefore drawn by a different function; whether it still shows the nose pitch was not decoded (it depends on the draw item's `+0x20` / `+0x30`, which come from fields the wreck's init does not set), so the port keeps the pitch (a port choice, marked in the code and the pack data as `mid_descriptor_is_decal: false`). `+0x164` is the decal for all four types. The other three types have `+0x160 == +0x164`, the flat decal. The Heli's single decal (`0x440fa0`) is the large debris field of document 87.
+`+0x148` is the body descriptor (`0x440b70`, drawn by `0x403550`; its init callback `FUN_004034c0` sets the draw item's pitch from `obj+0x70` and its bank from `state+0x88` **only when the object is a live vehicle, class 1**; for a wreck, class 6, both are 0, so the dying Heli is drawn flat). `+0x160` is `0x440bd0`: **the same twelve parts and corner array, but drawn by `0x41b4b0`**, a draw function that takes an extra rotation (`item+0x20`) and does not build the pitch and bank matrix `FUN_0041b590` makes. After the 8 ticks the dying Heli is therefore drawn by a different function; it carries no pitch either way, so the only open question is what `0x41b4b0` adds (the port keeps drawing the body; `mid_descriptor_is_decal: false` in the pack data). `+0x164` is the decal for all four types. The other three types have `+0x160 == +0x164`, the flat decal. The Heli's single decal (`0x440fa0`) is the large debris field of document 87.
 
-Nothing in the update turns the wreck: the heading never changes. Document 87 and issue #26 expected a "tumble"; there is none. What tilts it is the pitch copied at birth (`obj+0x70`); whether the draw also reads the bank from the shared state block was not traced.
+Nothing in the update turns the wreck: the heading never changes. Document 87 and issue #26 expected a "tumble"; there is none. Nothing tilts it: the pitch copied at birth is not read for a wreck (the init callback only reads it for a live vehicle). An earlier version of this document and the port had the nose pitch kept; corrected.
 
 ## Step 5: the Heli's hit reaction (issue #70)
 
@@ -198,7 +198,7 @@ func _on_wreck_crew(w: Wreck) -> void:
 	_spawn_crewman({"team": 0 if w.team == "tan" else 1, "position": w.position, "heading_deg": w.heading_deg, "polygon": w.polygon})
 ```
 
-`Wreck3D` draws it: a ghost `Vehicle` (the dying vehicle's type, its speed for the nose pitch, the turret at rest) through `VehicleRender3D` with the Heli's `rotor` groups hidden (`wreck.body_hidden_groups`), then the decal quads once `phase` is `DECAL`.
+`Wreck3D` draws it: a ghost `Vehicle` (the dying vehicle's type at rest: no pitch, no bank, the turret at rest) through `VehicleRender3D` with the Heli's `rotor` groups hidden (`wreck.body_hidden_groups`), then the decal quads once `phase` is `DECAL`.
 
 The Heli's reaction is a method of the rotor drive module, called by `Vehicle.take_damage` when the shot did not kill:
 
