@@ -22,6 +22,7 @@ The picture is `ART\NEWREQLG.RFA` (640 x 480) or `ART\NEWREQSM.RFA` (320 x 240) 
 
 - `RFExtras.hud_strips` (and `tools/extract_hud_strip.py`) write `hud/title_large.png` and `hud/title_small.png`: the NEWREQ pictures with the bottom bar cut off (rows from 453 and 227), since the port writes its own prompt.
 - `TitleScreen` (`game/title_screen.gd`) shows `title_large.png` scaled to the window with the prompt "Press Enter to begin"; F2 (the original's key), Enter, Space or a click goes on to the main menu. `GameFlow._show_title` uses it when the pack has the picture, else the placeholder. The Drums line already plays under it (document 98).
+- The look is a skin, not hard-coded: `UiSkin` (`ui/skin.json`: `style` plain or bevel, the colours, the font size). The engine's default is plain; the original's pack declares the Windows 95 bevel look (`tools/data/ui_skin.json`, written by both importers). The main menu, settings and the level select are drawn as dialogs over the title picture in that skin.
 - After a win the port's flow (user diagram, PORTING_PLAN 2.8) goes to the level select, not the title; the original's New Game / Player Selector / Level Selector chain is the model for the main menu and level select screens, which stay placeholders.
 
 ## Still open
