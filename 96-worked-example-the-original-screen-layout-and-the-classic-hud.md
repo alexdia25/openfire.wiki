@@ -52,7 +52,7 @@ Checked by screenshots at 1152 x 648 (pillarboxed) and 1024 x 768 (a 4:3 window 
 
 ## Not done / untraced
 
-- **Port choices in classic:** the picture is scaled to the window with the low-resolution strip (the original picks the high-resolution image by display mode); the world scale of the view (the camera's mapping of the original's height and pitch, document 90) is not the original's, so the classic view shows the same world width as the modern one per view width, not the original's exact coverage; letterboxing to 4:3 is the port's.
+- **Port choices in classic:** the picture is scaled to the window with the low-resolution strip (the original picks the high-resolution image by display mode); the classic view shows the same world width per view width as the modern one, which document 124 measured against the footage as the original's scale; letterboxing to 4:3 is the port's.
 - **The second layout** (`DAT_0048c7dc != 0`: the 357 x 169 view, panel at (116, 185)): not built, and probably unreachable in the shipped game. Searching the raw bytes of `RFIRE.BIN` for the address (`FindBytes.java dcc74800`) finds eight hits, all reads (`FUN_00406b80`/`FUN_00406cb0` set the value at `0x457230` to `0xaa0000` minus `0x140000` or `0x110000` (by the display mode byte at `0x442fbc`), and add nothing when the flag is non-zero, `FUN_00409420` and `FUN_00412ad0` the view and panel place); nothing writes it, and its initial value in the image is 0 (BSS). A write through a pointer into the surrounding block is not excluded, but static tracing finds none. The art for it is also missing: the only strips are the 320-wide `1PBSCRL/H.RFA`, which cannot back a 357 + 13 = 370-wide view.
 - **The two-player screens** (two panels at x = 14 and 165 or 47 and 198, the `2PBSCRL/H.RFA` strips): not built; they wait on two-player mode (issue #72).
 
@@ -73,6 +73,6 @@ static func overlay_rect(viewport: Vector2) -> Rect2:
 - **View fade** (`placeholder_hud.gd`): the picture's rectangle.
 
 Checked by screenshots at 1152 x 648 (the hangar fills the pillarboxed picture with the same proportions as the original's 320 x 240 screen; the skull sits at the view's centre) and by `hud_layout_check.gd`.
-- The panel's slide-in animation and the radar's grid, brackets and background (document 70) are still not drawn in either layout.
+- The panel's slide-in is now drawn and the classic view's world scale is checked against the footage ([document 124](124-worked-example-the-panels-slide-in-and-the-hangar-in-the-classic-picture)); the radar's grid, brackets and ping were finished under #17 (documents 107, 108).
 
 **Next:** [the next-steps doc](NEXT_STEPS).
