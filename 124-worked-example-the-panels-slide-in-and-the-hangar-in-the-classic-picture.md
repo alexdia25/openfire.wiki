@@ -45,7 +45,7 @@ position = _home + Vector2(0.0, _slide * _s)
 _frame.position = HudLayout.FRAME_OFFSET * _s - Vector2(0.0, _slide * _s)   # the frame stays put while the elements rise
 ```
 
-In the classic layout a second `ClassicFrame` (`surround_only`) is drawn above the panel so the part below the picture's bottom edge is cut off; in the modern layout the window edge does that. `RF_DEBUG_SLIDE=<px>` holds the offset for screenshots; checked at 30 px in both layouts (the black window of the strip image shows above the rising panel in classic).
+**Port choice:** the hangar screen covers the panel while it is open, so the port holds the offset at 55 until the hangar has closed and the rise then plays in view (the original's own timing during the hangar is not traced). In the classic layout a second `ClassicFrame` (`surround_only`) is drawn above the panel so the part below the picture's bottom edge is cut off; in the modern layout the window edge does that. `RF_DEBUG_SLIDE=<px>` holds the offset for screenshots; checked at 30 px in both layouts (the black window of the strip image shows above the rising panel in classic).
 
 ## Step 2: the hangar screen is in the same layout
 
