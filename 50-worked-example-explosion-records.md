@@ -50,7 +50,7 @@ grows to 25 units either side and deals **1.0 damage per tick** (negative arg ->
 `FUN_00409d80`, the destroy handler of class 10 (`0x4430c8`), an object drawn from cel 1081 whose update
 blinks (`FUN_00409cd0`, a sound at `0x44b580`), which detonates when a class-1 object (a vehicle) touches
 it (`FUN_00409dd0`) or a tile hit with damage above 1.5 lands on it (`FUN_00409e00`). That is a **mine**.
-The vehicle-death landing record (`0x444c80` per type via `0x4453d8`) and every tile collapse have no
+The vehicle-death records (`0x444c80`, `0x444d90`, `0x444ea0` per type via `0x4453d8`; extracted since [document 118](118-worked-example-the-wreck-the-fall-and-the-hit-reaction), together with the sinking splash `0x444ee8`) and every tile collapse have no
 damage box: they play a sound and swap drawn descriptors. What spawns mines (the single `0x4430c8`
 reference is inside the spawn function at `0x409e6d`) is not yet traced.
 

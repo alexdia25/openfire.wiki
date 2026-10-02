@@ -90,6 +90,8 @@ the MSV's "large" decal is numerically the **same size** as the Tank/Jeep's (bot
 (`0x440fa0`, cel 606) is a **27.2 x 54.4 unit rectangle offset 13.6 units off-centre**, not a symmetric
 square like the other three.
 
+> **Resolved in [document 118](118-worked-example-the-wreck-the-fall-and-the-hit-reaction).** `FUN_0042c290` copies the class's `+0x1c` into `+0x18` and *then* runs the class init, and the wreck's init (`FUN_0040c7e0`) sets `+0x18 = FUN_0040cc50`, so a wreck has a mover from its first tick. The `0x2000000` flag is read, in the last block of `FUN_0040c8f0` (byte `+0xf`, bit 1): it triggers the landing explosion, the burst of `FWall` pieces and the swap to the decal. The fall constants are gravity `0x51e` a tick and a fall limit of 1.0, not the lob's `0x666`. The death branch has no sound call of its own because the sound is in the explosion record the wreck plays (`ExplDebris`, `Boom`). The port's fall is now the traced one.
+
 ## Step 4: a contradiction found, not resolved
 
 Wanting the actual fall physics (gravity, an initial velocity `FUN_0040c7e0` sets unconditionally at
