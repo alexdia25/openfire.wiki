@@ -1,4 +1,4 @@
-# 122. Worked example: the wading splash, the sinking vehicle and the ripple (the descriptors the water handlers swap in)
+# 123. Worked example: the wading splash, the sinking vehicle and the ripple (the descriptors the water handlers swap in)
 
 **Question** (issue #25, "Jeep leftovers"): [document 62](62-worked-example-water-and-swim-mode) found that a vehicle's water handler is one of three functions (dry, wading, sinking) and that each also swaps the object's draw descriptor (`record +0x148`, `+0x14c`, `+0x154`), but the port only lowered the vehicle. What do the wading and sinking descriptors draw, what drives their frames, and how does the Jeep differ? Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET).
 
@@ -99,4 +99,6 @@ func _wade(v: Vehicle, ticks: float, swimming: bool) -> void:
 
 The registry named the sinking pictures after what they looked like ("trooper head", "stalk orb", "sack"); 165 cels now read `vehicle.<type>.sinking_top.<team>.NN`, `sinking_side` and `vehicle.jeep.swim_spray_a/b.NN` (`AUDIT13` in `classify_batch2.py`). Checked by `tools/tests/water_view_check.gd` (the state machine on the real definitions, the views and the parts drawn in each), the engine's `tests/water_modes_check.gd` (the vocabulary on a synthetic vehicle) and screenshots of a Jeep wading (spray beside its tail) and sinking (the head of the Jeep going under, ripple rings under it).
 
-**Not done / approximated:** "moved" (the drive routine's answer) is taken as "speed is not 0"; nothing in the reference footage shows a vehicle wading or sinking, so the picture is read from the code and the cels, not compared with the original.
+**Compared with the footage:** the split-screen recording (`Playing Split Screen Return Fire with Sucra`, about 595 to 640 s, the first player's view) shows a Jeep driving into the sea and swimming: a white and cyan spray trails behind its tail, and the port's Jeep, rendered at the same heading (`RF_DEBUG_AT`, `RF_DEBUG_HEADING=0`), has the same trail in the same place; the sparkles differ in detail and the footage's wedge sits closer to the tail, which I did not chase. Nothing in either recording shows a vehicle sinking, so the sinking pictures are read from the code and the cels alone.
+
+**Approximated:** "moved" (the drive routine's answer) is taken as "speed is not 0".

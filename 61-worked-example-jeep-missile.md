@@ -28,7 +28,7 @@ Its decompile reads as a priority list (`0x3d3ab7` = 61.23 units in 16.16, `FUN_
 2. Else **the last tile that blocked this vehicle** (state `+0xa4`, written by the vehicle's tile callback `FUN_0040c130`)
    if the tile still has hit points (tile word bits 25-27) and is within 61.23 units; its centre is taken with the same
    decoration jitter as the collision code.
-3. Else **the last enemy-team object it touched** (state `+0xa8`) if closer than that tile.
+3. Else **the last enemy-team object it touched** (state `+0xa8`) if closer than that tile. (Traced further in issue #25: the vehicle class's object callback `FUN_0040c150` (class `+0x38`) sets `+0xa8` = the object, `+0xac` = its `+8` (the id the target code compares, so a freed object is dropped) and, for a class-2 Turret Gun, `+0xa4` = the object's `+0x1c`; it runs for every object that overlaps the vehicle and has a priority (`+0x30`) at or below the vehicle's 100 (Turret Gun and Gate 50) or no callback of its own (the wreck, the submarine); the rest (Mine 150, Drone 110, soldier 125, the shells and the flag) handle the contact themselves. The port records a Gate or a Vehicle that blocked the Jeep (`Vehicle.last_touched`) and `_pick_missile_target` applies the three tests: the same live object, the other player's, within 61.23 units and no farther than the tile. The first rule also needs the enemy vehicle's height below 5.0, which the port had left out.)
 4. Else **a random point ahead**: a heading step `heading_index + rand(0..7) - 4`, at `0x30 + rand(0..14)` = 48-62 units
    (`FUN_0041d3d0(n)` = `(rand & 0x7fff) * 2 * n >> 16`).
 
