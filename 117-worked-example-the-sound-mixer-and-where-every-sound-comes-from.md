@@ -161,3 +161,19 @@ Checks: `tests/sound_mixer_check.gd` (the engine's: the maths at the traced valu
 - **The 20-channel priority cut** never applies (Step 1) and is not modelled; priorities only order the budget.
 - **Fade envelopes:** there are none: what document 82 read as a fade envelope is the voice priority (document 100).
 - **The Jeep missile's launch sound:** none found.
+
+## Addendum (issue #80): the side weight, the listener's height, and the throw sounds
+
+**The side weight is the game view's fade.** Command 8 stores a pointer, and the pointers are `0x48b5a0` / `0x48b7ec`: `view + 0xe0` of the two view structs (`0x48b4c0 + player * 0x24c`). `FindDispOps.java 0x416000 0x41b000 "+ 0xe0],"` finds four writers, all the view's fade handlers: `0x4183e0` (fade in: `+0xbc += dt * 4587`, capped at `0x10000`, then `+0xe0 = +0xbc` and the view is drawn by `FUN_00408d60`), `0x4183a0` and `0x418840` (fade out; below 0 the view is rebuilt with `FUN_00418290`), and `FUN_00418290` itself (it sets `+0xbc = +0xe0 = 0`). So **every sourced voice is multiplied by the view's fade level**: black screen, silent world sounds; the death darkening and the dock's fade take them down with the picture. (Flat voices ignore it.) The port's equivalent is `MatchController.view_fade` (document 95, `0x4183e0`). **Not wired**: the vehicle's creation sound (`JeepStart`, `Servo`; sourced from the vehicle) plays in the port at the confirm of the choice, while `view_fade` is 0, so the literal weight would silence it; the original's moment for it relative to the view's fade is not traced, so `SoundManager.weight` stays 1.0 (issue #80).
+
+**The listener is the camera, and its height is the camera's.** `FUN_00417200`'s tail (the camera update, `DisasmForce.java 0x417210 0x417290`) writes the view's `+0x20` = the eased camera height (`+0x114`, document 90: 250.0 at the swoop's start, then -170.0 for the Tank, Jeep and MSV and -100.0 for the Heli), and `+0x18` / `+0x1c` = the tracked position minus `+0x1c4` / `+0x1c8`; the ears' position pointers are `view + 0x18`. The sound code reads those three words as x, y, z with the source's real z, so **a ground source directly under the camera is 170 units away**: `(424 - 170) / 384` = **0.66**, and the player's own vehicle never reaches full level (the Cannon's 5461 becomes 3604, -10 dB instead of -3.8). Port: `SoundManager.listener_z` is the camera's eased height, set each frame by `terrain_view_3d.gd` (`CameraSwoop.height()` during a swoop, the vehicle's `camera.swoop_height` otherwise). The sign of the camera's height is taken literally (a ground source gives the same 170 either way; a Heli at altitude 50 would be 220 or 120 away).
+
+```gdscript
+# terrain_view_3d._process
+_sound.listener_z = _swoop.height() if _swoop != null else float(pack.vehicle_value(controller.vehicle.vehicle_type, "camera.swoop_height", -170.0))
+# SoundManager._remix
+if listener_z != null:
+    ear_centre.z = float(listener_z)
+```
+
+**The Jeep's missile has a launch sound after all, and the mine drop has none.** `FUN_004159a0` creates a lobbed missile (class `0x12`, descriptor `0x448c70`) and then `FUN_004232d0(1, (&PTR_PTR_0044b9ec)[rand(3)], missile, 0)`: one of the three descriptors at `0x44b9ec` (`Throw1`-`Throw3`, our `ThrowGrenade1_a/b/c`), uniformly, sourced from the missile. It has two callers: `0x415c65` (the Jeep's launch) and `0x434306` (a soldier's grenade, document 116). The MSV's mine drop, `FUN_00409e30`, makes **no** sound (decompiled in full: it only creates the object `0x4430c8`), so the port's throw sound on a mine drop (issue #36, "which one plays") never existed in the original: removed. The Jeep's launch now plays one of the three at the missile (`MatchController.THROW_CUES`).
