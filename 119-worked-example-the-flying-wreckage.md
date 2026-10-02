@@ -81,5 +81,5 @@ Port choices, marked in the code and the data: the tint shades toward a fixed da
 ## Still open
 
 - The piece's collision test while it moves (`FUN_0042c830`) and the 60-tick removal of a piece that is not on screen.
-- Who calls `FUN_0042b4e0` with the other rows of the piece tables (`0x44aaa0`, `0x44aab0`, `0x44aac0` ...) and the other records (`0x44a878`, `0x44a8d8`, `0x44a930` ...): the Heli is the only vehicle; the buildings' collapse ([document 93](93-worked-example-the-buildings-stages-checked-against-the-code)) may use them.
+- ~~Who calls `FUN_0042b4e0` with the other rows of the piece tables:~~ answered in [document 121](121-worked-example-the-collapsing-tile-and-the-pieces-it-throws): the Drone's end handler, a destroyed turret tile, and op 17 of a tile's collapse script (buildings, bushes, crates, the crushed bush). The Heli is the only *vehicle* whose body breaks.
 - Cels 527/528 and 532/533 of issue #27 are not these pieces' art (the pieces use the body part's own cel and the burn-out cels).

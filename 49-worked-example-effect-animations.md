@@ -4,6 +4,10 @@ Document 48 ended with the explosion cels (1084 upward) owned by no draw descrip
 `0x44aa80` turned out to be render-mode tables (blend/shadow modes passed to the part drawer), not
 frames. The frames are referenced from a second part layout inside ordinary descriptors.
 
+> **Correction (document 121):** the tables at `0x44aa80` are not render-mode tables either: they are the rows of flying-piece records (`FWall`, class 3) that
+> a wreck, a Drone, a turret tile and op 17 of a tile's collapse script use to break a body or a decoration into pieces
+> ([document 119](119-worked-example-the-flying-wreckage), [121](121-worked-example-the-collapsing-tile-and-the-pieces-it-throws)).
+>
 > **Correction (document 51):** the flags bytes below were misread here. Byte 0 is the *start* progress, byte 1
 > the *end* progress, byte 2 the *fade-start* progress, and byte 3 a variant selector; `frames` and `timing`
 > in `tools/data/effect_animations.json` are now `end` and `fade`. The clip boundaries and the renaming

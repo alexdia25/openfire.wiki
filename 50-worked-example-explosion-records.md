@@ -34,7 +34,7 @@ until progress reaches the next byte; anything else calls handler `n` of the tab
 | 11, 16 | 0 | kill the object / detach from its owner |
 | 13 | 6 | **create an area damage box** (extents, offsets, a signed damage per tick in whole units) |
 | 14 | 1 | set the damage box's half-extents to `n` on all axes |
-| 17 | 1 | draw the tile's decoration descriptors in render mode `n` |
+| 17 | 1 | **break the tile's decoration into flying pieces**, row `n` of the table at `0x44aa80` (`FUN_0042d790`; [document 121](121-worked-example-the-collapsing-tile-and-the-pieces-it-throws); this row first read "render mode `n`", which was wrong) |
 | 18, 19 | 3 | damage a neighbouring tile by 255 if its coastal id matches (document 44) |
 | 15 | 2 | does nothing (two ignored bytes) |
 | 22 | 2 | if the tile's coastal id equals `a`, set its team/variant bits to `b` |

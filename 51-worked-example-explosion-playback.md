@@ -26,7 +26,7 @@ the other way, `end - start + 1` reproduces the clip lengths seen in the strips 
 ## Timeline of a tile collapse
 
 The record's script runs in step: `WAIT n` holds until `progress >= n`. For the candidate building
-(`0x443f30`, rate 1/6): sound, wait 3 (18 ticks), glow descriptor, wait 4, `DRAW_LIST 4`, **`TILE_STATE`**.
+(`0x443f30`, rate 1/6): sound, wait 3 (18 ticks), glow descriptor, wait 4, `SHATTER 4` (op 17: the decoration breaks into pieces, [document 121](121-worked-example-the-collapsing-tile-and-the-pieces-it-throws); this was written `DRAW_LIST 4`), **`TILE_STATE`**.
 `FUN_0042e6a0` returns immediately when a record was spawned, so the destroyed art and coastal id (22 -> 62,
 document 44) appear when the script reaches `TILE_STATE` -- 24 ticks (0.38 s) after the hit, with the
 explosion already burning -- not at the hit.

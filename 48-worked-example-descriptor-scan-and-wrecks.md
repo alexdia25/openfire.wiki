@@ -57,7 +57,7 @@ Registry: these cels are now `effect.shadow.hard.wreck_*` and `vehicle.wreck.{sm
 - **Explosion frames** (1084-1089, `effect.explosion_large`, `effect.burst_*`): no draw descriptor uses
   them. They are reached through the animation-list tables at `0x44aa80` (4-dword entries whose two
   pointers are frame lists) and the tile-effect scripts of document 47, a different structure that is
-  not decoded.
+  not decoded. (Document 121: the tables at `0x44aa80` are the flying-piece rows, not frame lists.)
 - The `0x443740` object; the hit flash; explosion damage to vehicles.
 
 **Next:** back to [the next-steps doc](NEXT_STEPS).
