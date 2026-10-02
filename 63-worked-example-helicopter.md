@@ -118,6 +118,8 @@ Three things were first chosen "for realism" and were then traced (2026-09-21, a
   function only, and had also been used for the Jeep missile; both now use the traced offset, and shells' shadows (drawn straight
   below before) are offset the same way (2.3, -3.5 at their height 7).
 
+> **Corrected by [document 120](120-worked-example-the-helis-ground-shadow): this section is wrong.** The hook at the record's `+0x230` (not `+0x234`) is called by the vehicle's init for every Heli, so a live Heli does cast a ground shadow; the port now draws it.
+
 ## Shadows: a double check (2026-09-21) found that a flying Heli casts none
 
 The port drew the Heli's body shadow (cel 579) under it. Checking who creates shadow objects:
