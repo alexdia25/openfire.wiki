@@ -1,4 +1,4 @@
-# 123. Worked example: the Level Selector and its map
+# 125. Worked example: the Level Selector and its map
 
 **Question:** the original shows a map and a difficulty level for each level as it is picked. How? (Issue #83; the port's preview was its own design until this.)
 
@@ -8,7 +8,7 @@
 
 ## Step 2: "Level n" is the difficulty
 
-Picking a radio sets the byte at `+0x25a` of the dialog's state to n (1-9; Add-Ons = 10) and fills the list (`FUN_00424f60`) with the maps of that level: the files of `WORLDS\1Player\LEVELn` or `WORLDS\2Player\LEVELn` (the format strings at `0x4497d8` / `0x4497e4`, with the folder names at `0x4496bc`: `1Player`, `2Player`, `Level1` ...). On the disk the nine folders hold the 204 maps; **every map in `LEVELn` has `LEVL` = n - 1**, checked on all 204: so "Level 1-9" is the difficulty number of document 101 (`LEVL`, 0-8) plus one, and the campaign order is by folder (1Player: 1, 11, 12, 14, 16, 18, 17, 17, ... maps per level; RFMAP001 alone in Level 1). The list items carry a small icon (image list from bitmaps `0x7d9` / `0x7da`) from a per-map record kept in the registry under the user's key (a checksum-guarded record per map, tested with a CRC); the three icon states are not decoded: the registry record is the player's saved progress.
+Picking a radio sets the byte at `+0x25a` of the dialog's state to n (1-9; Add-Ons = 10) and fills the list (`FUN_00424f60`) with the maps of that level: the files of `WORLDS\1Player\LEVELn` or `WORLDS\2Player\LEVELn` (the format strings at `0x4497d8` / `0x4497e4`, with the folder names at `0x4496bc`: `1Player`, `2Player`, `Level1` ...). On the disk the nine folders hold the 204 maps; **every map in `LEVELn` has `LEVL` = n - 1**, checked on all 204: so "Level 1-9" is the difficulty number of document 101 (`LEVL`, 0-8) plus one, and the campaign order is by folder (1Player: RFMAP001 alone in Level 1, 12 maps in Level 2, 17 in Level 9). The list items carry a small icon (image list from bitmaps `0x7d9` / `0x7da`) from a per-map record kept in the registry under the user's key (a checksum-guarded record per map, tested with a CRC); the three icon states are not decoded: the registry record is the player's saved progress.
 
 ## Step 3: the map
 

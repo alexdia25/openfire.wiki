@@ -408,6 +408,6 @@ art — never a crop of real extracted sprite art, even a small one.
 120. [worked example the Heli's ground shadow](120-worked-example-the-helis-ground-shadow)
 121. [worked example the collapsing tile and the pieces it throws](121-worked-example-the-collapsing-tile-and-the-pieces-it-throws)
 122. [worked example the front end the original returns to](122-worked-example-the-front-end-the-original-returns-to)
-123. [worked example the Level Selector and its map](123-worked-example-the-level-selector-and-its-map)
 123. [worked example the wading splash, the sinking vehicle and the ripple](123-worked-example-the-splash-the-sinking-vehicle-and-the-ripple)
 124. [worked example the panel's slide-in and the hangar in the classic picture](124-worked-example-the-panels-slide-in-and-the-hangar-in-the-classic-picture)
+125. [worked example the Level Selector and its map](125-worked-example-the-level-selector-and-its-map)
