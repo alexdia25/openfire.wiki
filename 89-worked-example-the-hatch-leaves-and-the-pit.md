@@ -192,10 +192,12 @@ _plate.position.y = minf(mc.vehicle.z + 0.05, PLATE_MAX_Y)   # the plate follows
 
 (The leaves' x shift is applied to the draw object's `+0x10` after the view rotation, which for this camera, a pitch about the x axis, is world x.)
 
+**The neighbouring tiles (footage, not code).** The leaves reach 26 units from the centre at their widest, 10 beyond the tile's half width, so the question was whether they show on the east or west neighbour. The level 2 start in the reference footage (about 191.5 to 192.3 s, ten frames a second, cropped to the pad) shows the lid's two leaves sliding apart and vanishing under the pit's hazard border on both sides, with plain sand outside the square in every frame. So they show on neither neighbour, which is what the port does (they sit under the ground plane; only the hole in tile 92 shows them). The static trace did not explain it: the world loop (`FUN_00408d60`) walks the cells row by row and hands each cell's objects to `FUN_0041afb0`, which inserts them in a depth-sorted list that `FUN_0041b860` draws after the tile pass, so by that reading a leaf would show over the sand; something else (the border's re-queue, whose "last queued record" was inferred, not read) hides it. The behaviour is confirmed, the mechanism is not.
+
 ## Not done / untraced
 
 - **The camera swoop-in** of Step 2 is now traced and built: [document 90](90-worked-example-the-camera-swoop-in).
-- ~~Port choices, untraced: the pit's object space; whether the walls follow the object's height~~ traced, see "The pit's object space and height" below (the port's choices were right). Still untraced: whether a leaf that reaches into a neighbouring tile shows there (the order of the tile loop).
+- ~~Port choices, untraced: the pit's object space; whether the walls follow the object's height~~ traced, see "The pit's object space and height" below (the port's choices were right). The neighbouring tiles: settled by the footage, below.
 - **The dock direction** (leaves closing over the sinking vehicle) is read from code and reproduced, but there is no docking in the reference footage to compare against.
 - ~~What `[0x458e38]` (set when the pad is cleared of class-10 objects) changes;~~ traced in [document 99](99-worked-example-the-flag-leftovers-and-the-pad-clearing): the lift's update destroys mines at the pad, returns or captures a flag lying by it; the other `FUN_004161e0` callers; the unknown fields of the chain descriptors and the table at `0x44da70`.
 - Pre-existing, not from this work: the confirm script logs `Condition "p_position > length"` once (a sound-side error, present before these changes).
