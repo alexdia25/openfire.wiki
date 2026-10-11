@@ -136,7 +136,7 @@ The pieces are the parts of class 1 and 2, ids 3 4 6 7 8 9 10 11 12 plus 1 2 (**
 - **The camp test counts only the player's vehicle.** The original applies it to every vehicle bound to a view (both human players); the port has one. The computer opponents (`EnemyVehicle`) do not attract Drones.
 - **The camp clock does not run while the vehicle is frozen** (the camera's swoop-in, the end of the match) or docked: the original's clock and the intro's interaction are untraced.
 - **Collision with terrain and vehicles** is not modelled: the Drone moves through `FUN_0042c830` in the original, but nothing but another Drone is at 50 units. Two Drones' 64-unit boxes push each other apart (`FUN_0040a760`); their bodies (16-unit boxes, layer 1) would block each other and a Heli at the same height, which is not built.
-- **The roll's sign** (`obj+0x58` positive raises the right side) follows `FUN_0041b590`'s matrix; the Heli's own bank uses its own draw callback, so the two are not proven to agree.
+- **The roll's sign** is the Heli's: both are drawn by `FUN_0041b590`, whose bank matrix `[c 0 s; 0 1 0; -s 0 c]` ([document 63](63-worked-example-the-heli-flight)) raises the right side for a positive roll. The Drone's target roll is `|v| * -6 * sin(heading - velocity heading)`, negative when it turns right, so it rolls into the turn like the Heli (`drone_check` covers it).
 - **A shot at the Drone** is checked against the box only for projectiles that pass `_shell_hits_*`: a shell must reach 50 units (a raised gun, a missile) to hit.
 - **The shadow's soft cel** draws as a ring with a silhouette (the sprite's own dither); it is the traced cel.
 
