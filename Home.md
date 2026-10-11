@@ -415,3 +415,4 @@ art — never a crop of real extracted sprite art, even a small one.
 127. [worked example the front end menus as pack data](127-worked-example-the-front-end-menus-as-pack-data)
 128. [worked example how the original unlocked and recorded levels](128-worked-example-how-the-original-unlocked-and-recorded-levels)
 129. [worked example the camera in normal play](129-worked-example-the-camera-in-normal-play)
+130. [worked example building the Drone](130-worked-example-building-the-drone)

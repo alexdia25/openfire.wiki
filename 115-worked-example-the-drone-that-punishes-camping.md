@@ -116,7 +116,7 @@ The record fields (`0x4456b8 + type * 0x2e8`): `+0x27c` / `+0x280` are 32 / 32 (
 | 5-8 | `-6, 0.5, -3.5, 0.5` | roll and pitch tilt (the banking look; not needed for behaviour) |
 | 9 | `0x4ccc` | acceleration, 0.3 units/tick per tick |
 | 10 | `0x4ccc` | gun pitch rate |
-| 11 | `5` | gun pitch limit |
+| 11 | `0x50000` | gun pitch limit: **5.0 steps** below the body's pitch (document 130 corrects the `5` this read) |
 | 12 | `10` | ticks between shots |
 | 13 | `0x200000` | minimum firing distance, 32 units |
 | 14 | `0x500000` | maximum firing distance, 80 units |
@@ -161,7 +161,7 @@ if (pitch_reached && gun_in_limit && p3->+0x14 < now           // cooldown over
 
 - It **always flies toward its target**: turn rate 2.25 degrees/tick while the target is within 90 degrees ahead; if the target is behind (it has just flown over it), 5.6 degrees/tick when more than 75 units away and 1.1 degrees/tick when closer, so it makes a tight turn only after it has flown clear.
 - It **shoots in passes**: aimed within 5 degrees, between 32 and 80 units, one shot every 10 ticks, alternating the two guns (muzzle offsets `(-8, -8, 0)` and `(+8, -8, 0)` units from `0x443160`, rows of 12 bytes, rotated by the heading). At 1.5 units/tick it spends about 32 ticks inside the band, so a pass is up to three shots per gun pair.
-- The shots are **projectile type `0xb`** (a `Missle`-class bullet: speed 3.5, damage 0.95, 90 ticks) and, **only against something above 2 units high (a Heli)**, also **type 3** (class `TRACER`: speed 6.0, damage 1.0), from `tools/extract_projectile_types.py`'s table. `DAT_0048c310`, tested right after the tracer, would make an airborne target get *only* the tracer: it is never written by any instruction found, so it reads as 0 (see Not traced).
+- The shots are **projectile type `0xb`** (a `Missle`-class bullet: speed 3.5, damage 0.95, 90 ticks) and, **only against something above 2 units high (a Heli)**, also **type 3** (class `TRACER`, which is not a shot: an invisible line-of-fire probe, [document 126](126-worked-example-building-the-gun-turrets)), from `tools/extract_projectile_types.py`'s table. `DAT_0048c310`, tested right after the tracer, is its result: if it is not 0 (cover of the Drone's own side first on the line) the Drone fires nothing and waits 10 ticks (document 130).
 
 **Losing the target.** If the vehicle dies or is removed (it docks) the link is cut and the behaviour becomes `FUN_0040a6a0`: keep flying with momentum, and when 60 ticks have passed since the Drone was last drawn (`state+8` is written by its draw callback `0x409ef0` every frame it is on screen) remove it.
 
@@ -182,15 +182,15 @@ The hit handler `0x40a6e0` (slot `+0x3c`, `DisasmForce.java 0x40a6e0 0x40a7b0`):
 
 ## What this means for the port
 
-- **Applied in the port: nothing.** There is no Drone, and `enemy_vehicle.gd` is not an approximation of it (document 113).
+- **Applied in the port:** built in [document 130](130-worked-example-building-the-drone) (issue [#76](https://github.com/alexdia25/openfire/issues/76)), which also traces the Drone's art, its radar blip, the banking, and corrects `T[11]`. `enemy_vehicle.gd` is still not an approximation of it (document 113).
 - To build it from this document the engine needs: a per-vehicle "same tile for N ticks" timer (the vehicle already knows its tile), a per-level budget (`unk4` is already read into `vehicle_params`; the table of difficulties is the only new data), a count of hostile turrets in view, the constants of Step 6 as a pack table (`enemies/drone.json`, nothing game-specific in the engine), the two projectile types (already in `projectile_types.json`), and the Drone's art (descriptor `0x443740`, shadow `0x443078`, not yet extracted).
 - For levels 1-3 of difficulty 0-2 (47 levels) nothing is needed.
 
 ## Not traced, and port choices to avoid
 
-- **The Drone's cels and draw callback** (`0x443740`, callback `0x409ef0`, parts at `0x443178` / `0x443370`): not extracted, so which sprite it is and how the bank angle is drawn is open.
-- **`DAT_0048c310`** is read by the Drone, by the Turret Gun's fire function and by several projectile functions, and **written by nothing found** (`FindPointerRefsMulti.java 48c310` lists reads only). In the Drone it limits an airborne target to the tracer; in the turret it halves the cooldown and drops the second shell; it is probably a start-up option or a debug switch loaded from outside the code. Treat as 0. Needs a trace of how the data segment is initialised.
-- **The radar entry** `FUN_00413100(drone, 0x4438a0, 1000)` (the vehicles use `0x4404b0` with 10000): reads as "show this object on the radar with a priority"; not traced.
+- **The Drone's cels and draw callback** (`0x443740`, callback `0x409ef0`, parts at `0x443178` / `0x443370`): traced in document 130.
+- **`DAT_0048c310`** is the tracer's result, the line-of-fire probe ([document 126](126-worked-example-building-the-gun-turrets), issue [#79](https://github.com/alexdia25/openfire/issues/79)): the Drone fires type 3 at a Heli, and if its line meets a tile of its own side first, it shoots nothing and waits 10 ticks. (This paragraph said it was written by nothing: the writers are immediate stores inside the tracer's code.)
+- **The radar entry** `FUN_00413100(drone, 0x4438a0, 1000)` (the vehicles use `0x4404b0` with 10000): a plus-shaped blip, colours 205 / 104 by side; traced in document 130.
 - **The per-view counter's index** (`+4` against `+8`, Step 2) and **the gun-pitch limit's second range check** (`0x40 - T[11]` mixes a step count with a raw angle, so only the upper limit can ever trigger): copied as read, not understood.
 - **The size/priority word** at class `+0x30` (`0x6e`) and the roll/pitch constants `T[5..8]` are not used in the behaviour above.
 - **Reaction to a vehicle inside a building or a Heli over the sea**: nothing special was found; the Drone flies at 50 units and ignores terrain.
