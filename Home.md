@@ -413,3 +413,4 @@ art — never a crop of real extracted sprite art, even a small one.
 125. [worked example the Level Selector and its map](125-worked-example-the-level-selector-and-its-map)
 126. [worked example building the gun turrets](126-worked-example-building-the-gun-turrets)
 127. [worked example the front end menus as pack data](127-worked-example-the-front-end-menus-as-pack-data)
+128. [worked example how the original unlocked and recorded levels](128-worked-example-how-the-original-unlocked-and-recorded-levels)
