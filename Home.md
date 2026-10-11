@@ -417,3 +417,4 @@ art — never a crop of real extracted sprite art, even a small one.
 129. [worked example the camera in normal play](129-worked-example-the-camera-in-normal-play)
 130. [worked example building the Drone](130-worked-example-building-the-drone)
 131. [worked example two header fields a shift table and the tanks sinking pictures](131-worked-example-two-header-fields-a-shift-table-and-the-tanks-sinking-pictures)
+132. [worked example the debug screen behind the zoom toggle](132-worked-example-the-debug-screen-behind-the-zoom-toggle)
