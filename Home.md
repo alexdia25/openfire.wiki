@@ -418,3 +418,4 @@ art — never a crop of real extracted sprite art, even a small one.
 130. [worked example building the Drone](130-worked-example-building-the-drone)
 131. [worked example two header fields a shift table and the tanks sinking pictures](131-worked-example-two-header-fields-a-shift-table-and-the-tanks-sinking-pictures)
 132. [worked example the debug screen behind the zoom toggle](132-worked-example-the-debug-screen-behind-the-zoom-toggle)
+133. [worked example the Hall of Fame](133-worked-example-the-hall-of-fame)
