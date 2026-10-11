@@ -1,0 +1,164 @@
+# 126. Worked example: building the gun turrets, from the tile that wakes to the head that turns
+
+**Question:** [document 114](114-worked-example-the-gun-turrets) traced what a `Turret Gun` does, and left four things open: which way a turret faces before it sees you, what the turning part looks like and how it is posed, what `FUN_004321b0` hands the projectile code, and how to get the thing into a port whose tiles are decorations. Issue [#75](https://github.com/alexdia25/openfire/issues/75) builds it. 200 of the 204 levels have turret tiles (level 2 has 60, level 5 over a hundred), so this is the first enemy that most levels need. Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET).
+
+## The answer in one paragraph
+
+**The facing is a random but fixed table.** `FUN_00436540`, the same function that fills the decoration jitter (document 44), fills a 16 x 16 table of 4-byte entries, indexed by `(tile y & 15, tile x & 15)`. Byte 0 is `rand(25) - 12`, byte 1 `rand(25) - 12` (the jitter), byte 2 `rand(11)`, byte 3 `rand(256)`. A turret's heading is `byte3 & 0x3f` (one of the 64 steps) and its pitch is `byte0 << 14`, a quarter of a step per unit, so within +-3 steps (+-17 degrees). The same block is read by the sleeping tile's draw and by the awake object, so a turret looks the same before and after it wakes, and returns to the same heading. **The head is five quads**, turned about its own origin by `FUN_0041b4b0` (the pitch row, then the heading row, whole 5.625-degree steps, row vectors), lifted by the descriptor's height (24.5 or 29.5). **The tower and the shadow never turn:** they are chained descriptors that use the camera's matrix only. Built: `Turret` (the four behaviours), the wake hook in `MatchController`, `TurretView3D` for the head, the facing in `LevelData`, and a pack table `enemies/turret.json`.
+
+## Step 1: the facing block
+
+`FUN_0042e4c0(tile)` is the address of the tile's entry (the tile word's index is `(tile - 0x46aa30) / 4`, 128 tiles to a row):
+
+```
+0042e4c0  MOV EAX,[ESP+8] ; SUB EAX,0x46aa30 ; SAR EAX,2   ; the tile's index
+0042e4d2  AND EAX,0x1e0 ; AND ECX,0xf                      ; (y & 15) * 32 ... , x & 15
+0042e4da  ADD EAX,EAX ; LEA EAX,[EAX+ECX*4+0x45aa20]       ; 0x45aa20 + (y & 15) * 64 + (x & 15) * 4
+```
+
+`FindPointerRefsMulti.java 45aa20` finds the two places that touch the table: this function and `FUN_00436540` (`DisasmForce.java 0x436540 0x436700`), which writes all 256 entries, byte by byte:
+
+```
+00436546  MOV EBX,0x45aa20
+0043654b  CALL 0x437340            ; remember the C runtime's seed
+00436557  PUSH [EBP+8] ; CALL 0x437330   ; srand(the level's seed argument)
+00436563  PUSH 0x19 ; CALL 0x41d3d0 ; SUB AL,0xc ; MOV [EBX-4],AL   ; byte 0 = rand(25) - 12
+00436575  PUSH 0x19 ; CALL 0x41d3d0 ; SUB AL,0xc ; MOV [EBX-3],AL   ; byte 1 = rand(25) - 12
+00436584  PUSH 0xb  ; CALL 0x41d3d0 ;               MOV [EBX-2],AL   ; byte 2 = rand(11)
+00436591  PUSH 0x100; CALL 0x41d3d0 ;               MOV [EBX-1],AL   ; byte 3 = rand(256)
+004365a1  DEC ESI ; JNZ 0x436563                                    ; 256 entries
+```
+
+*Translation:* the table is a pure function of the seed, which is the same `tile_seed` the port already uses for the jitter (`LevelData.jitter_at`: bytes 0 and 1 read as the x and y jitter, document 44). `FUN_004365c0` is the jitter reader (`MOVSX` of bytes 0 and 1). The turret's reader is `FUN_0042e150`, called by the creator and by the tile's draw callback:
+
+```
+0042e150  CALL 0x42e4c0
+0042e162  MOV DL,[EAX+3] ; AND EDX,0x3f ; SHL EDX,0x10 ; MOV [heading_out],EDX   ; heading = (byte 3 & 0x3f) << 16
+0042e172  MOV CL,[EAX]   ; SHL ECX,0xe                  ; MOV [pitch_out],ECX     ; pitch   = byte 0 << 14
+```
+
+Port (`game/level_data.gd`, filled by the same loop as the jitter):
+
+```gdscript
+_jitter.append(Vector2(vals[0] - 12, vals[1] - 12))
+_facing.append(Vector2(vals[3] & 0x3f, (vals[0] - 12) * 0.25))   # (heading step, pitch in steps)
+...
+func facing_at(x: int, y: int) -> Vector2:
+	jitter_at(x, y)
+	return _facing[((y & 15) * 16) + (x & 15)]
+```
+
+(A pitch byte is `MOVZX`, so `-3` is `253 << 14`, 353 degrees: the same as -3 quarter-steps, which is what the signed port value says. A row is `angle >> 16`, so a quarter step does nothing until it adds up to a whole one: the drawn pitch is `floor`.)
+
+## Step 2: the tile's draw is the wake, and it is also the sleeping head
+
+Document 114 quoted `0x42e180`'s wake path. Its other half is what it does with the block when the tile is drawn, whether it woke or not (`DisasmForce.java 0x42e1ba 0x42e240`, started at the jump target because the force-disassembler stops at the earlier `RET`):
+
+```
+0042e1bf  TEST EAX,0xe000000 ; JNZ ...     ; no hit points: return 0, nothing is drawn
+0042e1df  MOV [ESI+8],EAX                  ; the draw object's variant = the tile's team (added to flag-8 cels)
+0042e1fe  CALL 0x4321b0                     ; (document 114) wake it
+0042e215  MOV [ESI+0x2c],EBX               ; the draw object's owner = the tile
+0042e218  CALL 0x42e4c0
+0042e222  MOV CL,[EAX+3] ; AND ECX,0x3f ; SHL ECX,0x10 ; MOV [ESI+0x1c],ECX     ; the draw object's heading
+0042e230  MOV CL,[EAX]   ; SHL ECX,0xe                  ; MOV [ESI+0x20],ECX     ; and pitch
+0042e238  MOV EAX,[EDI+0x20]                            ; z = the descriptor's rise
+```
+
+*Translation:* **a sleeping turret tile is drawn as the head at the tile's facing**, on top of its tower. The port already drew the tower and the shadow (document 44's decorations) but drew the head from a table that held four of its five quads, from one side only, at heading 0. Both descriptors, `0x44c0f8` (id 49) and `0x44c158` (id 50), have **five** parts (`DumpDescriptorParts.java 0044c0f8`), the same corners `0x44bf98` and parts `0x44c028`, and differ only in the rise `+0x20` (`0x188000` = 24.5 and `0x1d8000` = 29.5):
+
+| part | cel | corners (x, y, z) |
+|---|---|---|
+| top | 849 | (8,-8,3.5) (8,8,3.5) (-8,8,3.5) (-8,-8,3.5) |
+| left | 847 | (-8,-5,3.5) (-8,8,3.5) (-8,8,0) (-8,-5,0) |
+| right | 847 | (8,-5,3.5) (8,8,3.5) (8,8,0) (8,-5,0) |
+| back | 851 | (-8,8,3.5) (8,8,3.5) (8,8,0) (-8,8,0) |
+| front | 851 | (-8,-5,3.5) (8,-5,3.5) (8,-1,0) (-8,-1,0) |
+
+All five have flag `0x108`: bit 3 adds the team variant to the cel. The fifth, the sloped front plate, is in no angle bucket for heading octant 0, which is why the old table lacks it: `tools/data/coastal_decoration_corners.json` reads bucket 0's draw order (`[1,2,3,0]`), and the order list is a *visibility* list, not a part list (each octant's list names the faces that can be seen from there: `[1,3,4,2,0]` for octant 1). With a depth buffer the port draws all five.
+
+**The tower and the shadow do not turn.** Chained descriptors (`+4`: `0x44bda8` the tower, `0x44bbf0` the shadow) have the draw callback `FUN_0041b250`, which transforms its corners by the *camera's* matrix only (`[ESI+0x3c]`, the second argument) and caches the result under the camera's key; the head's callback `FUN_0041b4b0` is the only one that reads the draw object's `+0x1c` heading and `+0x20` pitch:
+
+```
+0041b4bf  MOV EAX,[ESI+0x20] ; TEST EAX,EAX ; JGE ... ; NEG EAX ; MOV [ESI+0x20],EAX   ; a negative pitch is made positive
+0041b4d2  SAR EAX,0x10 ; ... ADD EAX,0x481710        ; pitch matrix row = pitch >> 16 (36-byte rows)
+0041b4d8  MOV ECX,[ESI+0x1c] ; SAR ECX,0x10 ; ... ADD ECX,0x48a4b0   ; heading matrix row = heading >> 16
+0041b4f8  CALL 0x410d00                              ; M = pitch row * heading row
+0041b50f  CALL 0x410d00                              ; M * the camera's matrix [EBX+0x3c]
+0041b568  CALL 0x410c60                              ; transform the 12 corners into the scratch buffer 0x47c510
+0041b57d  CALL 0x41b2b0                              ; draw the parts in the heading octant's order
+```
+
+Row vectors (document 64): pitch `p` turns `(x, y, z)` into `(x, y cos p - z sin p, y sin p + z cos p)`, so a positive pitch lowers the front (`y` negative is forward) and tips the top forward. The turret's aim is `FUN_00410b80(dist, muzzle height - target z)`, positive when the target is below the gun, so **positive pitch is down**, the convention the port's shells already use (`Projectile.start_pitched`: positive down). Port (`game/turret.gd`; `TurretView3D` builds the five quads once and sets this basis when the whole-step pose changes, `DecorationField3D` applies it to a sleeping head's corners):
+
+```gdscript
+static func rotate_point(v: Vector3, heading_steps: int, pitch_steps: int) -> Vector3:   # v = (x, up, south)
+	var pr := deg_to_rad(float(pitch_steps) * STEP_DEG)
+	var hr := deg_to_rad(float(heading_steps) * STEP_DEG)
+	var y1 := v.z * cos(pr) - v.y * sin(pr)
+	var z1 := v.z * sin(pr) + v.y * cos(pr)
+	return Vector3(v.x * cos(hr) - y1 * sin(hr), z1, v.x * sin(hr) + y1 * cos(hr))
+```
+
+## Step 3: the object, ported
+
+The four behaviours of document 114 are `game/turret.gd`. The tick runs exactly one behaviour per tick (so TRACK to FIRE and back each take a tick: a pair of shots is **62** ticks apart, not 60). The numbers are `enemies/turret.json`, from `tools/data/turret.json`:
+
+```c
+// FUN_00431d00, the part that matters
+A = FUN_00422e70(&obj->pos, &target->pos);                      // whole steps
+turn obj->heading toward A by 0x3333 * dt;
+if (obj->heading == A && dist < 0xc00000) { e = angle(dist, muzzle_z - target->z); clamp to +-6 steps; fire_ready = 1; }
+turn obj->pitch toward e (0 while not lined up) by 0xa3d * dt;
+if (fire_ready && obj->+0x68 < now) obj->+0x18 = FUN_00431f70;
+```
+
+```gdscript
+func _track(ticks: float) -> void:
+	if not _alive_target():
+		state = State.RETURN
+		return
+	var want := Soldier.heading_to(position, target.position)
+	var dist := position.distance_to(target.position)
+	heading = turn_heading(heading, float(want), float(cfg.get("turn_steps_per_tick", 0.2)) * ticks)
+	var aim := 0.0
+	var lined_up := false
+	if heading == float(want) and dist < float(cfg.get("range", 192.0)):
+		var limit := float(cfg.get("pitch_limit_steps", 6.0))
+		aim = clampf(rad_to_deg(atan2(muzzle_height() - float(target.get("z")), dist)) / STEP_DEG, -limit, limit)
+		lined_up = true
+	pitch = move_toward(pitch, aim, float(cfg.get("pitch_steps_per_tick", 0.04)) * ticks)
+	if lined_up and next_shot < now:
+		state = State.FIRE
+```
+
+The shot (`FUN_00415480(&pos, muzzle block, heading, pitch, type, team, obj)`): the block's `(x, y)` is turned by the pitch row (the rule document 64 found for the types with flag bit 0, which 3 and 4 both have), then by the heading row, and its height added back. Level that is 15 units ahead at 24.5; with the gun lowered by `p` it is `15 cos p` ahead and `15 sin p` lower. Both shells are non-ballistic with a pitch rate of 0 (`projectile_types.json` rows 3 and 4), so they fly at the launch pitch for ever: they come down in a straight line onto the vehicle.
+
+```gdscript
+func _turret_fire(tu: Turret, type: int) -> void:
+	var p := Projectile.new()
+	p.shooter = tu
+	world.add_child(p)
+	p.configure(pack, type)
+	var m := tu.muzzle()
+	p.z = float(m["z"])
+	p.start_pitched(float(tu.draw_pitch()) * Turret.STEP_DEG, 0.0)
+	p.team = "tan" if tu.team == 0 else "green"
+	p.heading_deg = float(tu.draw_heading()) * Turret.STEP_DEG - 90.0
+	p.global_position = m["position"]
+```
+
+**The wake** (`MatchController._wake_turrets`): for each turret tile of the other team whose centre is within `wake.half_extent` of the player's vehicle, create the object (`Turret.new(pack.turret, tile, id, side, centre, level.facing_at(...), viewer)`), or reset the existing object's age. The tile word's id swap to 90 is not copied: the tile keeps its id (so damage, shapes and destruction are the existing ones) and `DecorationField3D` leaves out the head of a tile in `MatchController.turrets`, which is what drawing id 90 (tower only) does. A turret's death is the tile's: `_damage_tile_amount` removes the object when the last hit point goes (`FUN_00431c90` removes the object, whose end handler does the tile's destruction).
+
+## Applied in the port
+
+Everything of document 114 except the choices below. `tools/tests/turret_pack_check.gd` (the real pack: 60 turret tiles in level 2, none in level 1, a vehicle wakes the turret at (45, 44), it turns to the vehicle's heading and fires both types, five 1.0 hits kill it and the object) and the engine's `turret_check.gd` (the state machine, the pose maths, the wake and removal on a synthetic pack: a pair of shots every 62 ticks, aim clamped at 6 steps, a Heli raises the gun, 301 ticks unseen removes it). The screenshots of RFMAP002 show the heads at their different headings on the corner towers, and missiles leaving them.
+
+## Port choices and what is still open
+
+- **"Drawn in the view" is a square.** The original wakes a tile when its draw callback runs for a view; the port has no per-tile drawn flag, so a tile is "drawn" when its centre is within `half_extent` = 288 units (9 tiles) of the player's vehicle on both axes (the soldiers' stand-in, issue #74, uses 512). A turret fires only inside 192 units anyway, so the only effect is how early its random 0-255 tick delay starts. Open: derive it from the camera frustum.
+- **Only the player's vehicle wakes turrets,** as in the original (the views are the human players'; no computer vehicle looks at anything). Two-player levels: a second human's view is not in the port yet.
+- **No sound and no muzzle flash.** No turret cue or flash record was identified (document 114, Not traced); the shells play their own type's launch sound.
+- **The muzzle rule is derived,** from the MSV rocket's (document 64), not from a trace of `FUN_00415480` for this call.
+- **`DAT_0048c310`** is still treated as 0 ([#79](https://github.com/alexdia25/openfire/issues/79)).
+- **The registry's names** for cels 832-851 ("sun burst", "post", "diamond pattern") are the old visual guesses; they are the turret's tower and head.
