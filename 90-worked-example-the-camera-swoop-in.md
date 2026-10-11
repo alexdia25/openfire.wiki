@@ -107,4 +107,6 @@ Screenshots of the real scene show the view opening on a small distant pad and p
 - Other callers of the rig function (`0x4184a4`, `0x43285b`, the flag capture) and the priority ordering when several rigs are active.
 - Whether the swoop also plays at the very first start of a match (it does in the footage, where the start is an undock) is covered, since the start uses the same path.
 
+**Update (issue #91):** [document 129](129-worked-example-the-camera-in-normal-play) traced the camera's units through the projection (the eye is 300 + height from the view's centre; pitch 32 = 45 degrees, 64 = straight down), so the two footage choices above are replaced by the traced 550 units and 90 degrees. It also found that the -170 holds only for the rise plus the new vehicle's creation rig (60 ticks for a Tank); after that the vehicle's own rig takes the camera back up to its rest height, and the port's `CameraSwoop` became `CameraRig`.
+
 **Next:** [the next-steps doc](NEXT_STEPS).
