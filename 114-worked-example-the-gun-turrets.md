@@ -175,7 +175,7 @@ The hit handler (slot `+0x3c`, `0x431c90`, `DisasmForce.java 0x431c90 0x431ce0`)
 
 ## What this means for the port
 
-- **Built since** (issue #75): see [document 126](126-worked-example-building-the-gun-turrets), which also traces the initial facing and the head's five quads. What follows is the state before that build.
+- **Built since** (issue #75): see [document 126](126-worked-example-building-the-gun-turrets), which also traces the initial facing and the head's five quads. It corrects this document: the tracer (type 3) is a line-of-fire probe that is never drawn and does no damage; only the missile (type 4) hurts. What follows is the state before that build.
 - **Applied in the port: nothing.** No turret exists, which is invisible in level 1 and the first thing a player meets in level 2. Tiles 49/50 are drawn and damaged like any building (they have hit points in `coastal_damage.json`) but never shoot.
 - To build it: a tile-wake hook in the terrain renderer ("a tile of id X is in the camera's view and the camera's vehicle is on another team": the engine already knows the camera and the tile list), a `Turret` object with the WAIT / TRACK / FIRE / RETURN states, a pack table `enemies/turret.json` (ids 49/50 and their constants: delay, traverse, elevation limits, range, cooldown, muzzle offsets, projectile types, keep-alive), and the two projectile types, already extracted. The hit points are already in the tile damage code (`MatchController._damage_tile_amount`), so a turret hit costs nothing extra.
 
