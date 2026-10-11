@@ -130,12 +130,31 @@ The pieces are the parts of class 1 and 2, ids 3 4 6 7 8 9 10 11 12 plus 1 2 (**
 - Checked by the engine's `tests/drone_check.gd` (the maths, the flight and the gun on a fake world, the camp timer, the budget, the hum, a hit and the pieces, the turret gate) and openfire's `tools/tests/drone_pack_check.gd` (the real pack: the table's sprites, the budget by level, a 360-tick wait and a Drone on the Tank's border, strafing with type 11, the pool, a hit of 0.95 and of 1.0, the explosion at 50 units, eleven pieces carrying the velocity, three hostile turrets keeping it away, a Drone whose vehicle is gone leaving).
 - Debug: `RF_DEBUG_DRONE=1` gives any level a budget of 2 and the first check at once; `RF_DEBUG_DRONE=near` also puts the Drone beside the vehicle, in view.
 
+## Follow-up: the bodies, the boxes and the Heli (issue #109)
+
+The move `FUN_0042c830` applies the step, then tests the new place (`FUN_0042bd40` -> `FUN_0042bb10`), and **undoes the step when the test says blocked**. For each other object whose shape overlaps (`FUN_0041e4c0`: layers and masks, z, geometry) `FUN_0042bb10` compares the class tables' priority words (`+0x30`: Vehicle `0x64`, Drone `0x6e`) and calls one handler (`+0x38`):
+
+```c
+if (mover.prio < other.prio) {          // the other one answers; the mover is blocked only by an answer of exactly 4
+    if (other.handler == 0) { if (mover.handler == 0) return blocked; if (mover.handler(mover, other) & 1) return blocked; }
+    else if (other.handler(other, mover) == 4) return blocked;
+} else {                                // the mover answers; blocked when bit 0 of the answer is set
+    if (mover.handler == 0) { if (other.handler == 0) return blocked; if (other.handler(other, mover) == 4) return blocked; }
+    else if (mover.handler(mover, other) & 1) return blocked;
+}
+```
+
+- **A Drone's handler** (`0x40a760`) stores the other object in the Drone's record (`+0x18`; for another Drone in both) and answers 5 (blocked) unless the shape it touched is the 64-unit box `0x4436c0`, then 0. The Drone has two shapes: the 16-unit body (`0x443700`, layer 1, mask `0xff`) and the 64-unit box (layer `0x20`, mask `0x22`), both z -4 to 6 about it.
+- **A vehicle's handler** (`0x40c150`) stores the other object in the vehicle's state (`+0xa8`) and answers 5. A vehicle moving into a Drone is the lower priority, so the Drone answers (not 4): **a Heli is never blocked by a Drone**, and the Heli's own handler is not called. A Drone moving into a Heli answers itself: **blocked** when its body touches the Heli's shape, only remembering it when just the 64-unit box does (the Heli's layer 2 is in the box's mask `0x22`, and the box's layer `0x20` in the Heli's mask `0x27`). The Heli cruises at exactly 50 units, the Drone's height, so this is common.
+- **Two Drones** have equal priority, so the mover's handler answers: the bodies block each other, the boxes only make both remember (the push of `FUN_0040a480`, `2 - distance / 16` away from the remembered object, now also from a Heli).
+- Applied in the port: `Drone._move` (the step, the test, the undo; a blocked climb is retried level, as `FUN_0040a480` does) and `MatchController._drone_collide` (the other Drones' boxes, the vehicles' collision polygons at z 0 to 10). `tests/drone_check.gd` covers each case.
+
 ## Port choices and what is not built
 
 - **"Drawn"** (the 60-tick removal of a Drone that has lost its vehicle) is a Drone within 288 units of the player's vehicle (`flight.drift_view_half_extent`), as for the turrets.
 - **The camp test counts only the player's vehicle.** The original applies it to every vehicle bound to a view (both human players); the port has one. The computer opponents (`EnemyVehicle`) do not attract Drones.
 - **The camp clock does not run while the vehicle is frozen** (the camera's swoop-in, the end of the match) or docked: the original's clock and the intro's interaction are untraced.
-- **Collision with terrain and vehicles** is not modelled: the Drone moves through `FUN_0042c830` in the original, but nothing but another Drone is at 50 units. Two Drones' 64-unit boxes push each other apart (`FUN_0040a760`); their bodies (16-unit boxes, layer 1) would block each other and a Heli at the same height, which is not built.
+- **Terrain collision** is not modelled: nothing but a Heli is at 50 units (see the follow-up section for the objects).
 - **The roll's sign** is the Heli's: both are drawn by `FUN_0041b590`, whose bank matrix `[c 0 s; 0 1 0; -s 0 c]` ([document 63](63-worked-example-helicopter)) raises the right side for a positive roll. The Drone's target roll is `|v| * -6 * sin(heading - velocity heading)`, negative when it turns right, so it rolls into the turn like the Heli (`drone_check` covers it).
 - **A shot at the Drone** is checked against the box only for projectiles that pass `_shell_hits_*`: a shell must reach 50 units (a raised gun, a missile) to hit.
 - **The shadow's soft cel** draws as a ring with a silhouette (the sprite's own dither); it is the traced cel.
