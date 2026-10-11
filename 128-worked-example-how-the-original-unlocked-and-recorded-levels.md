@@ -53,7 +53,7 @@ else if (record valid && record.starts > 0x13)        state = 2;   // started 20
 else                                                   state = 0;
 ```
 
-The three 16 x 16 icons are bitmap `0x7d9` / mask `0x7da`: a plain round button, and two with a small mark (`tools/rf_bmp.py` dumps them; which mark is which is read only from the shapes, not named).
+The three 16 x 16 icons are bitmap resource `0x7da` (the picture, 4 bits a pixel) and `0x7d9` (the mask, 1 bit), added with `ImageList_Add(himl, 0x7da, 0x7d9)`. They are small globes: a plain one (not done), one with a check mark (won) and one with a cross (started 20 times); the state is the image index (`LVITEM.iImage`). `tools/extract_list_marks.py` and `RFExtras.list_marks` write them as `ui/list_marks.png`, and `UiSkin.marks` cuts the strip in three.
 
 ## Step 3: what unlocks a level
 
@@ -87,7 +87,6 @@ So: **finish all the maps of Level n (or start the stragglers 20 times) and Leve
 - **A lost game also marks the map done.** `FUN_00427340` never reads its first argument (`winner + 1`): no instruction of it uses `[EBP+8]`, and a one-player loss ends through the same `FUN_004225d0(-1)` and the same front-end handler as a win (document 95). By the code, losing a map counts as finishing it (re-read at `0x422160` and `0x421fe0`: the flag `[0x449528]` is only tested for non-zero, never the winner). I did not run the original to confirm; the Hall of Fame updater does check the winner, so it may be on purpose or an oversight. **The port does not copy it**: a loss never marks a map done.
 - The gate on `FUN_00428340` (`param_2 == 1`, computed in the handler from a register `EBP + 1`) and the `0x48b010 & 1` test before the automatic "New Game" are not traced.
 - The list's sort order (`FUN_00427840`, the `LVM_SORTITEMS` callback), `FUN_00428600`, `FUN_004262b0`, `FUN_00426130` and `FUN_004291a0` are not read.
-- Which of the two marked icons is state 1 and which state 2 is inferred from the state numbers, not from the picture.
 
 ## Applied in the port (issue #103)
 
@@ -130,7 +129,7 @@ func _on_level_won(_winner_idx: int, level_id: String) -> void:
 		_progression.record_won(level_id, _mode, int(round((Time.get_ticks_msec() - _level_t0_ms) / 1000.0)))
 ```
 
-`LevelSelectScreen` lists a locked level greyed out with "(locked)" (the original disabled its radio button, `FUN_00427b40`) or leaves it out when the pack says `"hide"`, selects the first level that can be started, draws the state as a ring / disc / half disc (**port choice**: the original's three round icons, bitmap `0x7d9`, are not extracted), and shows "Done" and the best time beside the map. **Port choices, not traced:** the best time is the wall-clock time since the level was entered (the original's counter `DAT_0043e1e8` is not traced); a group with no level in a mode counts as met (the original would never open the next level there); `GameSettings.unlock_all` / `RF_UNLOCK_ALL=1` opens everything for testing.
+`LevelSelectScreen` lists a locked level greyed out with "(locked)" (the original disabled its radio button, `FUN_00427b40`) or leaves it out when the pack says `"hide"`, selects the first level that can be started, draws the state with the original's three globe icons (extracted from `RFIRE.BIN`, resources `0x7da` / `0x7d9`; the engine's own ring / disc / half disc when a pack has none), and shows its status (Incomplete, Completed) and the best time beside the map. **Port choices, not traced:** the best time is the wall-clock time since the level was entered (the original's counter `DAT_0043e1e8` is not traced); a group with no level in a mode counts as met (the original would never open the next level there); `GameSettings.unlock_all` / `RF_UNLOCK_ALL=1` opens everything for testing.
 
 Checks: the engine's `tests/progression_check.gd` (rules, the store, a loss, hide, unlock_all) and openfire's `tools/tests/progression_pack_check.gd` (the real pack: Level 1 is RFMAP001 alone; winning it opens exactly Level 2's 12 maps; 20 starts count).
 
