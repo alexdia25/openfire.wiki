@@ -273,7 +273,7 @@ The four events, from their `FUN_004161e0(player, priority, object, z offset, pi
 
 ### The view's centre
 
-`FUN_00416ab0(view, 0, -2, 325, 171)` sets up the one-player view (`0x4094ef`): `+0x1c4 = 0`, `+0x1c8 = -2 << 16`. `FUN_00416fa0` then sets `+0x18 = +0x10c - +0x1c4` and `+0x1c = +0x110 - +0x1c8`. So the ground point drawn at the centre of the view is the followed point plus (0, 2): 2 units south.
+**Corrected in [document 134](134-worked-example-the-two-player-screen) (issue #111):** the one-player view is set up by `FUN_00416ab0(view, 0, 12, 288, 140)` (pushed at `0x40947d`, called at `0x4094ef`): `+0x1c4 = 0`, `+0x1c8 = 12 << 16`. The `(0, -2, 325, 171)` read here before is the other branch (`DAT_0048c7dc != 0`, document 96), which the shipped game never takes; both branches share the `CALL` at `0x4094ef`. `FUN_00416fa0` then sets `+0x18 = +0x10c - +0x1c4` and `+0x1c = +0x110 - +0x1c8`. So the ground point drawn at the centre of the view is the followed point minus (0, 12): 12 units north, and the vehicle sits 12 units below the centre.
 
 ### Applied in the port
 
