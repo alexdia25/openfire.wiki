@@ -89,7 +89,53 @@ So: **finish all the maps of Level n (or start the stragglers 20 times) and Leve
 - The list's sort order (`FUN_00427840`, the `LVM_SORTITEMS` callback), `FUN_00428600`, `FUN_004262b0`, `FUN_00426130` and `FUN_004291a0` are not read.
 - Which of the two marked icons is state 1 and which state 2 is inferred from the state numbers, not from the picture.
 
-## What this means for the port (design, not built)
+## Applied in the port (issue #103)
+
+The registry is not copied. `Progression` (`game/progression.gd`) reads the pack's `ui/progression.json`, and `ProgressStore` keeps the records in `user://progress.json` (per pack, game mode and level: `done`, `starts`, `best_s`). The engine has no rule of its own: a level that no rule names is open, a pack with no file has no progression. A rule is `{"requires": <group or level, or a list>, "need": "all" | "any" | n}`, a group is a list of levels or `{"difficulty": n}`, and `"locked": "show" | "hide"` and `"started_counts": n` are the other two switches. A mode (the level select's player count) may replace the rules.
+
+What `FUN_00427340`, `FUN_00426a10` and `FUN_00427b40` do above is this declaration, which the importers write from `tools/data/ui_progression.json` (generated, 9 groups):
+
+```json
+"groups": {"L1": {"difficulty": 1}, ..., "L9": {"difficulty": 9}},
+"unlock": {"L2": {"requires": "L1", "need": "all"}, ..., "L9": {"requires": "L8", "need": "all"}},
+"modes": {"2": {"unlock": {"L2": {"requires": "L1", "need": "any"}, ...}}},
+"started_counts": 20, "locked": "show"
+```
+
+and the engine's side of the original's three rules:
+
+```gdscript
+# a map is done: won, or started often enough (the record's +0x18 counter above 0x13)
+func state(level: String, mode: int) -> int:
+	var r := ProgressStore.record(_pack_id, mode, level)
+	if bool(r.get("done", false)):
+		return 1
+	var n := int(_view(mode).get("started_counts", 0))
+	return 2 if n > 0 and int(r.get("starts", 0)) >= n else 0
+
+# FUN_00426a10: every map of the level (one player), any one (two players), or n
+var need: Variant = rule.get("need", "all")
+if need is String and need == "any":
+	return done >= 1
+if need is String:
+	return done == members.size()
+return done >= mini(int(need), members.size())
+```
+
+`GameFlow` writes the records: `start_level` counts a start (the original's OK button, `FUN_004267a0`), `_on_level_won` marks the level done and keeps the lowest time, and `_on_level_lost` writes nothing (the user's decision above, so the original's loss quirk is not copied):
+
+```gdscript
+func _on_level_won(_winner_idx: int, level_id: String) -> void:
+	if _progression != null:
+		_progression.record_won(level_id, _mode, int(round((Time.get_ticks_msec() - _level_t0_ms) / 1000.0)))
+```
+
+`LevelSelectScreen` lists a locked level greyed out with "(locked)" (the original disabled its radio button, `FUN_00427b40`) or leaves it out when the pack says `"hide"`, selects the first level that can be started, draws the state as a ring / disc / half disc (**port choice**: the original's three round icons, bitmap `0x7d9`, are not extracted), and shows "Done" and the best time beside the map. **Port choices, not traced:** the best time is the wall-clock time since the level was entered (the original's counter `DAT_0043e1e8` is not traced); a group with no level in a mode counts as met (the original would never open the next level there); `GameSettings.unlock_all` / `RF_UNLOCK_ALL=1` opens everything for testing.
+
+Checks: the engine's `tests/progression_check.gd` (rules, the store, a loss, hide, unlock_all) and openfire's `tools/tests/progression_pack_check.gd` (the real pack: Level 1 is RFMAP001 alone; winning it opens exactly Level 2's 12 maps; 20 starts count).
+
+## The design that led to it
+
 
 The port should not copy the registry. The original is **one configuration** of a general idea, and the user's direction (2026-10-11) is that progression must be flexible: levels can have a "completed" precursor, a game may not show levels until they unlock, and Return Fire's own rules are only what its pack declares. So the engine should offer, as pack data (read by the level select the way `MenuDef`, [document 127](127-worked-example-the-front-end-menus-as-pack-data), already is):
 
@@ -98,4 +144,4 @@ The port should not copy the registry. The original is **one configuration** of 
 - what **counts as completed**: a win, never a loss (user, 2026-10-11: a lost game must not mark a map done, so the original's reading below is not copied); "started n times" is an optional switch, which Return Fire's pack turns on at 20;
 - a **saved record** per level (done, start count, best time) kept in the player's save, one tree per game mode.
 
-Return Fire's pack would declare: Level 1 open, Level n+1 needs "all maps of Level n completed or started 20 times" (one player) / "any map of Level n completed" (two players), locked levels disabled and shown, Add-Ons open. None of this is written yet: this document is the trace; the data format and the level select's use of it are the follow-up (issues #101 for Add-Ons and #102 for the icons, which are now answered here, and the new build issue).
+Return Fire's pack would declare: Level 1 open, Level n+1 needs "all maps of Level n completed or started 20 times" (one player) / "any map of Level n completed" (two players), locked levels disabled and shown, Add-Ons open. This is what the section above built (issue #103); the Add-Ons list is issue #101.
