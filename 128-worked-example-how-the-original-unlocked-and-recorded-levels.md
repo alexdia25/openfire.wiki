@@ -84,7 +84,7 @@ So: **finish all the maps of Level n (or start the stragglers 20 times) and Leve
 
 ## Untraced, or odd
 
-- **A lost game also marks the map done.** `FUN_00427340` never reads its first argument (`winner + 1`): no instruction of it uses `[EBP+8]`, and a one-player loss ends through the same `FUN_004225d0(-1)` and the same front-end handler as a win (document 95). By the code, losing a map counts as finishing it. I did not run the original to confirm; the Hall of Fame updater does check the winner, so it may be on purpose or an oversight.
+- **A lost game also marks the map done.** `FUN_00427340` never reads its first argument (`winner + 1`): no instruction of it uses `[EBP+8]`, and a one-player loss ends through the same `FUN_004225d0(-1)` and the same front-end handler as a win (document 95). By the code, losing a map counts as finishing it (re-read at `0x422160` and `0x421fe0`: the flag `[0x449528]` is only tested for non-zero, never the winner). I did not run the original to confirm; the Hall of Fame updater does check the winner, so it may be on purpose or an oversight. **The port does not copy it**: a loss never marks a map done.
 - The gate on `FUN_00428340` (`param_2 == 1`, computed in the handler from a register `EBP + 1`) and the `0x48b010 & 1` test before the automatic "New Game" are not traced.
 - The list's sort order (`FUN_00427840`, the `LVM_SORTITEMS` callback), `FUN_00428600`, `FUN_004262b0`, `FUN_00426130` and `FUN_004291a0` are not read.
 - Which of the two marked icons is state 1 and which state 2 is inferred from the state numbers, not from the picture.
@@ -95,7 +95,7 @@ The port should not copy the registry. The original is **one configuration** of 
 
 - a **per-level unlock rule**: no rule (always open), or "these levels completed" (all, or any), with a **group** concept so "every map of Level n" and "any one map" are both expressible;
 - whether a **locked level is shown** (greyed) or **hidden**;
-- what **counts as completed** (a win; also "started n times", or a loss, are the original's two oddities, so each is a switch, off by default);
+- what **counts as completed**: a win, never a loss (user, 2026-10-11: a lost game must not mark a map done, so the original's reading below is not copied); "started n times" is an optional switch, which Return Fire's pack turns on at 20;
 - a **saved record** per level (done, start count, best time) kept in the player's save, one tree per game mode.
 
 Return Fire's pack would declare: Level 1 open, Level n+1 needs "all maps of Level n completed or started 20 times" (one player) / "any map of Level n completed" (two players), locked levels disabled and shown, Add-Ons open. None of this is written yet: this document is the trace; the data format and the level select's use of it are the follow-up (issues #101 for Add-Ons and #102 for the icons, which are now answered here, and the new build issue).
