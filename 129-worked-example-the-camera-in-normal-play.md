@@ -226,9 +226,112 @@ Checks: the engine's `tests/camera_rig_check.gd` (replacing `camera_swoop_check`
 
 ## Not done / untraced
 
-- The death rig and the other rigs (`0x40b8fe`, `0x4184a4`, `0x43285b`): [issue #104](https://github.com/alexdia25/openfire/issues/104).
-- The zoom toggle and `DAT_00442afc`: [issue #105](https://github.com/alexdia25/openfire/issues/105).
-- Port choices ([issue #106](https://github.com/alexdia25/openfire/issues/106)): the port steps whole ticks (the original updates once per drawn frame with the frame's dt), and it centres the view on the vehicle (the one-player view's `+0x1c8` puts the centre 2 units off).
+- The death rig and the other rigs (`0x40b8fe`, `0x4184a4`, `0x43285b`): [issue #104](https://github.com/alexdia25/openfire/issues/104), done; see the follow-up below.
+- The zoom toggle and `DAT_00442afc`: [issue #105](https://github.com/alexdia25/openfire/issues/105), labelled optional.
+- Port choices ([issue #106](https://github.com/alexdia25/openfire/issues/106)): whole ticks and the 2-unit centre offset, both now done as the original does them; see the follow-up below.
 - The point-of-interest lead is not built, because its data is 0. A mod that wants a leading camera would need it built as a new feature.
+
+## Follow-up (issues #104 and #106): the other rigs, the frame's dt, the view's centre
+
+### The event rig: one slot per player
+
+`FUN_004161e0` does not add a new rig each time. It reuses one slot per player (`0x458ad0 + player * 0x60`): if the slot is in use, its callback is called with mode 1 (remove) first, then the template is copied over it. So the swoop, the death, the loss and the flag rigs are one **event rig** that each event replaces. `FUN_00416300` is its callback, which document 90 only read for the swoop. Read in full (Step 1's decompile):
+
+```c
+if (rig->+0x1c && (rig->+0x1c -= dt) < 1) { remove; return 0; }   // a timed rig
+if (obj = rig->+0x14) {
+  if (rig->+0x18 == obj->+8) {                       // the object is still the one it was given (id at +8)
+    if (rig->byte+0xb) rig->+0x20..+0x28 = obj pos;  // "keep": remember its position
+    pos = &obj->+0x40;
+  } else if (!rig->byte+0xb) { remove; return 0; }   // gone: a normal rig removes itself
+  else { rig->+0x14 = 0; pos = &rig->+0x20; }        // a "keep" rig stays on the last position
+} else pos = &rig->+0x20;
+claim x/y = pos, z = rig->+0x2c + pos z, height rig->+0x34, pitch rig->+0x30, with the rig's triples;
+return pitch != 0;
+```
+
+The four events, from their `FUN_004161e0(player, priority, object, z offset, pitch, height, keep, triples)` calls:
+
+| Event | Call | Aims at | z offset | Height | Pitch | Time |
+|---|---|---|---|---|---|---|
+| swoop | `0x42eea0`, `0x40b23b` | the lift, then the vehicle | 10 | -170 / -100 | 24 | until the vehicle exists, then 60 / 90 / 60 / 180 ticks |
+| vehicle gone | `0x40b8fe` (end handler `0x40b8b0`) | the vehicle, kept | 10 | -120 (`0xff880000`) | 62 (`0x3e0000`, 87 degrees) | until replaced |
+| loss | `0x4184a4` (`FUN_00418440`) | the home pad (player block `+0x34`), z 0 | 0 | 0 | 24 | until replaced |
+| flag | `0x43285b` (`FUN_00432710`) | the new flag | 10 | -150 (`DAT_00448e88`) | 24 | 120 ticks (`+0x1c = 0x78`) |
+
+- **Vehicle gone.** `0x40b8b0` is the vehicle class's end handler (class table `0x445438 +0xc`). The delete queue calls it for every removed object (`0x42c9e7`: `CALL [class+0xc]`). A vehicle is removed on a death (document 87), a drowning (document 62) and a dock (`FUN_0042f110`, document 77). So all three take the camera down to 180 units, almost straight down, over the spot where the vehicle was. The handler also removes the vehicle rig (`FUN_004160c0(state + 0xb4)`). Since the object is already being deleted, the "keep" rig stays on its last position.
+- **Loss.** After the death wait, `FUN_0040b5a0` / `FUN_0040b5c0` call `FUN_00418440(player)` (document 88's skull sequence starts there). It registers a rig with no object and writes the point itself: `piVar3[8..10] = (player block +0x34)->x, ->y, 0`. That is the same pad position `FUN_0040b510` creates the undock on. So during the skull and the fade, the camera pans to the home pad at the resting height and the swoop's pitch.
+- **Flag.** `FUN_00432710` is the flag bunker's tile-destroyed handler (data reference `0x44751c`). When the flag object is created (class `0x44e3c0`), the other side's vehicle (`FUN_0040b3c0(team == 0)`) is checked against it: if it is within `0x1400000` (320 units, `FUN_0042cd70`), that side's view is aimed at the flag for 120 ticks.
+
+### The Drones in the pitch rule
+
+`FUN_0040a150`, the Drone's per-tick, resets `DAT_00443158` to `0x7fffffff` once per clock tick (`0x457f94`). Each Drone not of team 0 then stores its squared distance to **view 0's `+0x18`**, the ground point at the centre of the view (`0x48b4d8`), if that is smaller, and the same for view 1 in a two-player game (`0x48b724`). So the 512-unit rule measures Drones against the centre of the view, and the other player's Heli against the vehicle. Both distances are flat (`FUN_0042cda0` uses x and y only).
+
+### The frame's dt
+
+`0x480d2c` is written in one place, `0x41d091`: `ESI = carry (0x458c88) + table[min(elapsed, cap)]; dt = ESI >> 16`. It is whole ticks, with the fraction carried, so a frame can be 0, 1 or more ticks. `FUN_00416fa0` runs once per drawn frame (`FUN_00408d60` calls it first, `0x408d83`). Every slew is `triple * dt`, every move `rate * dt`, and the counters (`+0x94`, a timed rig's `+0x1c`) step by dt. One frame of 2 ticks is therefore not the same as two frames of 1 tick: the rate only reaches `2 * accel` once, instead of `accel` and then `2 * accel`.
+
+### The view's centre
+
+`FUN_00416ab0(view, 0, -2, 325, 171)` sets up the one-player view (`0x4094ef`): `+0x1c4 = 0`, `+0x1c8 = -2 << 16`. `FUN_00416fa0` then sets `+0x18 = +0x10c - +0x1c4` and `+0x1c = +0x110 - +0x1c8`. So the ground point drawn at the centre of the view is the followed point plus (0, 2): 2 units south.
+
+### Applied in the port
+
+`CameraRig` has one event slot with the four events. The vehicle rig runs only while no event rig claims the view and the vehicle exists:
+
+```gdscript
+func _event_rig(dt: float) -> bool:                       # FUN_00416300
+	if _ev_hold != 0:
+		_ev_hold -= int(dt)
+		if _ev_hold < 1:
+			event = EventKind.NONE
+			return false
+	if _ev_has_follow:
+		if is_instance_valid(_ev_follow) and ...:
+			_ev_at = _ev_follow.get("position")             # the object is still there (a keep rig remembers it)
+		elif _ev_keep:
+			_ev_follow = null                               # stay on the last position
+		else:
+			event = EventKind.NONE                          # remove
+			return false
+	return true
+
+func vehicle_gone(at: Vector2, z: float) -> void:          # 0x40b8b0 / 0x40b8fe
+	vehicle_rig = false
+	_set_event(EventKind.GONE, null, at, z, EVENT_FOLLOW_Z, GONE_HEIGHT, GONE_PITCH, true, 0)
+```
+
+`TerrainView3D` fires the events:
+- vehicle gone: on the edge of `death_phase != 0` (death or drowning) or `dock_state >= 2` (`_do_dock`, FUN_0042f110);
+- loss: when `death_phase` reaches 2, the skull, aimed at `pad_position()`;
+- flag: from `flag_spawned`, when the flag is not the player's side's and the vehicle is within 320 units.
+
+`_air_threat_d2` adds the Drones of the other side, measured to `CameraRig.centre()`. The frame's dt:
+
+```gdscript
+func advance(ticks: float, ...) -> void:
+	_acc += ticks
+	var dt := floorf(_acc)              # 0x41d091: dt = the whole ticks, the fraction carried
+	if dt < 1.0:
+		return
+	_acc -= dt
+	tick(at, z, speed, threat_d2, def, dt)
+...
+	rate = move_toward(rate, wanted, slew * dt)    # FUN_00416fa0 / FUN_00417420: `IMUL ECX,[0x480d2c]`
+	value += rate * dt
+```
+
+and `_apply_rig()` places the camera on `CameraRig.centre()` (`+0x18 / +0x1c`) instead of the followed point.
+
+Checks (engine `camera_rig_check`):
+- A 2.5-tick frame is one update with dt 2 (rate 0.2, x 0.4, against 0.3 for two ticks), and the half tick carries.
+- The centre is 2 units south.
+- Vehicle gone: height -120, pitch 62, and the view stays put.
+- Loss: the pad at height 0, pitch 24.
+- The next undock replaces the event.
+- The flag holds for 119 ticks at -150 and gives the view back on the 120th.
+- A non-keep rig whose object is freed removes itself.
+
+A real run of RFMAP001 (`RF_DEBUG_KILL`) logs the vehicle-gone rig from the death frame (height 93 down toward -120, pitch 50 up to 62), then the loss rig 120 ticks later as the skull starts.
 
 **Next:** back to the [issues list](https://github.com/alexdia25/openfire/issues).
