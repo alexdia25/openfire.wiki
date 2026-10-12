@@ -424,3 +424,4 @@ art — never a crop of real extracted sprite art, even a small one.
 136. [worked example Swap Sides](136-worked-example-swap-sides)
 137. [worked example the controls, keys, joysticks and the Config program](137-worked-example-the-controls-keys-joysticks-and-the-config-program)
 138. [worked example input per player](138-worked-example-input-per-player)
+139. [worked example split screen](139-worked-example-split-screen)

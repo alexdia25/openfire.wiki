@@ -22,7 +22,7 @@ FUN_00418290(0x48b4c0);   // the vehicle choice at the start (document 95)
 
 ## Step 3: the strip is an image
 
-The strip below the view is not drawn from cels. The game's `ART` folder has `1PBSCRL.RFA` (29,240 bytes) and `1PBSCRH.RFA` (113,720): plain BMPs (`tools/convert_rfa.py`) of **320 x 88** and **640 x 176**, i.e. the bottom 88 rows of a 240-row screen, in its low and high resolutions (the same low/high choice as the victory ribbons of document 92). Converted (`tools/extract_hud_strip.py`), the image is the rail, the two camouflage panels and the frame, with a black window in the middle where the panel's base picture goes. Rows 152-239 plus the 320 x 152 view make the 240-row screen. (`2PBSCRL/H.RFA`, 92 rows, are the two-player strips, `2PMSCR.RFA` the two-player map screen: not extracted.)
+The strip below the view is not drawn from cels. The game's `ART` folder has `1PBSCRL.RFA` (29,240 bytes) and `1PBSCRH.RFA` (113,720): plain BMPs (`tools/convert_rfa.py`) of **320 x 88** and **640 x 176**, i.e. the bottom 88 rows of a 240-row screen, in its low and high resolutions (the same low/high choice as the victory ribbons of document 92). Converted (`tools/extract_hud_strip.py`), the image is the rail, the two camouflage panels and the frame, with a black window in the middle where the panel's base picture goes. Rows 152-239 plus the 320 x 152 view make the 240-row screen. (`2PBSCRL/H.RFA`, 92 rows, are the two-player strips, `2PMSCR.RFA` the bar between the two views, not a map screen as said here first ([document 139](139-worked-example-split-screen)); both are extracted and drawn since document 139.)
 
 ## Applied in the port
 
