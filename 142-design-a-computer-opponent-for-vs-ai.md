@@ -68,6 +68,29 @@ Because it sits outside `slots`, none of #72's machinery reaches it. Concretely:
 
 ### 1. A slot with a program for a controller
 
+Today the opponent sits beside the slots; in the plan it is one of them:
+
+```mermaid
+flowchart TB
+  subgraph today["Today: vs AI"]
+    direction TB
+    MC1[MatchController] --> S0a["slots[0]: PlayerSlot<br/>keyboard PlayerControls"]
+    S0a --> V0a[Vehicle] & PV0a[PlayerView]
+    MC1 --> EV["enemy_vehicles[]: EnemyVehicle<br/>(no slot: no hangar, stock,<br/>respawn, flag rules)"]
+    EV --> EC["EnemyControls.read_word()<br/>= ai_word()"]
+  end
+  subgraph plan["Planned: vs AI"]
+    direction TB
+    MC2[MatchController] --> S0b["slots[0]: PlayerSlot<br/>keyboard PlayerControls"]
+    S0b --> V0b[Vehicle] & PV0b[PlayerView]
+    MC2 --> S1b["slots[1]: PlayerSlot<br/>AIControls"]
+    S1b --> V1b["Vehicle<br/>(ordinary)"]
+    S1b -.-x NV["no PlayerView"]
+  end
+```
+
+*vs Human* is the same picture with a keyboard `PlayerControls` and a `PlayerView` on `slots[1]`: the only difference between the two modes is where slot 1's word comes from and whether it has a view.
+
 - `GameFlow.players_for` keeps counting **views** (1 in *vs AI*). The match gets a second, separate count of **slots**: one per side, each with either human controls or `AIControls`.
 - An AI slot has no `PlayerView` and no `column`. Every rule that reads `ps.vehicle`, `ps.stock`, `ps.selecting` and so on works unchanged.
 - `AIControls extends PlayerControls` and overrides `read_word()`, as `EnemyVehicle.EnemyControls` does now. The vehicle choice already reads the word (#113), so the AI picks its vehicle by "pressing" left/right and A on the hangar.
@@ -76,10 +99,18 @@ Because it sits outside `slots`, none of #72's machinery reaches it. Concretely:
 
 ### 2. Four layers
 
-```
-perception -> strategy -> navigation -> motor -> input word -> Vehicle (exactly as for a human)
-                  \______________________/
-                   (aim target goes straight to the motor)
+```mermaid
+flowchart LR
+  W[(match state)] --> P["Perception<br/>every tick<br/>what the slot may know"]
+  P --> S["Strategy<br/>every ~30 ticks<br/>goal + vehicle choice"]
+  S -- destination --> N["Navigation<br/>on a new goal / when stuck<br/>A* tile path"]
+  S -- aim target --> M
+  N -- path --> M["Motor<br/>every tick<br/>steer, aim, buttons"]
+  M --> Q["reaction queue<br/>(skill: N ticks)"]
+  Q --> IW["input word"]
+  IW --> D["InputWord.decode<br/>(same as a human)"]
+  D --> V[Vehicle]
+  V --> W
 ```
 
 | Layer | Runs | Job |
@@ -96,12 +127,47 @@ perception -> strategy -> navigation -> motor -> input word -> Vehicle (exactly 
 - Heli when targets are far or behind water;
 - a Jeep only once the flag is out, or to fetch it when no enemy is near.
 
+**Strategy, the goals.** The goals and the usual moves between them. Each re-decision scores all goals that apply. The arrows show what normally wins, not a fixed order:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Hangar
+  Hangar --> AttackTargets: Tank / MSV / Heli chosen
+  Hangar --> FetchFlag: Jeep chosen, the enemy's flag is out
+  AttackTargets --> Engage: enemy vehicle in sight and in the way
+  Engage --> AttackTargets: enemy gone or out of sight
+  AttackTargets --> Restock: fuel or ammo low
+  Engage --> Restock: fuel or ammo low
+  Restock --> AttackTargets: full
+  AttackTargets --> Hangar: last target down, dock to swap for a Jeep
+  FetchFlag --> CarryHome: flag taken
+  CarryHome --> [*]: on home tile, match won
+  CarryHome --> FetchFlag: Jeep lost, flag dropped
+  AttackTargets --> Intercept: enemy carries a flag
+  Intercept --> AttackTargets: carrier destroyed
+  Hangar --> Hangar: vehicle lost, choose again (death_outcome 3/2)
+```
+
 **Navigation.**
 - **The grid:** one per vehicle class (ground, swimming Jeep, Heli), built once per level by sampling the existing `MatchController.vehicle_blocked` collision at tile centres. Levels are 128 x 128, so A* is cheap.
 - **Costs** come from the traced terrain speed (`Vehicle._terrain_speed_scale`): roads 1.2, shallow water 0.75. Deep water is impassable except for a swimming Jeep. Known mines are expensive. Destructible tiles are passable at a cost (shoot through). Gates are passable when open.
 - **Following** a path: look ahead a few tiles and steer at that point (pure pursuit). The turn rate and acceleration are known per vehicle, so this needs no tuning per level.
 - **Stuck:** no progress for N ticks means reverse, turn, and replan with that tile marked. `Vehicle.last_blocked_tile` already says what it hit.
 - **The Heli** flies straight and ignores the grid except to avoid hovering over the enemy's turrets.
+
+```mermaid
+flowchart TD
+  L([level loaded]) --> G["build grids once<br/>ground / swimming Jeep / Heli<br/>(vehicle_blocked at tile centres,<br/>terrain speed as cost)"]
+  G --> GOAL([strategy sets a destination])
+  GOAL --> A[A* from the vehicle's tile]
+  A --> F["follow: steer at a point<br/>a few tiles ahead"]
+  F --> ARR{arrived?}
+  ARR -- yes --> GOAL
+  ARR -- no --> PR{progress in<br/>the last N ticks?}
+  PR -- yes --> F
+  PR -- no --> ST["stuck: reverse, turn;<br/>mark last_blocked_tile<br/>(shootable? shoot it)"]
+  ST --> A
+```
 
 **Motor.**
 - Turn and throttle bits from the steering error.
@@ -143,6 +209,21 @@ An optional handicap (more stock or ammo for the AI) is a separate, explicit kno
 ## Order of work
 
 Each step leaves the game playable, and *vs Human* is the regression guard.
+
+```mermaid
+flowchart LR
+  subgraph r72["#72 two-player roadmap"]
+    direction TB
+    S1["1. per-player state ✔"] --> S2["2. input per player ✔"] --> S3["3. split-screen views ✔"] --> S4["4. two-player rules ✔"] --> S5["5. front end"]
+  end
+  subgraph r77["#77 computer opponent (this document)"]
+    direction TB
+    A1["1. the slot"] --> A2["2. navigation"] --> A3["3. combat"] --> A4["4. the objective"] --> A5["5. logistics, other vehicles"] --> A6["6. skill profiles"]
+  end
+  S4 --> A1
+  S5 -.-> A6
+  A2 -.-> H["AI-vs-AI harness<br/>(from step 2 on)"]
+```
 
 1. **The slot:** `AIControls`, a slot without a view, the bare `EnemyVehicle` spawn removed. The placeholder `ai_word` behaviour moves into it first so nothing visible changes except the hangar, stock and respawns.
 2. **Navigation:** the grids, A*, path following and stuck recovery.
