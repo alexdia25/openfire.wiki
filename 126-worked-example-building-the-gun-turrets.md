@@ -187,3 +187,7 @@ Everything of document 114 except the choices below. `tools/tests/turret_pack_ch
 
 - **No turret sound and no muzzle flash:** the only turret-specific globals turned out to be the camera's; the shells play their own type's launch sound (the missile's, type 4). If the original had a turret voice it is not in the turret's code.
 - **The registry's names** for cels 832-851 ("sun burst", "post", "diamond pattern") are the old visual guesses; they are the turret's tower and head.
+
+## Follow-up: is there a grace period at the start of a level?
+
+No. Checked on RFMAP046 ("Campgrounds Of America", 336 turrets, all green, 7 of them within 6 tiles of the tan start at tile (4, 4); the nearest is 3 tiles away), because the port's tank is at 1 hit point after 20 seconds standing on the pad. The only delay is the one document 114 already has: each object waits a random 0-255 ticks (up to 4 s) after the view first draws its tile. The vehicle's hit callback `FUN_0040c460` (`DecompileMany.java 0x0040c460 0x0040c461`) has no guard but the armour test: `if (damage - armour < 1) return 0;`, then it sets the hit flash (`+0x4c = now + 10`) and subtracts the damage from the hit points. It reads no team, no state byte and no clock, so nothing protects a vehicle that has just come out of the base except the shell's height test (a vehicle still rising from the pit is below the shell's height range). The port's turrets are therefore as dangerous at the start of this level as the original's.
