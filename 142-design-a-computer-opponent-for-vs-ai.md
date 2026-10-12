@@ -95,6 +95,8 @@ flowchart TB
 - An AI slot has no `PlayerView` and no `column`. Every rule that reads `ps.vehicle`, `ps.stock`, `ps.selecting` and so on works unchanged.
 - `AIControls extends PlayerControls` and overrides `read_word()`, as `EnemyVehicle.EnemyControls` does now. The vehicle choice already reads the word (#113), so the AI picks its vehicle by "pressing" left/right and A on the hangar.
 - `EnemyVehicle` and `infinite_ammo` go away. The opponent's vehicles are ordinary `Vehicle`s.
+- **Which side the AI plays.** #72 step 5 (in progress, branch `frontend-72`) adds `MatchController.first_side`: player 1 plays the side chosen on the Multiplayer list (`GameSettings.player_side`). The AI slot takes whichever side `slots[0]` didn't, the side not in `human_sides`, exactly where player 2 goes in *vs Human*.
+- **Counting views, not slots.** Step 5's `MatchController.player_of_side(side)` would also return the AI's slot. `GameFlow` uses it only when two human views run (to turn the winning side into a Tournament player), so that guard must keep counting views.
 - Things that check for "a human" (the music director's `players`, the Drone's camping test, the submarine's hunt, turret waking) need a look per rule: most should treat the AI slot exactly like player 2, which is the point.
 
 ### 2. Four layers
@@ -191,7 +193,7 @@ All skill levels share one brain and differ in a profile, a pack table such as `
 | vehicle-choice quality | random-ish | as above | the hangar choice |
 | fire discipline | sprays | probes the line first | ammo and friendly targets |
 
-A setting `GameSettings.ai_skill` and a radio row next to *vs AI* on the stage select fit with #72's step 5 (front end). A level's own difficulty number (LEVL, `LevelData.levl_value`, documents 73 and 75) could choose the default.
+A setting `GameSettings.ai_skill` and a skill row fit with #72's step 5 (front end). Step 5 moves the Opponent group (*vs AI* / *vs Human*, `LevelSelectScreen.versus_buttons`, built in `setup` under `if players == 2`) to the top of the Level Selector window; the skill row belongs in that group, shown only with *vs AI*. The "Register player" window there already shows the second row read-only for *vs AI*. `AIControls` bypasses `PlayerControls`' device choice (`GameSettings.control_device`) by overriding `read_word()`. A level's own difficulty number (LEVL, `LevelData.levl_value`, documents 73 and 75) could choose the default.
 
 An optional handicap (more stock or ammo for the AI) is a separate, explicit knob, never hidden inside a skill level.
 
