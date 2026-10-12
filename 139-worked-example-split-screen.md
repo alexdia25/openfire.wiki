@@ -22,7 +22,26 @@ The blit (`0x4315e5..0x431606`) is DirectDraw's `BltFast(screen, x, 0, divider, 
 
 *Translation:* `2pMScr` is **the bar between the two views**. One image holds both resolutions: the left 16 columns are the high-resolution bar, and the right 8 columns (rows 0 to 150) are the low-resolution one. In low resolution it is drawn at (156, 0), filling the 8-pixel gap between the 156-wide views down to the strip. The two-player strip `2pBScrL.rfa` is 320 x 92 and holds two panel windows, the same size as the one-player one.
 
-A second path (`0x431531..0x431591`) draws the bar twice, at y = 0 and at y = screen height - 150; which state takes it is not traced.
+**The drawing, `FUN_004314d0`** (`DisasmForce.java 0x4314d0 0x431640`), runs each frame the strip needs it. Which path it takes depends on `DAT_00448d20`:
+
+```
+004314dc  CMP dword [0x448d20],0 ; JNE 0x43159f          ; the panels are shown: the bar, then the strip
+004314e9  CMP byte [0x442fbc],2  ; JNZ (return)          ; panels hidden: only a two-player screen draws anything
+00431531  BltFast(screen, bar_x, 0, divider, &rect)      ; the bar at the top ...
+00431579  MOVSX EAX, word [0x448d54] ; SUB EAX, [0x458f2c] ; ... and again at y = the screen's height - the bar's height (150 / 299)
+004315e5  BltFast(screen, bar_x, 0, divider, &rect)      ; panels shown: the bar at the top
+0043161e  MOVSX EAX, word [0x448d54] ; SUB EAX, [strip + 0xc]
+00431635  BltFast(screen, 0, EAX, strip, NULL)           ; the strip at the bottom: y = the screen's height - the strip's
+```
+
+`DAT_00448d20` is **"the panels are shown"**. The panel code reads it (`0x4115f0`-`0x412a00`, document 66). Starting a game sets it (`0x421d2f`, `0x3ff` Restart), and the hidden command `0x402` toggles it. That command is in no menu: it is the accelerator Alt+0 (document 136). Its handler `FUN_004216e0(DAT_00448d20 == 0)` resizes the views:
+
+```c
+if (show)  { one player: view (0, 0, 320, 152); two: (0, 0, 156, 149) and (164, 0, 156, 149);  DAT_00448d20 = 1; }
+else       { one player: view (0, 0, 320, 240); two: (0, 0, 156, 240) and (164, 0, 156, 240);  DAT_00448d20 = 0; }
+```
+
+*Translation:* Alt+0 hides the panels and their strip, and the game view takes the whole screen height. With two players nothing would then fill the gap between the views below the 150-row bar. So the second path draws the bar twice, at the top and at the bottom: two 150-row bars overlap to fill 240 rows, or 299-row bars fill 480. (The two other display modes, `DAT_00448d5c` 3 and 7, use 200-row views; they are not part of this.) **The port does not have the panels-hidden view yet.**
 
 ## Step 2: the screen, put together
 
@@ -79,6 +98,20 @@ static func in_column(r: Rect2, viewport: Vector2, col: int) -> Rect2:
 
 **The art** (#115): both importers write `hud/strip_2p_low.png` / `strip_2p_high.png` and the two bars `divider_2p_low.png` (8 x 150) / `divider_2p_high.png` (16 x 299) cut as Step 1 says.
 
+**The high-resolution art** (`ClassicFrame`). Once the classic picture is drawn at twice its size or more (640 x 480 on screen), the frame draws the high-resolution strip and bar (`strip_1p_high` / `strip_2p_high`, `divider_2p_high`) at their own sizes, in one- and two-player alike. This is a port choice, as the original picks them by its display mode. The positions are the traced ones. The strip sits at the bottom (y = height - its rows): 152 for both one-player strips; 148 for the 92-row two-player strip, and 297 / 2 = 148.5 for the 183-row one. The bar starts at the top, at x = 156, or x = 312 at high resolution, and is 149.5 units tall at high resolution:
+
+```gdscript
+func _pick(low: Texture2D, high: Texture2D, k: float) -> Array:
+	if high != null and k >= HIGH_FROM:   # HIGH_FROM = 2.0
+		return [high, high.get_size() * 0.5]
+	return [low, low.get_size() if low != null else Vector2.ZERO]
+...
+draw_texture_rect(strip[0], HudLayout.in_column(Rect2(0.0, HudLayout.SCREEN.y - strip[1].y, strip[1].x, strip[1].y), vp, column), false)
+draw_texture_rect(bar[0], HudLayout.in_column(Rect2(HudLayout.DIVIDER_2P.position, bar[1]), vp, column), false)
+```
+
+`tests/two_player_check.gd` checks the choice. Screenshots at 1280 x 960 (one and two players) show the high art; the green and tan column at the strip's outer edges is in the art itself.
+
 **A two-player match** is started from the Multiplayer stage select, which now has an **Opponent** group with two Windows 95 radio buttons, **vs AI** and **vs Human** (a port feature: the original's two-player maps are always two people). vs Human (the default) starts the map with two players; vs AI starts it with one, and the computer opponent takes the other side. The choice is `GameSettings.versus_human`, kept in `user://settings.cfg`; `GameFlow.players_for(mode)` turns it into the level scene's `players`. The skin draws the radio buttons as Windows 95's sunken white circle with a black dot, inside an etched group box (`UiSkin.radio`, `UiSkin.group_box`). `RF_PLAYERS=2` starts a two-player match for one run. The stage select's preview window now always shows its "Best time" line, "--" until there is one, so it keeps its height.
 
 Checks: the engine's `tests/two_player_check.gd`:
@@ -92,9 +125,8 @@ Screenshots at 1280 x 960 (classic) and 1280 x 720 (modern) on RFMAP101, both pl
 
 ## Not done
 
-- The high-resolution strip and bar are extracted but not drawn; the port draws the low-resolution art scaled, as in one-player play.
-- The double-drawn bar of Step 1's second path.
-- The two-player rules (step 4, #72): the stereo split, the music, turrets waking for both views, Drones, the submarine, the after-death rule.
-- Starting a two-player game from the menus (step 5).
+- The panels-hidden view (Alt+0, Step 1): traced, not built.
+- ~~The two-player rules (step 4)~~: done, [document 140](140-worked-example-the-two-player-rules).
+- ~~Starting a two-player game from the menus (step 5)~~: done, [document 141](141-worked-example-the-player-selector-and-the-controls-screen).
 
 **Next:** back to the [issues list](https://github.com/alexdia25/openfire/issues).

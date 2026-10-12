@@ -128,7 +128,30 @@ CONFIG.BIN's two dialogs, 129 "Configuration - 1 Player" and 130 "Configuration 
 - **Rows:** Forward, Reverse, Right, Left, Bank Left, Bank Right, Fire Down, Fire Straight, Switch Guns.
 - **Buttons:** OK, Help, Default, Cancel, plus `Install Joystick...`.
 
-The joystick combo boxes are filled from the dialog's initial data (`RT_DLGINIT`, `CB_ADDSTRING` records). Each holds `*NONE*`, then per joystick its stick `Up`, `Down`, `Right`, `Left`, `Button A`-`D` and `POV Up`, `Left`, `Right`, `Down` (" 1 Up" ... " 2POV Down"). How the program turns a list index into the joystick code of document 137 was not traced. The names map to the codes by meaning: buttons A-D are buttons 1-4, and the POV is the hat.
+The joystick combo boxes are filled from the dialog's initial data (`RT_DLGINIT`, `CB_ADDSTRING` records). Each gets `*NONE*`, then per joystick its stick `Up`, `Down`, `Right`, `Left`, `Button A`-`D` and `POV Up`, `Left`, `Right`, `Down` (" 1 Up" ... " 2POV Down").
+
+**From a list entry to a code.** The dialog's set-up and its OK put the block's halfwords straight into the boxes and back (a capstone dump of `CONFIG.BIN` `0x403360`-`0x403a90`):
+
+```
+0040336d  MOV AX, word [0x4251fe]      ; a halfword of the block (0x425198 + 2 * 51: two-player player 1's joystick Forward)
+0040337a  PUSH 0x14e                   ; CB_SETCURSEL: that number is the box's selected row
+...
+004038f8  PUSH 0x147                   ; CB_GETCURSEL on OK
+00403900  MOV word [0x4251fe], AX      ; the selected row back into the block
+```
+
+So the code is the row number. The rows are not in the order they were added: every joystick box has the style `0x50210102`, which includes `CBS_SORT` (`0x100`), so Windows sorts them. Sorted, the list is
+
+| Row | Entry | | Row | Entry |
+|---|---|---|---|---|
+| 0 | 1 Down | | 8 | 1POV Down |
+| 1 | 1 Left | | 9 | 1POV Left |
+| 2 | 1 Right | | 10 | 1POV Right |
+| 3 | 1 Up | | 11 | 1POV Up |
+| 4-7 | 1Button A-D | | 12-23 | the same for joystick 2 |
+| | | | 24 | \*NONE\* |
+
+which is exactly document 137's codes: 0 stick back, 1 left, 2 right, 3 forward, 4-7 buttons 1-4, 8-11 the hat down, left, right, up, then joystick 2. `*NONE*` is 24, which the game's reader `FUN_0041cb00` rejects (codes above 23 read nothing). **The port's names by code are therefore the original's own mapping.** Nothing changes: the port stores "no joystick input" as no `joy:` entry rather than as 24.
 
 ## Applied in the port
 
@@ -286,11 +309,33 @@ Checks:
 - `tests/game_flow_settings_check.gd`, updated for the Controls item.
 - Screenshots on the original pack at 1280 x 960: the Multiplayer and Campaign lists with the window, and both Controls pages.
 
+## Step 6: Help
+
+`WinHelpA` (import `0x48e750`) is called four times, always with the game's help file `RFire.hlp` (`0x449574`; `RFIRE.HLP` and its contents file `RFIRE.CNT` are in the install):
+
+| Call | From | Command | Context |
+|---|---|---|---|
+| `0x42029a` | the Help menu's **Help Topics** (`0x3f2`, Alt+F1) | `HELP_FINDER` (0xb) | the contents |
+| `0x422d2d` | the **Configuration** dialog's Help (resource 103, procedure `0x422920`) | `HELP_CONTEXT` | `0xcc6` |
+| `0x425b5b` | the **Level Selector**'s Help (2002, `FUN_00425490`) | `HELP_CONTEXT` | `0xcda` |
+| `0x4260cb` | the **Player Selector**'s Help (2001, `FUN_00425d00`) | `HELP_CONTEXT` | `0xce4` |
+
+The help file maps a context number to a topic in its `|CTXOMAP` file, and names the topics in `|TTLBTREE`. A small WinHelp reader (the internal directory B+ tree, then those two files) gives:
+
+```
+CTXOMAP  0xcda -> 0x8392   Level Selection Screen
+         0xce4 -> 0x8000   Player Selection Screen
+         0xcc6 -> 0x20190  Configuration Screen
+         0x20081, 0x20082, 0x20066 -> 0x20190   Configuration Screen   (CONFIG.BIN's dialogs 129 / 130 and its main window: MFC's 0x20000 + the resource id)
+         0xcbc -> Return Fire Installation, 0xcd0 -> AutoRun Screen, 0xcb2 -> AutoRun Change Folder, 0xcee -> Your Mission
+```
+
+*Translation:* each dialog's Help opens its own page of the manual: the Player Selector opens "Player Selection Screen", the Level Selector "Level Selection Screen", and the Configuration dialog and CONFIG.BIN's key dialogs both "Configuration Screen". Help Topics opens the contents, `RFIRE.CNT`. That has 25 topics in four books: Getting Started, Playing The Game (Your Mission, Controls, The Bunker ...), Vehicles (one page per vehicle, Vehicle Summary, Damage Control) and General (The Art of Warfare, Configuration Screen, Warranty, Credits), plus an AutoRun book. The menu's other two items are System Info (`0x3f3`, Shift+F1) and About (`0x3f4`, Ctrl+F1). **Nothing of this is built:** the pages are text and pictures in WinHelp's compressed format (`|TOPIC`, `|PhrIndex` / `|PhrImage`, the `|bm` pictures), so showing them would need an extractor first.
+
 ## Not done
 
-- The original's Help buttons (`RFire.hlp`, topic `0xce4` here) and CONFIG.BIN's `Install Joystick...`.
+- Help (Step 6): traced, not built. CONFIG.BIN's `Install Joystick...` (it opens Windows' joystick control panel) is not wanted.
 - Reopening the level select by itself after a game: the port's flow already returns to it (the user's flow diagram, PORTING_PLAN 2.8).
 - The name 1 check before that reopening: the port's flow does not need it.
-- How CONFIG.BIN maps a list entry to a joystick code (Step 5).
 
 **Next:** back to the [issues list](https://github.com/alexdia25/openfire/issues).
