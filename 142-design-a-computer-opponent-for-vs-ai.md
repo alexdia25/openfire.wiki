@@ -2,6 +2,8 @@
 
 **Question:** issue [#77](https://github.com/alexdia25/openfire/issues/77): the Multiplayer stage select offers *vs AI* (`GameSettings.versus_human = false`, [document 139](139-worked-example-split-screen)). How would we build a somewhat realistic computer opponent for it, with skill levels to follow later?
 
+**The computer players series:** this document is the plan. [Document 143](143-computer-players-1-what-a-computer-player-is-and-how-it-plugs-in) explains what a computer player is and how it plugs in where a person would be; [document 144](144-computer-players-2-the-brain) explains the brain, what it decides each tick, and where the later layers go. Each later phase gets its own document.
+
 **This is a design document, not a trace.** [Document 113](113-worked-example-the-originals-computer-opponents) established that the original has no computer-driven vehicle, so nothing here comes from `RFIRE.BIN`. Everything below is a **port feature** (label `future`). What *is* traced are the rules the opponent has to play by: stock and respawn ([135](135-worked-example-two-player-endings-the-skulls-icons-and-the-per-player-block), [140](140-worked-example-the-two-player-rules)), the flag ([57](57-worked-example-flag-and-match-end)), terrain ([94](94-worked-example-terrain-passability-and-the-jeeps-road-following), 62) and the vehicles' numbers.
 
 It builds on the two-player roadmap of [#72](https://github.com/alexdia25/openfire/issues/72): steps 1-4 (per-player state, input per player, split-screen views, the two-player rules; documents 138-140) already give a second player everything the opponent needs. The opponent becomes **a second player whose controller is a program**.

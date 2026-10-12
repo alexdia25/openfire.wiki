@@ -1,0 +1,51 @@
+<svg viewBox="0 0 760 450" xmlns="http://www.w3.org/2000/svg" font-family="Verdana, Arial, sans-serif">
+  <rect width="760" height="450" fill="#f5f3ee"/>
+  <text x="380" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">The placeholder brain's ranges and angles (AIBrain._drive_word)</text>
+  <defs>
+    <marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#333"/></marker>
+    <marker id="ahr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#c0392b"/></marker>
+  </defs>
+
+  <!-- the three distances, to scale with each other (1 px here = about 3 world px) -->
+  <circle cx="220" cy="230" r="167" fill="none" stroke="#888" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <circle cx="220" cy="230" r="100" fill="#e6efe0" stroke="#5a8a5a" stroke-width="1.5"/>
+  <circle cx="220" cy="230" r="60" fill="#f5f3ee" stroke="#c98a55" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+  <!-- the aim cone: +/- 8 degrees out to the fire range -->
+  <path d="M220,230 L319,216.1 A100,100 0 0,1 319,243.9 Z" fill="#c0392b" fill-opacity="0.25" stroke="#c0392b" stroke-width="1"/>
+
+  <!-- the vehicle and its heading -->
+  <rect x="208" y="222" width="24" height="16" rx="3" fill="#6a7a4a" stroke="#333"/>
+  <line x1="232" y1="230" x2="330" y2="230" stroke="#333" stroke-width="2" marker-end="url(#ah)"/>
+  <text x="246" y="252" font-size="11" fill="#333">heading_deg</text>
+
+  <!-- the target, up and to the right: delta_heading about -30 degrees -->
+  <circle cx="337" cy="162" r="9" fill="#b06a3c" stroke="#333"/>
+  <text x="350" y="158" font-size="12" fill="#333">target</text>
+  <line x1="220" y1="230" x2="329" y2="167" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ahr)"/>
+  <path d="M265,230 A45,45 0 0,0 259,207.5" fill="none" stroke="#c0392b" stroke-width="2"/>
+  <text x="268" y="214" font-size="11" fill="#c0392b">delta</text>
+
+  <!-- ring labels -->
+  <text x="220" y="56" text-anchor="middle" font-size="11" fill="#666">500: DETECT_RANGE_PX</text>
+  <text x="220" y="124" text-anchor="middle" font-size="11" fill="#3d6b3d">300: FIRE_RANGE_PX</text>
+  <text x="220" y="166" text-anchor="middle" font-size="10" fill="#9a6a3c">180: 0.6 x 300</text>
+
+  <!-- the legend -->
+  <g font-size="12" fill="#333">
+    <text x="420" y="78" font-weight="bold">Each tick, toward the nearest other-side vehicle:</text>
+    <text x="420" y="104">beyond 500: the word is 0 (it waits)</text>
+    <text x="420" y="132" fill="#c0392b">delta &gt; +2 degrees: RIGHT; delta &lt; -2: LEFT</text>
+    <text x="420" y="150" fill="#666" font-size="11">inside +/-2 degrees: no turn bit (no hunting)</text>
+    <text x="420" y="178" fill="#9a6a3c">UP (close in) while farther than 180,</text>
+    <text x="420" y="196" fill="#9a6a3c">or while |delta| &gt; 45 degrees</text>
+    <text x="420" y="224" fill="#3d6b3d">A (fire) only within 300</text>
+    <text x="420" y="242" fill="#c0392b">and |delta| within 8 degrees (the red cone)</text>
+    <text x="420" y="270">and never while it could dock</text>
+    <text x="420" y="288" fill="#666" font-size="11">(standing still on its own pad: A would dock it)</text>
+    <text x="420" y="316">a press-only weapon (the Jeep's missile):</text>
+    <text x="420" y="334">A on every other tick, so each is a fresh press</text>
+  </g>
+
+  <text x="380" y="436" text-anchor="middle" font-size="11" fill="#888">Distances in world pixels; the port's heading 0 is screen right (+X), clockwise positive. See document 144.</text>
+</svg>

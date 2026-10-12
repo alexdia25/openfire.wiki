@@ -428,3 +428,5 @@ art — never a crop of real extracted sprite art, even a small one.
 140. [worked example the two-player rules](140-worked-example-the-two-player-rules)
 141. [worked example the Player Selector and the Controls screen](141-worked-example-the-player-selector-and-the-controls-screen)
 142. [design a computer opponent for vs AI](142-design-a-computer-opponent-for-vs-ai)
+143. [computer players 1: what a computer player is and how it plugs in](143-computer-players-1-what-a-computer-player-is-and-how-it-plugs-in)
+144. [computer players 2: the brain](144-computer-players-2-the-brain)
