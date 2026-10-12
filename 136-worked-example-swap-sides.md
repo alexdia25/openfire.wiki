@@ -43,32 +43,6 @@ and everything after it indexes by `EDI`: the key bindings at `0x480db0 + EDI * 
 
 *Translation:* **player *p*'s input word is built from control set *(p - 1) xor swap*.** With the flag on, the Tan player (player 1) is driven by the second set of keys (or the second joystick) and the Green player by the first. Nothing about the players themselves changes. The names are swapped in the same breath so that a name stays with the person holding those controls: the Hall of Fame (document 133) then records a win under the right person.
 
-## Applied in the port
-
-`GameSettings` (engine, `game/game_settings.gd`) has the flag, the command and the control-set lookup:
-
-```gdscript
-static var swap_sides := false
-
-static func toggle_swap_sides(players: int) -> bool:
-	if players != 2:
-		return false
-	swap_sides = not swap_sides
-	var t := player_name_1
-	player_name_1 = player_name_2
-	player_name_2 = t
-	return true
-
-static func begin_game(players: int) -> void:
-	if players != 2:
-		swap_sides = false
-
-static func control_slot(player: int) -> int:
-	return player ^ 1 if swap_sides else player
-```
-
-`tests/swap_sides_check.gd` covers the one-player refusal, the toggle both ways, the control sets, the names, and `begin_game` (a one-player game clears the flag but not the names). Not wired to anything yet: the port has one human player. The two-player input controller ([issue #113](https://github.com/alexdia25/openfire/issues/113)) is to read its bindings through `GameSettings.control_slot(player)`, and the Options menu entry (a toggle, greyed out in a one-player game, ticked when on) belongs to the front-end menus ([document 127](127-worked-example-the-front-end-menus-as-pack-data)).
-
 ## Step 3: the accelerator, and what happens to the names
 
 **Alt+3.** The window's accelerator table is resource `RT_ACCELERATOR` 103 (`pefile`, entries of `flags, key, command`). The row `flags 0x13, key 0x33, command 0x9c42` is virtual-key `'3'` with the Alt modifier (`0x13` = `FVIRTKEY | FNOINVERT | FALT`): Alt+3 posts the same command as the menu item. Its neighbours are Alt+0 (`0x402`), Alt+1 (`0x3f9`, 640x480) and Alt+2 (`0x3fa`, 320x240): the Options menu's number keys.
