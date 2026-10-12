@@ -59,13 +59,50 @@ static func toggle_swap_sides(players: int) -> bool:
 	player_name_2 = t
 	return true
 
+static func begin_game(players: int) -> void:
+	if players != 2:
+		swap_sides = false
+
 static func control_slot(player: int) -> int:
 	return player ^ 1 if swap_sides else player
 ```
 
-`tests/swap_sides_check.gd` covers the one-player refusal, the toggle both ways, the control sets and the names. Not wired to anything yet: the port has one human player. The two-player input controller ([issue #113](https://github.com/alexdia25/openfire/issues/113)) is to read its bindings through `GameSettings.control_slot(player)`, and the Options menu entry (a toggle, greyed out in a one-player game, ticked when on) belongs to the front-end menus ([document 127](127-worked-example-the-front-end-menus-as-pack-data)).
+`tests/swap_sides_check.gd` covers the one-player refusal, the toggle both ways, the control sets, the names, and `begin_game` (a one-player game clears the flag but not the names). Not wired to anything yet: the port has one human player. The two-player input controller ([issue #113](https://github.com/alexdia25/openfire/issues/113)) is to read its bindings through `GameSettings.control_slot(player)`, and the Options menu entry (a toggle, greyed out in a one-player game, ticked when on) belongs to the front-end menus ([document 127](127-worked-example-the-front-end-menus-as-pack-data)).
 
-## Still open
+## Step 3: the accelerator, and what happens to the names
 
-- The Alt+3 accelerator is in the menu resource, not traced here (it is just the shortcut for the same command).
-- Whether the names stay swapped when the game is saved or the Player Selector reopens (`0x48adb0` is the struct the selector fills): not traced. The port does not save the swap.
+**Alt+3.** The window's accelerator table is resource `RT_ACCELERATOR` 103 (`pefile`, entries of `flags, key, command`). The row `flags 0x13, key 0x33, command 0x9c42` is virtual-key `'3'` with the Alt modifier (`0x13` = `FVIRTKEY | FNOINVERT | FALT`): Alt+3 posts the same command as the menu item. Its neighbours are Alt+0 (`0x402`), Alt+1 (`0x3f9`, 640x480) and Alt+2 (`0x3fa`, 320x240): the Options menu's number keys.
+
+**The names are never saved.** They live in the game-info struct `0x48adb0` (`0x99` dwords: name 1 at `+0`, name 2 at `+0x29`, the mode byte at `+0x25b`). `FUN_00424d40` creates it at start-up: it zeroes the struct and fills name 1 from the Windows user (`WNetGetUserA(0, param_2, 0x29)`). The Player Selector dialog procedure `FUN_00425d00` shows them (`SetDlgItemTextA(dlg, 1000, struct)`, `SetDlgItemTextA(dlg, 0x3e9, struct + 0x29)`) and on OK copies the edit boxes back (`GetDlgItemTextA(dlg, 1000, struct, 0x29)` and `... + 0x29`); its registry code writes only the mode's level record (`Levels\<1Player|2Player>\...`, document 128), never a name. `FUN_00424c80`, which opens the dialogs, copies the whole struct first and puts it back if the player cancels. So after Swap Sides the swapped names are what the selector shows next time, they stay until the player edits them or the program ends, and the flag stays with them across games.
+
+**What a new game does with the flag.** The code at `0x41eae0` (after the world is accepted: `CALL 0x414130`, `TEST EAX,EAX`): `CMP byte [0x442fbc],2; JNZ 0x41eb1f`. With two players it enables the item and ticks it from the flag (the flag carries over from the last two-player game); with one it clears the flag (`0x41eb1f`) and greys the item. The names are not touched either way, so a swap made in a two-player game leaves the swapped names in a later one-player game.
+
+## Applied in the port
+
+`GameSettings` (engine, `game/game_settings.gd`) has the flag, the command and the control-set lookup:
+
+```gdscript
+static var swap_sides := false
+
+static func toggle_swap_sides(players: int) -> bool:
+	if players != 2:
+		return false
+	swap_sides = not swap_sides
+	var t := player_name_1
+	player_name_1 = player_name_2
+	player_name_2 = t
+	return true
+
+static func begin_game(players: int) -> void:
+	if players != 2:
+		swap_sides = false
+
+static func control_slot(player: int) -> int:
+	return player ^ 1 if swap_sides else player
+```
+
+`tests/swap_sides_check.gd` covers the one-player refusal, the toggle both ways, the control sets, the names, and `begin_game` (a one-player game clears the flag but not the names). Not wired to anything yet: the port has one human player. The two-player input controller ([issue #113](https://github.com/alexdia25/openfire/issues/113)) is to read its bindings through `GameSettings.control_slot(player)`, and the Options menu entry (a toggle, greyed out in a one-player game, ticked when on) belongs to the front-end menus ([document 127](127-worked-example-the-front-end-menus-as-pack-data)).
+
+## Closed
+
+Nothing about Swap Sides is untraced now. What is still to do is wiring, with the two-player work: the input controller reads through `control_slot` ([#113](https://github.com/alexdia25/openfire/issues/113)), a match start calls `begin_game(players)`, and the Options menu gets its toggle ([document 127](127-worked-example-the-front-end-menus-as-pack-data)).
