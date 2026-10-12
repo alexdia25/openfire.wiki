@@ -426,3 +426,4 @@ art — never a crop of real extracted sprite art, even a small one.
 138. [worked example input per player](138-worked-example-input-per-player)
 139. [worked example split screen](139-worked-example-split-screen)
 140. [worked example the two-player rules](140-worked-example-the-two-player-rules)
+142. [design a computer opponent for vs AI](142-design-a-computer-opponent-for-vs-ai)
