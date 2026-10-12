@@ -48,3 +48,5 @@ and the lost condition are from the code.
 **Correction (document 95):** the loss test the loss sequence actually runs (`FUN_0040b260`) looks at the Jeep stock byte and a live Jeep only, not all four bytes; see [document 95](95-worked-example-after-the-skull-the-choice-and-the-loss).
 
 **Next:** sounds.
+
+**Addendum (2026-10-12):** `0x443030..33` is player 1's copy of the counts. The level loader writes the same four bytes to player 0's `0x44301c..1f` as well; both are `+0xb8` of a per-player starting block at `0x443010 + p * 0x14` ([document 135](135-worked-example-two-player-endings-the-skulls-icons-and-the-per-player-block)).

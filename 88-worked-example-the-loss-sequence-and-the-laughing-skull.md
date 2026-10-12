@@ -104,7 +104,7 @@ laughing 202-403, respawn at 418; Heli: +80), the single `Laugh`, and the uprigh
 - **Untraced port choices:** the skull's screen position (the player's `+0x10/+0x14`; centred here), its rotation
   direction (clockwise here), the brightness starting at 1.0 when the sequence begins, and the delta queue's unit
   (taken as ticks).
-- The two-player phases and the remaining-vehicle icon rows (`FUN_00418b50`, table `0x449308`); the `b5c0` gating
+- ~~The two-player phases and the remaining-vehicle icon rows (`FUN_00418b50`, table `0x449308`)~~ Traced in [document 135](135-worked-example-two-player-endings-the-skulls-icons-and-the-per-player-block): the row is the level's starting count of type `+0x3a` with the spent ones crossed (table `0x449308`), and `FUN_00418b50` is the two-player out-of-vehicles grid. The `b5c0` gating
   (`state+0x3a`, the flag at wreck `+0xf`); the drowning path is routed through the same sequence without checking.
 - ~~After the skull the original opens the vehicle *choice*; the port still respawns by placeholder.~~ Done, and the loss test found to be Jeep-only: [document 95](95-worked-example-after-the-skull-the-choice-and-the-loss).
 - The registry's other "trooper portrait"-style visual-group guesses deserve the same suspicion.

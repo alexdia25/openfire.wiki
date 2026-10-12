@@ -94,7 +94,7 @@ The engine assumes one player throughout. `MatchController` has about 227 refere
 
 ## Not traced
 
-All in #116:
+All in #116, and all answered in [document 135](135-worked-example-two-player-endings-the-skulls-icons-and-the-per-player-block):
 
 - The two-player skull and loss phases (`0x418a50`, `0x418af0`, `0x418b50`, the icon rows) and the other player's stock check in `FUN_0040b260`.
 - Whether the ribbon covers the whole screen.
