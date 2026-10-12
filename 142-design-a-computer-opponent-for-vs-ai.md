@@ -68,26 +68,29 @@ Because it sits outside `slots`, none of #72's machinery reaches it. Concretely:
 
 ### 1. A slot with a program for a controller
 
-Today the opponent sits beside the slots; in the plan it is one of them:
+Before phase 1 the opponent sat beside the slots; now it is one of them:
+
+![Before and now in vs AI: the old EnemyVehicle beside the slots, and the computer player as slots[1] with AIControls and no view](images/142-slots-today-vs-planned.svg)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TB
-  subgraph today["Today: vs AI"]
-    direction TB
+  subgraph today["Before: vs AI"]
     MC1[MatchController] --> S0a["slots[0]: PlayerSlot<br/>keyboard PlayerControls"]
     S0a --> V0a[Vehicle] & PV0a[PlayerView]
-    MC1 --> EV["enemy_vehicles[]: EnemyVehicle<br/>(no slot: no hangar, stock,<br/>respawn, flag rules)"]
-    EV --> EC["EnemyControls.read_word()<br/>= ai_word()"]
+    MC1 --> EV["enemy_vehicles[]: EnemyVehicle<br/>no slot: no hangar, stock,<br/>respawn or flag rules"]
   end
-  subgraph plan["Planned: vs AI"]
-    direction TB
+  subgraph plan["Now: vs AI"]
     MC2[MatchController] --> S0b["slots[0]: PlayerSlot<br/>keyboard PlayerControls"]
     S0b --> V0b[Vehicle] & PV0b[PlayerView]
-    MC2 --> S1b["slots[1]: PlayerSlot<br/>AIControls"]
-    S1b --> V1b["Vehicle<br/>(ordinary)"]
-    S1b -.-x NV["no PlayerView"]
+    MC2 --> S1b["slots[1]: PlayerSlot, ai<br/>AIControls"]
+    S1b --> V1b["Vehicle (ordinary)"]
   end
+  today ~~~ plan
 ```
+
+</details>
 
 *vs Human* is the same picture with a keyboard `PlayerControls` and a `PlayerView` on `slots[1]`: the only difference between the two modes is where slot 1's word comes from and whether it has a view.
 
@@ -101,19 +104,23 @@ flowchart TB
 
 ### 2. Four layers
 
+![The four layers: perception, strategy, navigation and motor, then the reaction queue and the same input-word decode a person's controls go through](images/142-four-layers.svg)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-flowchart LR
-  W[(match state)] --> P["Perception<br/>every tick<br/>what the slot may know"]
-  P --> S["Strategy<br/>every ~30 ticks<br/>goal + vehicle choice"]
-  S -- destination --> N["Navigation<br/>on a new goal / when stuck<br/>A* tile path"]
+flowchart TB
+  W[(match state)] --> P["Perception · every tick<br/>what the slot may know"]
+  P --> S["Strategy · every ~30 ticks<br/>goal + vehicle choice"]
+  S -- destination --> N["Navigation · new goal / stuck<br/>A* tile path"]
   S -- aim target --> M
-  N -- path --> M["Motor<br/>every tick<br/>steer, aim, buttons"]
-  M --> Q["reaction queue<br/>(skill: N ticks)"]
-  Q --> IW["input word"]
-  IW --> D["InputWord.decode<br/>(same as a human)"]
-  D --> V[Vehicle]
+  N -- path --> M["Motor · every tick<br/>steer, aim, buttons"]
+  M --> Q["reaction queue (skill: N ticks)<br/>→ input word → InputWord.decode<br/>(same as a human)"]
+  Q --> V[Vehicle]
   V --> W
 ```
+
+</details>
 
 | Layer | Runs | Job |
 |---|---|---|
@@ -131,24 +138,30 @@ flowchart LR
 
 **Strategy, the goals.** The goals and the usual moves between them. Each re-decision scores all goals that apply. The arrows show what normally wins, not a fixed order:
 
+![The strategy's goals: Hangar, AttackTargets, Engage, Restock, FetchFlag, CarryHome and Intercept, with the usual moves between them](images/142-strategy-goals.svg)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
 stateDiagram-v2
   [*] --> Hangar
-  Hangar --> AttackTargets: Tank / MSV / Heli chosen
-  Hangar --> FetchFlag: Jeep chosen, the enemy's flag is out
-  AttackTargets --> Engage: enemy vehicle in sight and in the way
-  Engage --> AttackTargets: enemy gone or out of sight
-  AttackTargets --> Restock: fuel or ammo low
-  Engage --> Restock: fuel or ammo low
+  Hangar --> AttackTargets: Tank / MSV / Heli
+  Hangar --> FetchFlag: Jeep, enemy flag out
+  AttackTargets --> Engage: enemy in the way
+  Engage --> AttackTargets: gone
+  AttackTargets --> Restock: fuel / ammo low
+  Engage --> Restock: fuel / ammo low
   Restock --> AttackTargets: full
-  AttackTargets --> Hangar: last target down, dock to swap for a Jeep
+  AttackTargets --> Hangar: last target down, swap for a Jeep
   FetchFlag --> CarryHome: flag taken
-  CarryHome --> [*]: on home tile, match won
-  CarryHome --> FetchFlag: Jeep lost, flag dropped
+  CarryHome --> [*]: home tile, won
+  CarryHome --> FetchFlag: Jeep lost
   AttackTargets --> Intercept: enemy carries a flag
-  Intercept --> AttackTargets: carrier destroyed
-  Hangar --> Hangar: vehicle lost, choose again (death_outcome 3/2)
+  Intercept --> AttackTargets: carrier down
+  Hangar --> Hangar: vehicle lost, choose again
 ```
+
+</details>
 
 **Navigation.**
 - **The grid:** one per vehicle class (ground, swimming Jeep, Heli), built once per level by sampling the existing `MatchController.vehicle_blocked` collision at tile centres. Levels are 128 x 128, so A* is cheap.
@@ -156,6 +169,10 @@ stateDiagram-v2
 - **Following** a path: look ahead a few tiles and steer at that point (pure pursuit). The turn rate and acceleration are known per vehicle, so this needs no tuning per level.
 - **Stuck:** no progress for N ticks means reverse, turn, and replan with that tile marked. `Vehicle.last_blocked_tile` already says what it hit.
 - **The Heli** flies straight and ignores the grid except to avoid hovering over the enemy's turrets.
+
+![Navigation: grids built once per level, A* to the destination, path following, and the stuck recovery loop](images/142-navigation-loop.svg)
+
+<details><summary>Mermaid source</summary>
 
 ```mermaid
 flowchart TD
@@ -170,6 +187,8 @@ flowchart TD
   PR -- no --> ST["stuck: reverse, turn;<br/>mark last_blocked_tile<br/>(shootable? shoot it)"]
   ST --> A
 ```
+
+</details>
 
 **Motor.**
 - Turn and throttle bits from the steering error.
@@ -212,20 +231,24 @@ An optional handicap (more stock or ammo for the AI) is a separate, explicit kno
 
 Each step leaves the game playable, and *vs Human* is the regression guard.
 
+![The order of work: #72's five two-player steps beside #77's six computer-player steps, and where they depend on each other](images/142-build-order.svg)
+
+<details><summary>Mermaid source</summary>
+
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph r72["#72 two-player roadmap"]
-    direction TB
-    S1["1. per-player state ✔"] --> S2["2. input per player ✔"] --> S3["3. split-screen views ✔"] --> S4["4. two-player rules ✔"] --> S5["5. front end"]
+    S1["1. per-player state ✔"] --> S2["2. input per player ✔"] --> S3["3. split-screen views ✔"] --> S4["4. two-player rules ✔"] --> S5["5. front end ✔"]
   end
-  subgraph r77["#77 computer opponent (this document)"]
-    direction TB
-    A1["1. the slot"] --> A2["2. navigation"] --> A3["3. combat"] --> A4["4. the objective"] --> A5["5. logistics, other vehicles"] --> A6["6. skill profiles"]
+  subgraph r77["#77 computer players (this document)"]
+    A1["1. the slot ✔"] --> A2["2. navigation"] --> A3["3. combat"] --> A4["4. the objective"] --> A5["5. logistics, other vehicles"] --> A6["6. skill profiles"]
   end
   S4 --> A1
   S5 -.-> A6
   A2 -.-> H["AI-vs-AI harness<br/>(from step 2 on)"]
 ```
+
+</details>
 
 1. **The slot:** `AIControls`, a slot without a view, the bare `EnemyVehicle` spawn removed. The placeholder `ai_word` behaviour moves into it first so nothing visible changes except the hangar, stock and respawns.
 2. **Navigation:** the grids, A*, path following and stuck recovery.
@@ -236,7 +259,78 @@ flowchart LR
 
 ## Applied in the port
 
-Nothing yet. This document is the plan for #77.
+### Phase 1: the slot (2026-10-12)
+
+User direction for this phase: the computer must be able to plug in **instead of any person**, the code must be self-contained, and there may be several computer players later (player 1 is the default for anything that needs one player, such as the music).
+
+![Phase 1: a PlayerSlot with ai = true; its vehicle polls AIControls, which ask the AIBrain for the input word](images/142-phase1-plug.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  MC["MatchController<br/>(the same rules for every slot)"] --> S["PlayerSlot<br/>ai = true"]
+  S --> V["Vehicle"]
+  S --> C["AIControls<br/>a PlayerControls"]
+  V -- "poll() each tick" --> C
+  C -- "think(mc, slot, prev)" --> B["AIBrain<br/>game/ai/"]
+  B -- "input word" --> C
+```
+
+</details>
+
+**The plug.** `game/ai/ai_controls.gd` knows nothing about behaviour. It only asks its brain for the word:
+
+```gdscript
+class_name AIControls
+extends PlayerControls
+
+var brain: AIBrain
+
+func read_word() -> int:
+	var mc: MatchController = _mc.get_ref()
+	var ps: PlayerSlot = _slot.get_ref()
+	if mc == null or ps == null or mc.match_finished:
+		return 0
+	return brain.think(mc, ps, word)
+```
+
+**The brain.** `game/ai/ai_brain.gd` (`AIBrain.think`) is where the later phases go (perception, strategy, navigation, motor). For now it holds the old placeholder: in the vehicle choice it presses A once the view has faded in; then it seeks and shoots the nearest vehicle of another side, and never presses a button while its vehicle could dock.
+
+**Who the computer plays.** `MatchController._spawn_vehicle_and_enemies`:
+
+```gdscript
+	# PORT FEATURE (#77): a side nobody plays gets a computer player, a slot like a person's; `ai_players` hands any player's slot to the computer
+	for other in level.spawn_points:
+		var side := int(other.get("team", 0))
+		if computer_fills_sides and not taken_sides.has(side):
+			var cp := PlayerSlot.new(side)
+			cp.ai = true
+			slots.append(cp)
+			taken_sides.append(side)
+	for i in ai_players:
+		if i >= 0 and i < slots.size():
+			slots[i].ai = true
+	humans = people().size()
+	players = slots.size()   # the sides in play (DAT_00442fbc): a match against a computer player runs the two-player rules
+```
+
+- **Sides vs people.** `players` counts the sides in play, so *vs AI* runs the traced two-player rules: the MSV's mine layer, the reserve of 30 and the outcome rule. `humans` and `people()` count the people. `watched()` (the people, or player 1's slot when nobody plays) is what the views, the ears, the HUD's key help and the music follow. Nothing assumes the people's slots come first.
+- **Controls.** A person alone reads the one-player binding set, even against a computer.
+- **Silence.** A computer player has no screen, so its hangar clicks, selector cues, skull laugh and compass chime are not played (`_slot_sound_flat`). Its vehicle's own sounds are positional, as anyone's.
+- **Knobs.** `computer_fills_sides` (default on) leaves an unplayed side empty when off. `ai_players` hands player slots to the computer; `RF_AI_PLAYERS=0` watches a computer-only match through player 1's eyes.
+- **PORT CHOICE, the end.** With two people, an out player's half stays black until the other ends the match (document 140). Once every person is out and only computer players can still win, the match is lost at once (`_end_people_out`). A computer player that is out leaves the person playing on. If the computer brings the flag home, `GameFlow` records a loss, and the music does not play the Win line.
+- `EnemyVehicle` and its `infinite_ammo` are gone. `enemy_vehicles` stays, empty in a match, for tests that add a stray vehicle.
+
+**Tests.** The engine's `tests/ai_player_check.gd` (19 checks on the synthetic pack):
+- the slot, its controls and its brain;
+- the choice made by itself, spending stock;
+- a computer-only match with no flat sounds;
+- the placeholder's word: fire when lined up, turn and close in when not, nothing out of sight;
+- the person out (the match is lost) and the computer player out (the person plays on);
+- `computer_fills_sides` off.
+
+The one-player rule checks on the two-sided fixture (`player_slot_check`, `two_player_rules_check`, `drone_check`, `turret_check`) set `computer_fills_sides = false`. `two_player_check` covers the side the computer takes.
 
 ## Not decided
 
