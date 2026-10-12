@@ -14,7 +14,7 @@ Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET). Fo
 - **After a death, `FUN_0040b260` decides between three outcomes.** A player who still has a Jeep chooses a vehicle again. In two-player, a player with no Jeep keeps playing with whatever is left, a player with nothing left sits out until the match ends, and if neither player has a Jeep the match ends with no winner, which the Hall of Fame counts as a draw.
 - **The ribbon covers the whole screen** in both modes.
 - **The view box only scales the camera's look-ahead**, which is 0 for every vehicle, so it has no effect.
-- **`0x443010` is the per-player starting block.** The level loader writes each player's vehicle counts into it, and its built-in mine reserve is **30**.
+- **`0x443010` is the per-player starting block.** The level loader writes each player's vehicle counts into it, and its built-in mine reserve is **30**, which the two-player game keeps; the one-player setup zeroes it (corrected below).
 
 Along the way, the skull's untraced **icon row** turned out to be the level's starting count of the dead vehicle's type, with the spent ones crossed out. Cel 2120, registered as a "camo swatch", is the Heli's icon.
 
@@ -141,7 +141,8 @@ and the bytes in the image (`DumpDwords.java 0x443010 10`):
 *Translation:* this is the per-player starting block.
 
 - `+0xb8..+0xbb` are the level's vehicle counts (T, J, A, H) for both players. [Document 73](73-worked-example-vehicle-stock)'s "stock at `0x443030`" is player 1's copy.
-- `+0xbc` is **30**, the mine reserve: each player starts with 30 mines. The MSV takes `min(reserve, 10)` when created (documents 73, 75). Nothing writes it except through the player struct, so it is a constant 30 in the shipped game. That closes document 75's "where the reserve starts is not found".
+- `+0xbc` is **30**, the mine reserve. The MSV takes `min(reserve, 10)` when created (`0x40ba57..0x40ba74`: `if (type == 2) { mines = min(reserve, rec+0x1dc); reserve -= mines; }`; documents 73, 75).
+  **Correction (while building issue #118):** the one-player setup writes `MOV byte ptr [0x48c93c], 0` at `0x4095e7`, right after the copy. That is player 0's `+0xbc`, so **one player starts with 0 and two players with 30 each**; the two-player setup (`FUN_004096f0`) has no such write. Document 73 had the `0x4095e7` write right. The camera struct's `+0xbc = 0` that document 75 found is a different write, in `FUN_00416cb0`. That closes document 75's "where the reserve starts is not found".
 - `+0xb0..+0xb3`, the input-device bytes (document 113), are 0, the keyboard decoder, in the image. What writes them for a joystick player is not found by address; it would have to go through a pointer.
 - The skull's icon row reads the **starting** count from this block (`0x418714`), while the struct's `+0xb8` holds what is left.
 
@@ -158,7 +159,7 @@ That reader is [document 129](129-worked-example-the-camera-in-normal-play)'s lo
 Registry only (Step 3). Nothing else is built yet. The rules above wait on two-player play (#112 to #114), and the icon row is missing in one-player play as well:
 
 - **The skull's icon row** (Step 3) is missing from the port's skull (`game/death_skull_view.gd`) in one-player too. It needs the level's starting counts (the pack already has them per level) and the four icon cels as pack data.
-- **The mine reserve** should start at 30 per player (Step 5). The port's `mine_reserve` starts at 0, and an MSV gets 10 whenever the layer is on.
+- **The mine reserve** should start at 0 with one player and 30 each with two (Step 5). The port's `mine_reserve` starts at 0, and an MSV gets 10 whenever the layer is on. (Built for issue #118 with the per-player state, #112.)
 - **The two-player outcome rule** (Step 1), the out-of-vehicles grid (Step 2) and the draw (winner -1, a Tournament draw) belong with #72.
 
 ## Not traced
