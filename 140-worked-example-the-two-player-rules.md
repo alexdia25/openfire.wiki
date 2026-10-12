@@ -13,7 +13,7 @@ The Drone's spawn refusal (#108) had not been read either. Scripts and field nam
 - The out player's half stays black with the skull and the crossed grid, frozen, because the world is not drawn in it again.
 - `+0x3a` is the type of the vehicle that died, written when it was created.
 - The device bytes are always 0 ([document 137](137-worked-example-the-controls-keys-joysticks-and-the-config-program)).
-- A drowning that is not the player's last chance skips the skull.
+- A drowning, or a vehicle that ran out of fuel, skips the skull when it is not the player's last chance.
 - A Drone is not spawned inside the other player's rectangle.
 
 The port now applies these and every other traced two-player rule.
@@ -50,7 +50,15 @@ if (r > 1 && st->+0x3a != 1) { st->handler = 0x418390; return; }   // can go on,
 FUN_00418440(st);                              // else the skull
 ```
 
-`0x418390` fades the live view out at `0x11eb` a tick (about 14 ticks, the skull's own fade rate) and then opens the vehicle choice (`FUN_00418290`). The callback is chosen at `0x40c890`: a wreck whose object has `+0xf` bit 0 set takes `FUN_0040b5c0`, any other wreck `FUN_0040b5a0` (always the skull). A drowning (`FUN_0040cf90`, `0x40d03b`) always takes `FUN_0040b5c0`. So **a vehicle that drowns, when it was not a Jeep and the player can go on, gets no skull**. What sets a wreck's `+0xf` bit 0 is not traced.
+`0x418390` fades the live view out at `0x11eb` a tick (about 14 ticks, the skull's own fade rate) and then opens the vehicle choice (`FUN_00418290`). The callback is chosen at `0x40c890`: a wreck whose `+0xf` bit 0 (flag `0x1000000` of its `+0xc` word) is set takes `FUN_0040b5c0`, any other wreck `FUN_0040b5a0` (always the skull). A drowning (`FUN_0040cf90`, `0x40d03b`) always takes `FUN_0040b5c0`. The wreck's init sets that flag (`DecompileMany.java 0x0040c7e0`):
+
+```c
+if (vehicle_state->+0x14 < 1) wreck->+0xc |= 0x1000000;   // state +0x14 is the fuel (document 118): the vehicle ran out
+```
+
+So **a vehicle that drowns or runs out of fuel, when it was not a Jeep and the player can go on, gets no skull**; a vehicle destroyed by damage always gets it. (The same bit means something else on a live vehicle: `FUN_0040b980` uses it to mark that the vehicle's own voice is playing.)
+
+The skull's frame while a player is out: `0x4188c0` leaves the mouth index at `0x3bffff`, entry 59 of the mouth table, which is **frame 1** (entries 53 to 59 are all 1), and `FUN_00418b50` sets it to 0, entry 0, frame 1 as well: the closed mouth throughout.
 
 ## Step 3: the Drone's spawn refusal (#108)
 
@@ -76,8 +84,8 @@ return 1;
 - **After a death:** `death_outcome(ps)` is `FUN_0040b260`. Flag carriers are counted from the definitions' `flags.carries_flag` (the Jeep).
   - 3 or 2: the choice.
   - 0: the match ends with no winner, a loss alone and a draw with two (`_end_without_winner`).
-  - 1: the player is out. Phases 6 (`0x418a50`, 50 ticks) and 7 (`0x418af0`, 50 ticks) lead to phase 8 (`0x418c70`), which lasts until the match ends. The view stays black and the skull shows its closed mouth (a port choice: the original's mouth index there points past the frames).
-- **The skull skip:** a drowning sets the slot's `drowned`. When the wreck's wait ends, a non-carrier that drowned while the player can go on takes phase 9 (`0x418390`): the view fades out and the choice opens.
+  - 1: the player is out. Phases 6 (`0x418a50`, 50 ticks) and 7 (`0x418af0`, 50 ticks) lead to phase 8 (`0x418c70`), which lasts until the match ends. The view stays black and the skull shows its closed mouth (mouth index `0x3bffff`, then 0: frame 1 both times).
+- **The skull skip:** a drowning, or a death with the fuel below 1, sets the slot's `drowned` (the path through `FUN_0040b5c0`). When the wreck's wait ends, a non-carrier on that path, while the player can go on, takes phase 9 (`0x418390`): the view fades out and the choice opens.
 - **The dead vehicle's type** is the slot's `dead_type`.
 - **Turrets** wake for both players' vehicles (`_turret_viewers`).
 - **The submarine** watches both players' vehicles.
@@ -115,11 +123,10 @@ In the out phases it draws **the crossed 2 x 2 grid**. Both come from the pack's
 
 The synthetic fixture's second vehicle now declares `carries_flag`. Before, the engine had assumed type 1 carries the flag.
 
-Checks: `tests/two_player_rules_check.gd` (21: the four answers, a one-player loss, the dead type, the out phases to the frozen end while the other plays on, the draw, the skull skipped after a drowning, turrets, the Drone refusal with two players and with one, the submarine's watch, both ears and their weights, the music's count). A death screenshot on RFMAP001 shows three Tank icons under the skull, the first crossed.
+Checks: `tests/two_player_rules_check.gd` (23: the four answers, a one-player loss, the dead type, the out phases to the frozen end while the other plays on, the draw, the skull skipped after a drowning and after running out of fuel and kept after any other wreck, turrets, the Drone refusal with two players and with one, the submarine's watch, both ears and their weights, the music's count). A death screenshot on RFMAP001 shows three Tank icons under the skull, the first crossed.
 
 ## Not traced
 
-- What sets a wreck's `+0xf` bit 0 (which wrecks skip the skull like a drowning).
-- The skull's frame in `0x418a50` (the mouth index points past the frames).
+Nothing left from #119 or this step: the two points an earlier draft left open (which wrecks skip the skull, and the skull's frame while a player is out) are answered above.
 
 **Next:** back to the [issues list](https://github.com/alexdia25/openfire/issues).
