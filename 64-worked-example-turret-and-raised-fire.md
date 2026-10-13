@@ -29,6 +29,33 @@ following rate; `FUN_004319e0` moves an angle toward a target by at most a rate 
 turret-left or turret-right and the turret turns at 1.69 degrees a tick, all the way round; press the recentre input and it
 goes back to 0; release and it stays where it is.** (0x4000 and 0x8000 are also the Heli's strafe bits, document 63.)
 
+*In the port* `0x40d460` is the gun-mount behaviour module (engine, `game/vehicle_modules/gun_mount.gd`), `turn_steps`
+being `0x4ccc / 65536`:
+
+```gdscript
+# game/vehicle_modules/gun_mount.gd
+func tick(v: Vehicle, delta: float) -> void:
+	var ticks := delta * TICK_HZ
+	var step := f("turn_steps") * 5.625 * ticks             # 0x4ccc * dt, in degrees
+	var keys := v._aim_keys() if b("turret") else [false, false, false]
+	var left: bool = keys[0]                                 # 0x4000
+	var right: bool = keys[1]                                # 0x8000
+	var recentre: bool = keys[2]                             # 0x1000
+	if left != right or recentre:
+		if left and not recentre:
+			v._turret_target = v.turret_deg - step
+		elif right and not recentre:
+			v._turret_target = v.turret_deg + step
+		else:
+			v._turret_target = 0.0                           # [ESI+0x5c] = 0
+	var d := wrapf(v._turret_target - v.turret_deg, -180.0, 180.0)   # FUN_004319e0: the short way round
+	v.turret_deg = fposmod(v.turret_deg + clampf(d, -step, step), 360.0)
+	v.gun_elev_deg = move_toward(v.gun_elev_deg, v._gun_target, step)   # +0x50 follows +0x54
+	if v._fire_pending and v.gun_elev_deg == v._gun_target:  # [ESI+0x60]: fire when the elevation has arrived
+		v._fire_pending = false
+		trigger(v, v._gun_target > 0.0)
+```
+
 ## Step 2: the fire handler and the second button
 
 The Tank record's two fire handlers (`+0x17c`, `+0x180`) are both `FUN_0040d240`, with different slot arguments (`+0x188` = 0,
@@ -54,6 +81,26 @@ level from the muzzle `(0, -12, 7)` (12 ahead, 7 up: document 52), the second ra
 fires the same shell 40 degrees **up**; the gun stays raised until a level shot is asked for. The muzzle of a raised shot is
 `(0, -6.75, 0)` turned by -40 degrees plus `(0, -5.25, 7)`: 10.4 ahead and 11.3 up.
 
+*In the port* the fire handler's elevation half is `trigger` in the same module (`raise_deg` 25, `raised_pitch_deg` 40);
+the weapon module then fires along `heading + turret_deg`:
+
+```gdscript
+# game/vehicle_modules/gun_mount.gd
+## One press of a fire button (FUN_0040d240). `raised` is the second button.
+func trigger(v: Vehicle, raised: bool) -> void:
+	var raise := f("raise_deg")
+	v._gun_target = raise if raised else 0.0               # state[+0x54] = 0x3b8e39 or 0
+	if v.gun_elev_deg != 0.0 and v.gun_elev_deg != raise:
+		v._fire_pending = true                             # still moving: state[+0x60] = 1, ask again on arrival
+		return
+	if v.gun_elev_deg != v._gun_target:
+		v._fire_pending = true  # the gun has to move first
+		return
+	if v._fire_cooldown_remaining <= 0.0:
+		v._fire_pending = false
+		v._fire()
+```
+
 ## Step 3: why a shell fired upward matters
 
 Document 52 found that a non-ballistic projectile's pitch shrinks toward 0 at the type's rate and that its velocity uses the
@@ -63,6 +110,28 @@ starting at row 56 (-45 degrees) it climbs less steeply each tick and levels off
 **55** and, for a non-ballistic type, pulls the pitch toward 0 at its rate. A scripted run: the raised shell reaches z 50 at tick
 25 and 55 at the ceiling, then flies level. **55 is exactly the altitude band of the Heli (50 + its 10-high shape): the raised
 gun is the anti-aircraft gun.** In the port a raised shell that meets a vehicle at height 50 hits it, a level one cannot.
+
+*In the port* the pitched flight and its ceiling are in `Projectile._process`:
+
+```gdscript
+# game/projectile.gd
+const Z_CEILING := 55.0
+
+# _process(), a pitched shot
+if ballistic:
+	pitch_steps += pitch_rate * ticks                       # bit 1: the pitch grows
+else:
+	pitch_steps = move_toward(pitch_steps, 0.0, pitch_rate * ticks)   # type 0: 0x2666 a tick toward level
+var eff := pitch_steps if ballistic else floorf(pitch_steps)          # the table row, pitch >> 16
+var p_rad := deg_to_rad(eff * 5.625)
+position += Vector2(cos(rad), sin(rad)) * speed * cos(p_rad) * delta
+z -= speed * sin(p_rad) * delta
+if z > Z_CEILING:
+	# 0x370000: nothing rises above 55; a shot that hits the ceiling also has its pitch pulled toward 0 at its rate
+	z = Z_CEILING
+	if not ballistic:
+		pitch_steps = move_toward(pitch_steps, 0.0, pitch_rate * ticks)
+```
 
 ## Step 4: the MSV's rack and rocket (`FUN_00402ec0`, `FUN_0040d520`)
 

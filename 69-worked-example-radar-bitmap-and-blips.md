@@ -30,6 +30,34 @@ So the radar shows **land 0x87, water 0x91, a flagged tile class 0xc9, and colou
 All other ids (palms, rocks, bushes, the ruin 63 ...) have 0 and show as land. The pool bits (`0xc000`) pick which half: the two teams' buildings have two colours. `FUN_00432710` (document 26's flag spawn)
 calls the painter on the four neighbours of the tile it changes (the end of the function), and tile changes re-paint in the same way.
 
+*In the port* the painter is `LevelPreview.tile_colour` (engine, `game/level_preview.gd`). The radar window, the
+hangar's map and the level selector's preview all draw from it, and its colours come from the pack's `radar_data`:
+
+```gdscript
+# game/level_preview.gd
+## FUN_00412dc0 for one tile. `mines`: tiles with a mine on them (tile word bit 31, document 75), or {}.
+static func tile_colour(pack: Pack, lv: LevelData, x: int, y: int, mines: Dictionary = {}) -> Color:
+	var rd := pack.radar_data
+	var id := lv.get_coastal_id(x, y)                       # (*tile & 0x3f80) >> 7
+	if id != 0:
+		var pair: Array = rd["coastal_colours"].get(str(id), [])   # entry + 0x34: [low byte, high half]
+		if pair.is_empty():
+			return _col(rd, int(rd["land"]))                # no colour: 0x87
+		var variant := lv.get_variant(x, y)                 # the tile's 0xc000 bits
+		if variant <= 1 and not pack.is_original_colour(lv.side_colour(variant)):
+			return pack.team_rgb(lv.side_colour(variant))   # a generated colour has no palette entry (PORTING_PLAN.md 2.7.7)
+		return _col(rd, int(pair[1] if variant != 0 else pair[0]))
+	var art := lv.get_art_id(x, y) & 0x7F
+	if art == 1 or art == 2 or (art >= 4 and art <= 0x33):
+		return _col(rd, int(rd["water"]))                   # 0x91
+	if mines.has(Vector2i(x, y)):
+		return _col(rd, int(rd["flagged_tile"]))            # bit 31: 0xc9
+	return _col(rd, int(rd["land"]))                        # 0x87
+```
+
+The water test is the port's own: it treats the open-water and shore art ids of
+[document 62](62-worked-example-water-and-swim-mode) as water. `FUN_0042f6d0` itself was not read.
+
 ## Step 2: the blips `FUN_00413100(object, descriptor, priority)` and `FUN_004121b0`
 
 `FUN_00413100` first drains a pool (`0x458970`), first *restoring* the bitmap under a previous blip by re-running the painter's logic over its point list, then links a new blip
@@ -40,6 +68,27 @@ A descriptor is `{count, pointer to count * 4 bytes (dx, dy, colour_team_0, colo
 
 - `0x4404b0`: **8 points** at `0x440490`: (0, 0), (0, 1), (0, -1), (0, -2) and (1, -1), (1, -2), (2, -1), (2, -2): a **4-pixel pole and a 2 x 2 pennant**, colours **`0x45`** (tan flag) and **`0x67`** (green flag);
 - `0x4404c0`: **0 points**: the off state. The flag therefore **blinks on the radar**, on and off every 15 ticks (0.24 s).
+
+*In the port* `RadarView` plots the flag's descriptor every other 15 ticks, from the pack's `flag_blip` (the eight
+points and the two colours). The off descriptor `0x4404c0` has no points, so that half of the period draws nothing:
+
+```gdscript
+# game/radar_view.gd, _process()
+# the flag's blip: on for 15 ticks, off for 15 (the second descriptor has no points)
+var blip: Dictionary = _rd["flag_blip"]
+var period := int(blip["period_ticks"])
+if int(floor(Time.get_ticks_msec() / 1000.0 * Vehicle.TICK_HZ)) / period % 2 == 0:
+	for f in mc.flags.values():
+		var pos: Vector2 = f.carrier.position if f.carrier != null and is_instance_valid(f.carrier) else f.position
+		var fx := int(floor(pos.x / tsz))                           # object.pos >> 21
+		var fy := int(floor(pos.y / tsz))
+		var col := _col(int(blip["colours"][1 if f.owner_idx != 0 else 0]))   # byte 3 for team 1, byte 2 otherwise
+		for p in blip["points"]:
+			var qx: int = fx + int(p[0]) - ox
+			var qy: int = fy + int(p[1]) - oy
+			if qx >= 0 and qy >= 0 and qx < _win.x and qy < _win.y:
+				_img.set_pixel(qx, qy, col)
+```
 
 ## Step 3: the palette (already traced in document 20, applied here)
 

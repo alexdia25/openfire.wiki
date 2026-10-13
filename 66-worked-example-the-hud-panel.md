@@ -28,6 +28,23 @@ So the panel is a **`0x108`-byte struct per player** (`0x48c320`, stride `0x108`
 `DAT_0048c7dc` chooses between two layouts (the same panel for two screen sizes: 87 + 148 = 235 fits a 320-wide screen centred; the other is offset by (29, 17)).
 The one-player position is centred because cel 1940 (below) is **148 x 59**.
 
+*In the port* the builder's positions are `HudLayout`'s constants (engine, `game/hud_layout.gd`). The classic layout
+places the panel at them in the 320 x 240 picture ([document 96](96-worked-example-the-original-screen-layout-and-the-classic-hud)).
+The second layout (`DAT_0048c7dc != 0`) is not built, because nothing writes that flag:
+
+```gdscript
+# game/hud_layout.gd
+const PANEL_POS := Vector2(87.0, 168.0)                                  # 0x570000, 0xa80000
+const PANEL_POS_2P := [Vector2(14.0, 162.0), Vector2(165.0, 162.0)]      # 0xe0000 / 0xa50000, 0xa20000
+
+static func panel_position(viewport: Vector2, col := -1) -> Vector2:
+	if is_classic():
+		if col >= 0:
+			return in_column(Rect2(PANEL_POS_2P[col], Vector2.ZERO), viewport, col).position
+		return picture_rect(viewport).position + PANEL_POS * classic_scale(viewport)
+	...   # the port's own "modern" layout
+```
+
 ## Step 2: the template at `0x446828` and the dirty-bit loop
 
 `DumpDwords.java 0x446828 66` prints the template; only its first 30 dwords are non-zero:
@@ -72,6 +89,24 @@ missile, 2158 a round mine-like disc, 2159 a red-and-yellow rocket, 2160 a small
 icon table indexed by vehicle type, whose order Tank, Jeep, MSV, Heli would want 2163, 2161, 2164, 2162, so the silhouettes' identities are still to be confirmed against the type index).
 
 **Correction (document 71):** `0x203d8` is cel 1942 (the panel interior); the offsets are `cel * 0x44` with no shift.
+
+*In the port* there is no dirty mask. A Godot `Control` redraws when it changes, so `HudPanel` (engine,
+`game/hud_panel.gd`) just builds the pieces. Slot 2's frame, cel 1940 at (-3, -2), is drawn under the base in the
+classic layout:
+
+```gdscript
+# game/hud_panel.gd, _layout()
+var frame_id := String(hp.get("frame_sprite_id", ""))   # template slot 2: cel 1940
+if HudLayout.is_classic() and mc.pack.get_sprite(frame_id) != {}:
+	var fa := _atlas(frame_id)
+	_frame.texture = fa
+	_frame.position = HudLayout.FRAME_OFFSET * _s       # (-3, -2), FRAME_OFFSET in hud_layout.gd
+	_frame.size = fa.region.size * _s
+	_frame.visible = true
+```
+
+Slot 4's vehicle icons and stock counts (`0x4116a0`) are not drawn by the port's panel (see `HudPanel`'s header).
+Slot 8's cel `0x795` is skipped by the original anyway.
 
 ## What this tells the port
 

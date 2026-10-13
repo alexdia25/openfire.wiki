@@ -80,6 +80,48 @@ side. The two fire buttons pass different fourth arguments (the record's `+0x188
 second): with the first the guns are toed in and depressed **39.4 degrees**, with the second everything flies level. `FUN_0040e7a0`
 (third button) toggles bit 28 and plays a sound.
 
+*In the port* `FUN_0040e600` and `FUN_0040e7a0` are the Heli-guns behaviour module (engine,
+`game/vehicle_modules/heli_guns.gd`). Its parameters are the numbers above: projectiles `[7, 6]`, cooldowns
+`[15, 30]` ticks, mounts at `+-9.35` and 6.8 ahead, toe-in 0.5 steps, the gun's 7-step pitch, and the bomb's flash
+`0x445168` at 2.55 ahead:
+
+```gdscript
+# game/vehicle_modules/heli_guns.gd
+func toggle(v: Vehicle) -> void:
+	v._heli_slot = 1 - v._heli_slot                        # FUN_0040e7a0: bit 28
+	v.sound_cue.emit(String(params["toggle_sound"]))
+
+func tick(v: Vehicle, delta: float) -> void:
+	...
+	var slot := v._heli_slot
+	if v._heli_ready[slot] > 0.0:                          # ready[slot] < now
+		return
+	var down := v._wants_to_fire()                         # the first button: +0x188 = 0x3fffff
+	var level := v._wants_raised()                         # the second: +0x18c = 0
+	if not (down or level):                                # keys & 0x60
+		return
+	v._heli_ready[slot] = float(params["cooldown_ticks"][slot]) / TICK_HZ
+	if not v._spend_ammo(slot):
+		return   # the empty click; the cooldown just set keeps it from repeating every frame
+	var type := int(params["projectiles"][slot])
+	var mx := f("mount_x")
+	var mount := Vector2(-mx if v._heli_mount_left else mx, f("mount_ahead"))   # 0x440f20 / 0x440f38
+	var toe := 0.0
+	var pitch := 0.0
+	if down:
+		toe = f("toe_steps") * 5.625 if v._heli_mount_left else -f("toe_steps") * 5.625
+		pitch = f("down_pitch_steps") * 5.625 if slot == 0 else 0.0   # type 7 and param4: 0x71c71
+	var h := v.heading_deg + toe
+	...
+	var spec := {"team": v.team, "colour": v.art_colour(), "heading": h, "type": type, "z": v.z,
+			"position": v.position + fwd * mount.y + right * mount.x, "pitch_deg": pitch,
+			"bonus": maxf(v.speed, 0.0) / TICK_HZ}             # FUN_004155a0: the launcher's speed
+	if slot == 1:
+		spec["flash"] = {"record": String(params["bomb_flash"]), "offset": Vector3(mount.x, f("flash_ahead"), v.z)}
+	v._heli_mount_left = not v._heli_mount_left              # obj[+0xc] ^= 0x8000000
+	v.shot.emit(spec)
+```
+
 **Projectile motion for pitched shots** (`FUN_004148f0`, `FUN_00414b10`, both in [document 52](52-worked-example-shell-flight-and-muzzle)'s
 family): the velocity is `(0, -speed, 0)` turned by the pitch and then the heading, so it goes `speed * cos(pitch)` along the
 heading and drops `speed * sin(pitch)` a tick. A type without the ballistic flag keeps its pitch (the table index is `pitch >> 16`,

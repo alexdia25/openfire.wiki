@@ -33,7 +33,28 @@ its second argument (`FUN_0042bb10` calls `(*(local_c + 0x14))(mover, tile, id)`
 **Meaning: a Jeep that touches any post of the ruin takes the flag; it never has to enter.** The port only had the flag's own contact box (`FUN_00432d00`), which sits in the middle
 of the posts, so approaching a post left the Jeep stuck against it without the flag.
 
-Applied: `MatchController._ruin_grab` (called from the `"0x432d80"` case of `_tile_blocks_vehicle`, returns "blocked" afterwards like the original). Checked with `ruin_access.gd`: driving a Jeep at
+Applied: `MatchController._ruin_grab` (called from the `"0x432d80"` case of `_tile_blocks_vehicle`, returns "blocked" afterwards like the original).
+
+```gdscript
+# game/match_controller.gd, _tile_blocks_vehicle(): the tile's callback, by the coastal table's handler address
+"0x432d80":
+	_ruin_grab(v, t)
+	return true  # it answers 0: the tile's posts still block
+
+func _ruin_grab(v: Vehicle, t: Vector2i) -> void:
+	if not v.carries_flags() or match_finished or _carrying_any(v):   # a Jeep (the definition's carries_flag), one flag per vehicle
+		return
+	for flag in flags.values():                                      # the two flag slots at 0x45ae48
+		if flag.carrier != null or flag.dropper != null:             # flag[0xb] == 0 and flag[0x1c] == 0
+			continue
+		var ft := Vector2i(int(floor(flag.position.x / pack.tile_size_px)), int(floor(flag.position.y / pack.tile_size_px)))
+		if ft == t:                                                  # flag[7] == param_2: its grid cell is this tile
+			_attach_flag(flag, v)                                    # FUN_0042cc50(flag, vehicle)
+			return
+```
+
+The port finds "the flag on this tile" from the flag's own position rather than a grid-cell back pointer, which
+picks out the same flag. Checked with `ruin_access.gd`: driving a Jeep at
 the ruin from north, east, west and south-south-east grabs the flag on contact with a post (about 40 ticks), and the level playthrough still passes.
 
 ## Step 3: a placeholder panel (port-only)

@@ -34,6 +34,41 @@ Translated: the value says **how well the Jeep points at its target**, not which
 the other side gives 15, a quirk kept), 15 falling to 12 as the target moves out to 90 degrees, and beyond 90 degrees a flag target is dropped for **home** (positive), which shows 0 when home is also behind. Negative =
 the flag, positive = home; `-16` chimes.
 
+*In the port* the writer is `MatchController.compass_value`, `magnitude` is `_compass_magnitude`, and the chime is
+`_update_compass_chime`:
+
+```gdscript
+# game/match_controller.gd
+func compass_value(v: Vehicle) -> int:
+	var flag: FlagMarker = flags.get(v.player_index() ^ 1)       # the flag of the other pool
+	if flag != null and flag.carrier != v:                       # not carried by us: point at the flag
+		var m := _compass_magnitude(v, flag.position)
+		if m >= 0:
+			return -m                                            # a flag target is negative
+	return maxi(_compass_magnitude(v, _home_of(v)), 0)           # a home target is positive
+
+## 16 aligned, 15..12 within 90 degrees, -1 beyond (the original's iVar4).
+func _compass_magnitude(v: Vehicle, target: Vector2) -> int:
+	var to := target - v.position
+	var steps := floori(fposmod(rad_to_deg(to.angle()), 360.0) / 5.625)   # FUN_00422e70 rounds the heading down to 64 steps
+	var diff := fposmod(steps * 5.625 - v.heading_deg, 360.0)             # 0..360
+	var turn := int(diff / 360.0 * 4194304.0) & 0x3FFFFF                 # 22-bit turns
+	if (turn & 0x3E0000) == 0:
+		return 16
+	if turn > 0x1FFFFF:
+		turn = (-turn) & 0x3FFFFF
+	if turn < 0x100000:
+		return mini((0x10000 - (turn >> 6)) >> 12, 15)
+	return -1
+
+## FUN_0040d990: "state + 0x60 = (value == -16); play 0x44b928 the first time it becomes -16" (document 71).
+func _update_compass_chime(v: Vehicle) -> void:
+	var aligned := compass_value(v) == -16
+	if aligned and not _compass_aligned.get(v, false):
+		_slot_sound_flat(slot_of(v), "DumbDirect")              # 0x44b928 (document 82)
+	_compass_aligned[v] = aligned
+```
+
 ### Step 2: the element (kind 8, `FUN_00412960`) and its cels
 
 Kind 8 draws one fixed cel and picks a palette by `|value|` (the two tables `DAT_00449654` / `DAT_00449658`, 17 entries each, sit in the cel's PLUT pointer field `+0xc`): `celtable + 0x20b04` for a negative value and

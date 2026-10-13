@@ -31,6 +31,17 @@ adds elements when it is created**; the template's four slots are only the frame
 
 The Tank's record passes kind **5** for slot 5 (fuel) and kind **6** (from `record + 0x270`) for slot 9. Other types read their own kinds; the Heli adds a further slot 8 with kind 9.
 
+*In the port* there is no element factory. Both importers write each vehicle's panel record into the pack's
+`hud/panels.json` (`tools/extract_hud_panels.py`), and `HudPanel._layout` adds that type's elements when the
+vehicle changes. The fuel bar is a kind-5 bar with slot -1:
+
+```gdscript
+# game/hud_panel.gd, _layout()
+var pn: Dictionary = hp.get("panels", {}).get(str(t), {})   # this vehicle type's record
+...
+_add_bar(5, -1, pn["fuel"]["rect"])                         # kind 5, the fuel: [left, top, right, bottom]
+```
+
 ## Step 2: kind 5 is a horizontal bar (`FUN_00411f80`, init `FUN_00411d70`)
 
 The bar's parameters are a block inside the record, starting at `record + 0x1fc`; the Tank's values from the record dump (`0x4458c8...`):
@@ -54,6 +65,36 @@ The bar's parameters are a block inside the record, starting at `record + 0x1fc`
 
 The **health** display is not among these: the vehicle's hit points are not drawn as a bar at all in what was decoded so far (open: probably the other kinds, 2-4, 7-9).
 
+*In the port* the callback is `HudPanel._update_bar`, run every frame. A fuel bar's colours are `FUN_00411f80`'s,
+and an ammunition bar's are `FUN_00411da0`'s ([document 72](72-worked-example-ammunition-and-panel-bars)). The
+colour words are document 74's:
+
+```gdscript
+# game/hud_panel.gd
+func _update_bar(b: Dictionary, v: Vehicle, delta: float) -> void:
+	var rect: Array = b["rect"]
+	var full := float(rect[2] - rect[0] + 1)   # pixels of the whole bar (the "pixels per unit" of the init is width / max)
+	var span := float(rect[2] - rect[0])       # the thresholds compare against right - left
+	var target := full * _fraction(b, v)
+	if float(b["drawn"]) < 0.0:
+		b["drawn"] = target
+	b["drawn"] = move_toward(float(b["drawn"]), target, 0.6 * delta * Vehicle.TICK_HZ)   # FUN_0042cdd0 at 0x9999 (0.6) px per tick
+	var f := floorf(float(b["drawn"]) + 0.9)   # FUN_00411f80 / 00411da0 add 0xe666 (0.9) before taking the whole part
+	var hp: Dictionary = mc.pack.hud_panels
+	var key := "6"
+	if int(b["kind"]) == 5:   # fuel: FUN_00411f80
+		var words: Dictionary = hp["fuel_rgb"]
+		if f < span / 4.0:
+			key = "0" if f < span / 8.0 else "2"
+			if f < span / 16.0 and int(Time.get_ticks_msec() / 1000.0 * Vehicle.TICK_HZ) & 0x20 == 0:
+				key = "8"                      # below w/16: alternates with colour 8 every 32 ticks
+		elif f < span * 3.0 / 8.0:
+			key = "4"
+		b["fill"].color = _rgb(words[key])
+	...
+	b["fill"].size = Vector2(minf(f, full) * _s, b["bg"].size.y)
+```
+
 ## Step 3: kind 6 is the radar window (`FUN_004122d0`)
 
 Its parameters (`record + 0x270...`, the Tank's dump at `0x445928`): position **(19, 11)**, size **32 x 32**, and cels `0x7bf` (1983), `0x7ab` (1963) and `0x7ac` (1964). What the callback does:
@@ -70,6 +111,30 @@ Its parameters (`record + 0x270...`, the Tank's dump at `0x445928`): position **
 
 The bitmap itself is painted by `FUN_00412dc0` (called for a tile and its four neighbours whenever a tile changes; the end of `FUN_00432710` does it around the spawned flag) and the blips by `FUN_00413100`;
 those are the next things to read.
+
+*In the port* the window is `RadarView` (engine, `game/radar_view.gd`). Each frame it repaints the window's
+pixels (one per tile) from the tiles around the vehicle's tile, then lays the blips over them. Outside the map it
+paints black, where the original paints `FUN_004121b0`'s background:
+
+```gdscript
+# game/radar_view.gd, _process()
+var tsz := float(mc.pack.tile_size_px)
+var cx := int(floor(ps.vehicle.position.x / tsz))          # obj.x >> 21: one bitmap pixel per tile
+var cy := int(floor(ps.vehicle.position.y / tsz))
+var ox := cx - _win.x / 2                                   # - width / 2
+var oy := cy - _win.y / 2
+for py in _win.y:
+	for px in _win.x:
+		var tx := ox + px
+		var ty := oy + py
+		if tx < 0 or ty < 0 or tx >= mc.level.width or ty >= mc.level.height:
+			_img.set_pixel(px, py, Color.BLACK)
+		else:
+			_img.set_pixel(px, py, _tile_colour(tx, ty))
+```
+
+The grid (cel 1963 for the Tank), the cursor (1964) and the ping are laid over it as `set_grid`, `set_cursor`
+and `_ping_texture` (documents 107, 108).
 
 ## The cels, by appearance (not traced)
 
