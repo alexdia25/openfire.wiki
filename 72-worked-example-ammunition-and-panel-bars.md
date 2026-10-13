@@ -30,6 +30,23 @@ if (proj) { ready = now + cooldown;  ammo -= 1;  FUN_00412cb0(panel, ...); }    
 and starts the same reload as after the third rocket (state `+0x58 = -6.0`, i.e. 40 ticks); the mine layer (`FUN_0040d820`, document 60) needs `ammo > 0` as a *condition* (no click) and pays one mine.
 The empty click's cooldown is the slot's own, so a held button clicks once per cooldown. The click sound `0x44b988` is not played by the port yet (the `empty_click` signal is there for the sound pass).
 
+*In the port* every weapon module pays through one `Vehicle` function. Each module sets its own `ready` time
+before it calls this, so an empty click waits out the slot's cooldown too (the Heli's module above, document 63).
+The click sound is now played:
+
+```gdscript
+# game/vehicle.gd
+func _spend_ammo(slot: int) -> bool:
+	if infinite_ammo:
+		return true
+	if ammo[slot] < 1:
+		empty_click.emit()
+		sound_cue.emit("OutAmmo")     # 0x44b988 (document 82)
+		return false
+	ammo[slot] -= 1
+	return true
+```
+
 ## Step 3: the refill (`FUN_0040c540`, the rearm zone, kind 2)
 
 Already read in document 55: a vehicle standing still on a rearm zone (coastal 14) runs, each tick,
@@ -43,6 +60,41 @@ for (slot = 0; slot < slots[type]; slot++) {                 /* slots: table at 
 }
 ```
 with the looping sound every 40 ticks (`0x44b670`). Numerically: **one round per tick per slot, slots one after another** (a Tank goes from 0 to 150 in 150 ticks = 2.4 s; the MSV fills its rockets, then its mines).
+
+*In the port*:
+
+```gdscript
+# game/vehicle.gd -- called once per tick on a rearm zone
+func rearm(delta: float) -> void:
+	_rearm_acc += delta * TICK_HZ
+	while _rearm_acc >= 1.0:                   # whole ticks: gain = max(1, (dt << 15) >> 16) = 1
+		_rearm_acc -= 1.0
+		for i in 2:
+			if ammo_max[i] <= 0:               # past the type's slot count
+				break
+			ammo[i] += 1
+			if ammo[i] < ammo_max[i]:
+				break                          # still filling: stop here this tick
+			ammo[i] = ammo_max[i]              # full: the gain goes on to the next slot
+	_rearm_sound_ticks += delta * TICK_HZ
+	if _rearm_sound_ticks >= 40.0:             # the looping sound every 40 ticks
+		_rearm_sound_ticks -= 40.0
+		sound_cue.emit("Ding")
+```
+
+The ammunition bar is the kind-4 branch of `HudPanel._update_bar`, quoted in
+[document 68](68-worked-example-fuel-bar-and-radar-element), with these thresholds:
+
+```gdscript
+# game/hud_panel.gd, _update_bar(), kind 4
+else:   # ammunition: FUN_00411da0 (thresholds at 1/16, 1/4 and 3/16; the colour table is chosen by the slot's flag, see uses_ammo_colours)
+	var words2: Dictionary = hp["ammo_rgb"] if uses_ammo_colours(v, int(b["slot"]), v.heli_weapon_slot()) else hp["fuel_rgb"]
+	if f < span / 4.0:
+		key = "0" if f < span / 16.0 else "2"
+	elif f < floorf(span / 16.0) * 3.0:          # 3 * (w >> 4)
+		key = "4"
+	b["fill"].color = _rgb(words2[key])
+```
 
 ## Step 4: how the panel shows it (document 70's kinds)
 

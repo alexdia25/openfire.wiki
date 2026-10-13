@@ -56,6 +56,28 @@ Who calls it is the interesting part. `FindCallRel.java 4321b0` finds one call, 
 
 *Consequences, all from that one callback:* turrets exist only near a player's screen (a map with 3,000 turret tiles does not simulate 3,000); each is hostile to **one specific vehicle** (its `+0x2c` target); in a two-player game each player's view wakes the turrets of the other team; a vehicle can only wake turrets it can see.
 
+*The port code*, built in [document 126](126-worked-example-building-the-gun-turrets). The wake is
+`MatchController._wake_turrets`, run for every vehicle that has a view. The port has no per-tile draw callback, so
+it uses the view's area on the ground (or a square of the pack's `wake.half_extent`) in place of "this tile is
+being drawn":
+
+```gdscript
+# game/match_controller.gd, _wake_turrets(viewer), for each turret tile in the viewer's area
+var t := Vector2i(int(e["x"]), int(e["y"]))
+var id := int(e.get("coastal_id", 0))
+if not ids.has(str(id)) or _dead_turrets.has(t):
+	continue
+if turrets.has(t):
+	(turrets[t] as Turret).seen()                          # drawn again: the age goes back to 0
+	continue
+var side := int(e.get("variant", 0))
+if side == viewer.player_index() or _tile_hp.get(t, _initial_tile_hp(t)) <= 0:
+	continue   # no longer a turret tile (destroyed), the viewer's own side's, or no hit points left (FUN_004321b0's first test)
+var tu := Turret.new(pack.turret, t, id, side, Vector2(cx, cy), level.facing_at(t.x, t.y), viewer)   # target = the viewer
+...
+turrets[t] = tu
+```
+
 ## Step 3: the object's life
 
 Init `FUN_00431b20` (`param_2` the object):
@@ -90,6 +112,40 @@ FUN_0042e8c0(0xff0000, obj, tile, &entry[obj->+0x60]);           // then 255 dam
 ```
 
 and the per-team counter is decremented (and `DAT_0044e2c8` reset when the last of a team goes).
+
+*The port code* (`game/turret.gd`): the init's random delay, and the tick's keep-alive:
+
+```gdscript
+# game/turret.gd
+func _init(config: Dictionary, at_tile: Vector2i, id: int, side: int, centre: Vector2, facing: Vector2, victim: Node2D) -> void:
+	...
+	rest_heading = facing.x                                    # obj->+0x6c
+	target = victim                                            # FUN_0042cc50: the link
+	var w: Dictionary = cfg.get("wake", {})
+	wake_at = float((randi() % int(w.get("delay_mod", 300))) & int(w.get("delay_mask", 255)))   # (FUN_0041d3d0(300) & 0xff) + now
+
+func seen() -> void:
+	age = 0.0
+
+func tick(ticks: float) -> void:
+	if finished:
+		return
+	now += ticks
+	age += ticks
+	if state == State.DONE or age >= float(cfg.get("wake", {}).get("keepalive_ticks", 301)):
+		finished = true   # FUN_00431ba0: no behaviour left, or not drawn for 301 ticks: FUN_0042c0f0
+		return
+	match state:
+		State.WAIT:
+			if wake_at < now:
+				state = State.TRACK
+		State.TRACK:
+			_track(ticks)
+		State.FIRE:
+			_fire()
+		State.RETURN:
+			_return(ticks)
+```
 
 ## Step 4: what it does
 
@@ -172,6 +228,48 @@ Translation, with the numbers worked out (the tick is 16 ms):
 - **Shots:** projectile **type 3** (class `TRACER`, speed 6.0, damage 1.0) and **type 4** (class `Missle`, speed 4.0, damage 1.5), both from `projectile_types.json`'s 12-entry table, **every 60 ticks (0.96 s)**, fired from the muzzle `(0, -15, 24.5)` units (`+0x188000`; the id-50 variant `29.5`) rotated by the heading (`0x44bbc0` / `0x44be38`, fields `[1]` and `[2]`, passed to `FUN_00415480` as the offset). It fires as soon as it is lined up in range; the gun does not have to have finished raising.
 - **No prediction, no cover, no leading.** It aims at where the vehicle is now.
 - **Visible evidence, weak.** The reference footage (`Silent Software - Return Fire - 1996.mkv`, one view, a one-player campaign) shows green gun emplacements set into walls and beside buildings in many of 20 frames sampled 48 s apart, with orange flashes at them in the frame at 780 s. A still frame cannot confirm the firing rules (the flashes may be hits or muzzle flashes); it only confirms that the emplacements exist and that they are the enemy's visible armament.
+
+*The port code*, the three other behaviours. One change from this document's reading of `FIRE`: document 126
+found that projectile type 3 is a tracer that probes the line of fire, not a shot. So the port fires only the
+missile, and only when the probe finds no cover of the turret's own side in the way:
+
+```gdscript
+# game/turret.gd
+func _track(ticks: float) -> void:
+	if not _alive_target():
+		state = State.RETURN   # the link was cleared: FUN_00432060
+		return
+	var want := Soldier.heading_to(position, target.position)   # FUN_00422e70: whole steps, rounded down
+	var dist := position.distance_to(target.position)
+	heading = turn_heading(heading, float(want), float(cfg.get("turn_steps_per_tick", 0.2)) * ticks)   # 0x3333 * dt
+	var aim := 0.0
+	var lined_up := false
+	if heading == float(want) and dist < float(cfg.get("range", 192.0)):      # 0xc00000
+		var limit := float(cfg.get("pitch_limit_steps", 6.0))                 # +/-33.75 degrees
+		aim = clampf(rad_to_deg(atan2(muzzle_height() - float(target.get("z")), dist)) / STEP_DEG, -limit, limit)   # FUN_00410b80: the angle down to the target
+		lined_up = true
+	pitch = move_toward(pitch, aim, float(cfg.get("pitch_steps_per_tick", 0.04)) * ticks)   # 0xa3d * dt
+	if lined_up and next_shot < now:
+		state = State.FIRE
+
+func _fire() -> void:
+	var blocked := 0
+	if probe.is_valid():
+		blocked = int(probe.call(self))   # the tracer (type 3): FUN_00415480 makes it and its init FUN_00414ef0 runs the whole line at once
+	if blocked == 0:
+		if fire.is_valid():
+			fire.call(self, int(cfg.get("missile", 4)))
+		next_shot = now + float(cfg.get("cooldown_ticks", 60))
+	else:
+		next_shot = now + float(cfg.get("cooldown_blocked_ticks", 30))   # own cover in the way: no missile, try again sooner
+	state = State.TRACK
+
+func _return(ticks: float) -> void:
+	heading = turn_heading(heading, rest_heading, float(cfg.get("turn_steps_per_tick", 0.2)) * ticks)
+	pitch = move_toward(pitch, 0.0, float(cfg.get("pitch_steps_per_tick", 0.04)) * ticks)
+	if heading == rest_heading and pitch == 0.0:
+		state = State.DONE                                     # +0x18 = 0: the tick removes it
+```
 
 ## Step 5: how to kill one
 

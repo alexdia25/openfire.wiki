@@ -76,6 +76,30 @@ Translation, with what confirms each value:
 - `DAT_0048c7a0` is a per-view counter. Its writers (`FindPointerRefsMulti.java 48c7a0`) are `FUN_00408d60` (zeroes it at the start of drawing a view) and `FUN_00408c80` (adds 1 for every object drawn in that view whose class is 2, a **Turret Gun**, and whose team differs from the view's, [document 114](114-worked-example-the-gun-turrets)). So the gate reads "fewer than 3 hostile turrets on screen". Near an enemy fort the Drones stay home; in an empty field they come.
 - It applies to **every** vehicle, whatever the type, and in two-player games to both players. (Index caveat: the draw side indexes the counter with the view's `+4` field, the spawn side with `+8`; both are the view's own number as far as the code shows, but the two fields were not proven equal.)
 
+*The port code*, built in [document 130](130-worked-example-building-the-drone): the test is
+`MatchController._camp_tick_slot`, run once a tick for each player:
+
+```gdscript
+# game/match_controller.gd
+func _camp_tick_slot(ps: PlayerSlot) -> void:
+	var v := ps.vehicle
+	...
+	var tile := Vector2i(int(floor(v.position.x / tsz)), int(floor(v.position.y / tsz)))
+	if tile != ps.camp_tile:                                   # moved to another tile: restart the timer
+		ps.camp_tile = tile
+		ps.camp_timer = _drone_clock
+		return
+	var camp: Dictionary = pack.drone["camp"]
+	if ps.camp_timer + float(camp["ticks"]) < _drone_clock:   # timer + 0x168 < now
+		ps.camp_timer = _drone_clock                           # restart the timer
+		if _hostile_turrets_in_view(v) < int(camp["hostile_turret_limit"]):   # DAT_0048c7a0 < 3
+			_spawn_drone(v)
+```
+
+**Not applied:** the port restarts the timer on a tile change only, not when the vehicle fires (the second
+restart this step names). A vehicle that sits and shoots therefore gets its Drone in the port, on the same
+360-tick clock as one that just sits.
+
 ## Step 3: the budget, and where the level sets it
 
 Spawning takes a record from a free list. `FUN_00409ea0(count)` builds two lists, one per team, of `min(count, 5)` records of 32 bytes (`0x457f60` / `0x457fb0`); `FUN_0040a7b0` pops one and gives up if the list is empty. It is called once from the level set-up `FUN_004092d0` (`0x40936a`):
@@ -129,6 +153,38 @@ The record fields (`0x4456b8 + type * 0x2e8`): `+0x27c` / `+0x280` are 32 / 32 (
 
 **Sound.** The first Drone alive starts a looping voice, `FUN_004232d0(1, 0x44b568, 0, 1)` = `Sound/Drone.SDT` ([document 97](97-worked-example-the-engine-loops), whose lead this closes). `FUN_0040a150` keeps, for each view, the position of the **nearest** Drone (`DAT_00457f70` for view 0, `DAT_00457f7c` for view 1) as the voice's position, and the end handler stops the voice when the last Drone is gone (`FUN_004232d0(9, ...)` when the live count `DAT_00457f90` reaches 0).
 
+*The port code*: the spawn is `MatchController._spawn_drone`; the pool check is `_drone_live[side] >= _drone_cap()`
+(the budget of Step 3, at most 5):
+
+```gdscript
+# game/match_controller.gd
+func _spawn_drone(v: Vehicle) -> Drone:
+	var cfg: Dictionary = pack.drone
+	var sp: Dictionary = cfg["spawn"]
+	var ext: Array = sp["extent_by_type"][clampi(v.vehicle_type, 0, (sp["extent_by_type"] as Array).size() - 1)]
+	var ex := int(ext[0]) * int(float(sp["extent_unit"]))       # 16 x the record's extents
+	var ey := int(ext[1]) * int(float(sp["extent_unit"]))
+	var lane := randi() % int(sp["lanes"])                      # one of the four borders
+	var at := v.position
+	match lane:
+		0:
+			at += Vector2(float(randi() % (2 * ex) - ex), float(-ey))
+		1:
+			at += Vector2(float(ex), float(randi() % (2 * ey) - ey))
+		2:
+			at += Vector2(float(randi() % (2 * ex) - ex), float(ey))
+		_:
+			at += Vector2(float(-ex), float(randi() % (2 * ey) - ey))
+	...
+	elif _drone_point_refused(at, v):
+		return null   # FUN_0040aa90 returned 0: no Drone this time
+	var side := v.player_index() ^ 1                            # for the opposing team
+	if _drone_live[side] >= _drone_cap():
+		return null   # the side's pool is empty
+	var d := Drone.new(cfg, side, at, v)
+	...
+```
+
 ## Step 5: how it flies
 
 `FUN_0040a480` is the movement, shared by every behaviour. Its type constants are at `0x443118` (`DumpDwords.java 0x443100 24`), `T[n]` below, raw 16.16 unless stated:
@@ -158,6 +214,30 @@ if (state[+0x18] != 0) { push away from the object that bumped it }             
 ```
 
 So the Drone accelerates to **1.5 units per tick (94 units/s)**, holds 50 units of altitude, and keeps momentum (the velocity chases the heading slowly), which is why it swings wide when it turns.
+
+*The port code* (`game/drone.gd`); the constants `T[n]` are the pack's `enemies/drone.json` `flight` block:
+
+```gdscript
+# game/drone.gd
+## FUN_0040a480: the movement every behaviour runs.
+func _fly() -> void:
+	var fl: Dictionary = cfg["flight"]
+	var h := int(floorf(heading)) & 63
+	vel.x = move_toward(vel.x, speed * dir_x(h), float(fl["velocity_step"]))   # T[0]: the velocity chases the heading
+	vel.y = move_toward(vel.y, speed * dir_y(h), float(fl["velocity_step"]))
+	var hold := float(cfg["spawn"]["z"])                                       # 50 units
+	var climb := 0.0
+	if z != hold:
+		climb = clampf(hold - z, -float(fl["climb_rate"]), float(fl["climb_rate"]))
+	if _move(vel, climb) and climb != 0.0:
+		_move(vel, 0.0)   # blocked while climbing: once more level (FUN_0040a480)
+	var cap := float(fl["speed_cap"])                                          # 1.5 units a tick
+	if speed < cap:
+		speed += float(fl["accel"])                                            # T[9]
+	if speed > cap:
+		speed = cap
+	...   # the banking look (T[5..8]) and the push from a Drone that touched it
+```
 
 ## Step 6: what it decides
 
@@ -192,6 +272,51 @@ if (pitch_reached && gun_in_limit && p3->+0x14 < now           // cooldown over
 
 **Losing the target.** If the vehicle dies or is removed (it docks) the link is cut and the behaviour becomes `FUN_0040a6a0`: keep flying with momentum, and when 60 ticks have passed since the Drone was last drawn (`state+8` is written by its draw callback `0x409ef0` every frame it is on screen) remove it.
 
+*The port code*:
+
+```gdscript
+# game/drone.gd
+## FUN_0040a280.
+func _attack() -> void:
+	if not _alive_target():
+		state = State.DRIFT                                    # FUN_0040a6a0
+		return
+	var fl: Dictionary = cfg["flight"]
+	var gn: Dictionary = cfg["gun"]
+	_fly()
+	var a := heading_steps_to(position, target.position)
+	var off := fposmod(a - heading, 64.0)
+	var dist := distance(position, target.position)
+	var rate: float
+	if off <= 16.0 or off > 48.0 - 1.0 / 65536.0:
+		rate = float(fl["turn_ahead"])   # the vehicle within 90 degrees ahead
+	elif dist > float(fl["far_distance"]):
+		rate = float(fl["turn_behind_far"])   # behind and far: turn hard
+	else:
+		rate = float(fl["turn_behind_close"])   # behind and close: wide
+	heading = Turret.turn_heading(heading, a, rate)          # FUN_004319e0
+	var elev := rad_to_deg(atan2(z - float(target.get("z")), dist)) / STEP_DEG   # FUN_00410b80: the angle down to the vehicle
+	...   # the gun pitch against T[11], 5.0 steps (document 130)
+	if gun_pitch == want and can_fire and next_shot < now and float(gn["min_distance"]) < dist and dist < float(gn["max_distance"]):
+		var w := float(gn["aim_window_steps"])
+		if fposmod(heading - a + w, 64.0) < 2.0 * w:          # within 5 degrees
+			_shoot(a, elev, gn)
+
+func _shoot(a: float, elev: float, gn: Dictionary) -> void:
+	if float(target.get("z")) > float(gn["airborne_z"]) and probe.is_valid():
+		# a Heli: the tracer first (FUN_00415480, type 3); if cover of the Drone's own side is in the way there is no shot and the interval restarts
+		if int(probe.call(self, a, elev)) != 0:
+			next_shot = now + float(gn["interval_ticks"])
+			return
+	if fire.is_valid():
+		fire.call(self, int(gn["projectile"]), muzzle_index, a, elev)   # type 0xb
+		muzzle_index ^= 1                                              # p3->+0x0d ^= 1: the other gun next
+		next_shot = now + float(gn["interval_ticks"])                  # T[12] + now
+```
+
+Losing the target: `_step` runs `_fly()` in the `DRIFT` state and ends the Drone once it has not been drawn for
+`drift_undrawn_ticks` (60).
+
 ## Step 7: how it dies
 
 The hit handler `0x40a6e0` (slot `+0x3c`, `DisasmForce.java 0x40a6e0 0x40a7b0`):
@@ -206,6 +331,19 @@ The hit handler `0x40a6e0` (slot `+0x3c`, `DisasmForce.java 0x40a6e0 0x40a7b0`):
 ```
 
 **A hit of 1.0 or more kills it**: a Tank shell (1.0), the Jeep's missile (1.5), a bomb (4.0). The Drones' own 0.95 bullets do not kill each other. The end handler `0x40a010` runs when it is removed: if it was *killed* it makes an explosion (`FUN_0042e080`, record `0x444c80`) and throws wreckage (`FUN_0042b4e0` with the table `0x44aa90`, class 3 `FWall` pieces that inherit the Drone's velocity through the callback `0x40a120`); either way it gives its pool record back and, if it was the last, stops the voice. The collision handler `0x40a760` makes two Drones that touch remember each other so `FUN_0040a480` pushes them apart.
+
+*The port code*:
+
+```gdscript
+# game/drone.gd
+## The hit handler (FUN_0040a6e0): only a hit of the minimum damage counts; the Drone is removed with its explosion and wreckage.
+func hit(damage: float) -> bool:
+	if damage < float(cfg["hit"]["min_damage"]):   # 1.0 (0x10000)
+		return false
+	killed = true                                  # record: killed
+	finished = true                                # removed; MatchController._kill_drone makes the explosion and the pieces
+	return true
+```
 
 ## What this means for the port
 

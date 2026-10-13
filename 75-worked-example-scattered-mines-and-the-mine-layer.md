@@ -15,6 +15,18 @@ if (mine) { *(uint *)mine[7] |= 0x80000000;                  /* mine[7] = the ti
 ```
 
 and the radar painter (document 69) draws a coastal-id-free land tile with bit 31 in colour **0xc9** (a light purple). **So the radar shows mines**: every mine on land is a purple dot. The port now does this (`MatchController.mine_tiles`, `RadarView`).
+In the port the tile is marked when the mine is made, and `LevelPreview.tile_colour` paints a marked land tile
+`0xc9` ([document 69](69-worked-example-radar-bitmap-and-blips)):
+
+```gdscript
+# game/match_controller.gd -- FUN_00409e30's "*mine[7] |= 0x80000000"
+func _on_mine_dropped(at: Vector2, dropper: Vehicle) -> void:
+	var m := Mine.new()
+	m.dropper = dropper
+	mine_tiles[_tile_of(at)] = true
+	...
+```
+
 That the bit is cleared when a mine explodes is assumed (`FUN_00409dd0` was not read for it): untraced.
 
 ## Step 2: `M`: mines scattered at the start (`FUN_0042a030`)
@@ -26,6 +38,63 @@ Document 73 found `M` in the level's `VHCL` chunk; the match start (`0x41ebd2`..
 2. **First list**: every tile with no coastal id, outside the 3 x 3 tiles around home, art bit 3 clear and art below `0x54`, and either art `0x49-0x53` (always) or a land art (0, 3, `0x34-0x48`) with a road-side neighbour (the tile above, below, left or right has art `0x49-0x59`).
 3. It repeats `count` times: pick a random candidate (`FUN_0041d3d0`), place the mine at `x * 32 + rand(25) + 6, y * 32 + rand(25) + 6` units with `FUN_00409e30`, and cross the candidate off.
 4. If mines are still owed, a **second list** (`FUN_0042a430`, decompiled: the same tests without the road-side rule) supplies them.
+
+In the port:
+
+```gdscript
+# game/match_controller.gd
+func _place_start_mines() -> void:
+	var m := int(level.vehicle_params.get("M", 255))
+	var count := 0
+	if m != 0 and m != 255:
+		count = m
+	elif m == 255 and players == 1 and level.levl_value > 5:
+		count = level.levl_value * 4
+	if count <= 0:
+		return
+	var home := _tile_of(_player_spawn_px)
+	for relaxed in [false, true]:   # the first pass (road-side tiles), then FUN_0042a430's relaxed list for what is left
+		if count <= 0:
+			break
+		var cands: Array[Vector2i] = []
+		for y in level.height:
+			for x in level.width:
+				if _mine_candidate(x, y, home, relaxed):
+					cands.append(Vector2i(x, y))
+		while count > 0 and not cands.is_empty():
+			var i := randi() % cands.size()                 # FUN_0041d3d0
+			var t := cands[i]
+			cands.remove_at(i)                              # cross the candidate off
+			var at := Vector2(t.x * pack.tile_size_px + (randi() % 25) + 6, t.y * pack.tile_size_px + (randi() % 25) + 6)
+			if Water.class_at(level, pack, at) == 2:   # FUN_00409e30 refuses deep water
+				continue
+			_on_mine_dropped(at, null)
+			count -= 1
+
+func _mine_candidate(x: int, y: int, home: Vector2i, relaxed := false) -> bool:
+	if level.get_coastal_id(x, y) != 0:
+		return false
+	if not (x <= home.x - 2 or x >= home.x + 2 or y <= home.y - 2 or y >= home.y + 2):
+		return false                                        # inside the box around home
+	var art := level.get_art_id(x, y) & 0x7F
+	if (art & 8) != 0 or art >= 0x54:
+		return false
+	if art >= 0x49:
+		return true                                         # 0x49-0x53: always
+	if art != 3 and art != 0 and art < 0x34:
+		return false                                        # not a land art
+	if relaxed:   # FUN_0042a430 with its last argument 0: any such land tile
+		return true
+	for d in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+		...
+		var na := level.get_art_id(n.x, n.y) & 0x7F
+		if na > 0x48 and na < 0x5A:                         # a road-side neighbour
+			return true
+	return false
+```
+
+When `FUN_00409e30` refuses a spot in deep water, the port still crosses the candidate off but does not count the
+mine, so another candidate supplies it. Whether the original counts it was not read.
 
 `M` in the 204 levels is 0 (none), 255 (default) or a count (RFMAP040: 25). Applied in `MatchController._place_start_mines`. Checked by `tools/tests/start_mines.gd`: RFMAP001 and 002 none (LEVL 0 and 1), RFMAP040 25, RFMAP100
 (LEVL 8) 32.

@@ -20,6 +20,35 @@ with defaults `T 3, J 8, A 3, H 3, M 0xff, unk4 0xff` and limits `T, A, H < 10`,
 `J` = Jeeps, `A` = MSVs (by position; the letter itself is not explained), `H` = Helicopters: **the number of vehicles of each type the player has for the level** (level 1 uses the defaults: 3, 8, 3, 3).
 `M` is a separate count (`FUN_0042a030(M)` at match start, or a level-derived count when `M` is `0xff` and the level's `LEVL` is above 5): **not the mine reserve**; what it spawns is untraced.
 
+*In the port* the level converter reproduces the parser's layering (defaults, then the filename's brackets, then
+the chunk), and the match start fills each player's stock from it. Which key a type reads (`T`, `J`, `A`, `H`) is
+in the pack's roster ([document 105](105-worked-example-per-map-vehicle-rosters-and-level-override-json)), not in
+code:
+
+```python
+# tools/convert_rfm.py
+VHCL_DEFAULTS = {"A": 3, "H": 3, "J": 8, "T": 3, "unk4": 0xFF, "M": 0xFF}
+
+def resolve_vhcl(filename, vhcl_payload, mode_byte):
+    """Layer defaults -> filename brackets -> VHCL chunk, matching FUN_00413f00."""
+    values = dict(VHCL_DEFAULTS)
+    ...
+    if values["M"] == 0xFF and mode_byte == 2:      # if (M == 0xff && players == 2) M = 0
+        values["M"] = 0
+```
+
+```gdscript
+# game/match_controller.gd, a player's slot at match start
+var vp: Dictionary = level.vehicle_params
+ps.stock = []
+ps.stock.resize(pack.vehicle_order.size())
+ps.stock.fill(0)
+for entry in pack.roster_for(level):
+	var t := pack.vehicle_index(String(entry.get("id", "")))
+	if t >= 0:
+		ps.stock[t] = int(vp.get(String(entry.get("stock_key", "")), int(entry.get("default_stock", 0))))   # DAT_00443030 + type
+```
+
 ## Step 2: what spends and returns them
 
 The per-player bytes at `+0xb8 .. +0xbb` are those four counts. Three sites (found with `FindDispOps.java 0x401000 0x440000 "0xb8]"`):
@@ -31,6 +60,29 @@ The per-player bytes at `+0xb8 .. +0xbb` are those four counts. Three sites (fou
 
 The creation code also gives an MSV `min(reserve, 10)` mines from the reserve byte `+0xbc` (`0x40ba61`: `puVar1[0x10] = min(reserve, rec[+0x1dc])`, reserve `-=` that), and the reserve is initialised to 0 (`0x4095e7`): so in the
 original an MSV's mines may come from that reserve, filled by returning MSVs (and, probably, pick-up crates, `0x42f1bb` context). **The port keeps giving an MSV its full 10 mines** (untraced choice) until the reserve's other writers are read.
+
+*In the port*:
+
+```gdscript
+# game/match_controller.gd
+func _take_stock(ps: PlayerSlot, t: int) -> bool:      # creating a vehicle: if (stock != 0xff && stock != 0) stock--
+	if t < 0 or t >= ps.stock.size():
+		return true   # not a roster vehicle (a mod's extra definition): no stock to count
+	if ps.stock[t] == 255:
+		return true
+	if ps.stock[t] <= 0:
+		return false
+	ps.stock[t] -= 1
+	return true
+
+func _return_stock(ps: PlayerSlot, t: int) -> void:    # docking: if (stock != 0xff) stock++
+	if t >= 0 and t < ps.stock.size() and ps.stock[t] != 255:
+		ps.stock[t] = mini(ps.stock[t] + 1, 254)
+```
+
+The `mini(..., 254)` keeps a returned vehicle from turning a count into "unlimited". That is the port's own guard:
+the original's byte would wrap at 255. The lost condition was later found to count Jeeps, not all four bytes
+([document 95](95-worked-example-after-the-skull-the-choice-and-the-loss)).
 
 ## Step 3: the panel element
 

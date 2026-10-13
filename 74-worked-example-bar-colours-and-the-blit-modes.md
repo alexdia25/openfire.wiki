@@ -31,6 +31,31 @@ the rectangle with that index. The layout of the table (`{0, rgb555}` per entry,
 `(237, 0, 0)` and the flash colour `(136, 0, 0)`; empty part `(32, 32, 32)`. Ammunition: `(112, 108, 0)`, `(109, 55, 32)`, `(127, 21, 21)`, `(136, 0, 0)`. (The palette has few reds and browns, so the nearest match is coarse: an ammunition bar really is a dull olive.)
 `game/hud_panel.gd` uses them. This removes the "unverified colour format" entry from the untraced list.
 
+The conversion as the in-game importer does it (`build_pack.py` has the same lines). `runtime` is the palette of
+document 20: ten black slots, then the shared PLUT:
+
+```gdscript
+# importer/pack_builder.gd
+var nearest := func(word: int) -> Array:   # document 74: the game's 15-bit -> palette conversion (0xf8 masks)
+	var r := (word >> 7) & 0xF8
+	var g := (word >> 2) & 0xF8
+	var bl := (word << 3) & 0xF8
+	var best: Array = runtime[0]
+	var best_d := 1 << 30
+	for c in runtime:
+		var d := (int(c[0]) - r) ** 2 + (int(c[1]) - g) ** 2 + (int(c[2]) - bl) ** 2
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
+...
+hp["fuel_rgb"] = fuel
+hp["ammo_rgb"] = ammo
+```
+
+The distance is the port's: a plain sum of squared differences. The metric `GetNearestPaletteIndex` uses was not
+looked into. For these nine words the result has not been checked against a frame of the original.
+
 ## The other modes seen (not needed yet)
 
 Cases 9 and 6 draw a cel through the panel's own path (`FUN_00410600` with a per-cel byte), cases 0xb / 0xf (`FUN_00410780`) and 0xe (`FUN_00410290`) are further variants. The radar ping and the bracket cursor use some of them; not read.
