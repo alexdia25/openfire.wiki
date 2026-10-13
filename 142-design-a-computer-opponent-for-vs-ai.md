@@ -2,11 +2,33 @@
 
 **Question:** issue [#77](https://github.com/alexdia25/openfire/issues/77): the Multiplayer stage select offers *vs AI* (`GameSettings.versus_human = false`, [document 139](139-worked-example-split-screen)). How would we build a somewhat realistic computer opponent for it, with skill levels to follow later?
 
-**The computer players series:** this document is the plan. [Document 143](143-computer-players-1-what-a-computer-player-is-and-how-it-plugs-in) explains what a computer player is and how it plugs in where a person would be; [document 144](144-computer-players-2-the-brain) explains the brain, what it decides each tick, and where the later layers go. Each later phase gets its own document.
+**The computer players series:** this document is the plan. [Document 143](143-computer-players-1-what-a-computer-player-is-and-how-it-plugs-in) explains what a computer player is and how it plugs in where a person would be; [document 144](144-computer-players-2-the-brain) explains the brain, what it decides each tick, and where the later layers go; [document 145](145-computer-players-3-navigation) explains navigation (phase 2). Each later phase gets its own document.
 
 **This is a design document, not a trace.** [Document 113](113-worked-example-the-originals-computer-opponents) established that the original has no computer-driven vehicle, so nothing here comes from `RFIRE.BIN`. Everything below is a **port feature** (label `future`). What *is* traced are the rules the opponent has to play by: stock and respawn ([135](135-worked-example-two-player-endings-the-skulls-icons-and-the-per-player-block), [140](140-worked-example-the-two-player-rules)), the flag ([57](57-worked-example-flag-and-match-end)), terrain ([94](94-worked-example-terrain-passability-and-the-jeeps-road-following), 62) and the vehicles' numbers.
 
 It builds on the two-player roadmap of [#72](https://github.com/alexdia25/openfire/issues/72): steps 1-4 (per-player state, input per player, split-screen views, the two-player rules; documents 138-140) already give a second player everything the opponent needs. The opponent becomes **a second player whose controller is a program**.
+
+## The input word
+
+The whole design turns on one idea from the original, so here it is first.
+
+**The input word is one number per player per tick that says which controls are down.** It has one bit per control:
+
+| Bits | Controls |
+|---|---|
+| directions | up, down, left, right |
+| buttons | A, B, C |
+| shoulders | L, R (turn the Tank's turret, bank the Heli) |
+
+The original builds it each tick from the keys and joystick inputs bound to each control (`FUN_0041b890`, [document 137](137-worked-example-the-controls-keys-joysticks-and-the-config-program)). The port does the same (`PlayerControls`, `InputWord`, [document 138](138-worked-example-input-per-player)).
+
+**A vehicle never reads keys, only the word.** Each tick it compares this tick's word with the last one (`InputWord.decode`, the original's `FUN_0042ce40`) and gets:
+- the throttle (forward, back, or neither) and the turn (left, right);
+- for each button, whether it was just **pressed** (down now, up before), is **held**, or was just **released**.
+
+What a button does depends on the vehicle: A fires the Tank's cannon, the Jeep's B is swim mode, and so on (the vehicle definitions' `buttons`). Some actions need a fresh press, such as the Jeep's missile, confirming the vehicle choice, or docking. So a control held down acts once, and pressing again needs a tick with it up in between.
+
+**So to drive a vehicle, a program only has to produce the right bits each tick.** A person's word comes from keys; a computer player's comes from code. From the word onwards, both go through exactly the same game code. That is what lets a computer player plug in where a person would be. [Document 143](143-computer-players-1-what-a-computer-player-is-and-how-it-plugs-in) follows one tick of it step by step.
 
 ## The answer, up front
 
