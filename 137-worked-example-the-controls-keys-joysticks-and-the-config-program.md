@@ -74,6 +74,22 @@ Joystick defaults (`FUN_0041ca40`; the value is a **joystick input code**, Step 
 | Bank Left / Bank Right | 9 / 10 | 9 / 10 | `0x15 / 0x16` |
 | Forward / Reverse / Left / Right | 3 / 0 / 1 / 2 | 3 / 0 / 1 / 2 | `0xf / 0xc / 0xd / 0xe` |
 
+*In the port* (built in [document 138](138-worked-example-input-per-player)) the defaults are the pack's
+`input/controls.json`, written by both importers. `PlayerControls.DEFAULTS` holds the same sets for a pack without
+one. The two-player sets are these keys; the one-player set's keys are a port choice:
+
+```gdscript
+# game/player_controls.gd
+const DEFAULTS := {
+	"one_player": {"up": ["ui_up", "joy:3"], "down": ["ui_down", "joy:0"], "left": ["ui_left", "joy:1"], "right": ["ui_right", "joy:2"],
+		"a": ["ui_accept", "joy:4"], "b": ["Z", "joy:5"], "c": ["X", "joy:6"], "l": ["Q", "joy:9"], "r": ["E", "joy:10"]},
+	"two_player_1": {"up": ["W", "joy:3"], "down": ["S", "joy:0"], "left": ["A", "joy:1"], "right": ["D", "joy:2"],
+		"a": ["H", "joy:4"], "b": ["J", "joy:5"], "c": ["K", "joy:6"], "l": ["Q", "joy:9"], "r": ["E", "joy:10"]},
+	"two_player_2": {"up": ["Kp 8", "joy:15"], "down": ["Kp 5", "joy:12"], "left": ["Kp 4", "joy:13"], "right": ["Kp 6", "joy:14"],
+		"a": ["Kp Subtract", "joy:16"], "b": ["Kp Add", "joy:17"], "c": ["Kp Enter", "Enter", "joy:18"], "l": ["Kp 7", "joy:21"], "r": ["Kp 9", "joy:22"]},
+}
+```
+
 ## Step 4: what a joystick binding can be
 
 `FUN_0041cb00(code)` (`DecompileMany.java 0x0041cb00 0x0041cb01`) answers "is this joystick input pressed?" for 24 codes, so each joystick slot can name an input of **either** joystick:
@@ -85,6 +101,34 @@ Joystick defaults (`FUN_0041ca40`; the value is a **joystick input code**, Step 
 | `8, 9, 10, 11` | `0x14-0x17` | the hat (point-of-view): 18000 (down), 27000 (left), 9000 (right), 0 (up), only on a device that reports one (`caps & 0x30`) |
 
 Everything is digital: a stick past the threshold is a pressed direction. Which joystick a player uses is **not fixed by the player number: it is whatever codes the player's set holds** (the defaults give player 1 joystick 0 and player 2 joystick 1). `FUN_0041c2e0` asks Windows once per game start (`joyGetDevCapsA(0 and 1)`, then `joyGetPosEx`): a joystick that fails either is marked absent (`DAT_00480ee0` / `ee4` = 0), and `FUN_0041b890` skips an absent device, so a game with no pad just sees no joystick bits. Nothing watches for a pad plugged in later.
+
+*In the port* `FUN_0041cb00` is `PlayerControls.joy_input_down`. Joystick n is the n-th connected Godot joypad, its
+buttons 1-4 Godot's buttons 0-3 and its hat Godot's d-pad, and pads are looked up every frame rather than once a
+game (port choices, in the class's header):
+
+```gdscript
+# game/player_controls.gd
+## A stick direction counts once past a quarter of the axis range from its end (FUN_0041cb00: min + range / 4, max - range / 4).
+const STICK_THRESHOLD := 0.5
+const HAT_BUTTONS := [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP]
+
+static func joy_input_down(code: int) -> bool:
+	if code < 0 or code > 23:
+		return false
+	var pads := Input.get_connected_joypads()
+	var stick := code / 12                         # 0-11 joystick 0, 12-23 joystick 1
+	if stick >= pads.size():
+		return false                               # absent: no joystick bits
+	var dev: int = pads[stick]
+	var k := code % 12
+	match k:
+		0: return Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y) > STICK_THRESHOLD    # back
+		1: return Input.get_joy_axis(dev, JOY_AXIS_LEFT_X) < -STICK_THRESHOLD   # left
+		2: return Input.get_joy_axis(dev, JOY_AXIS_LEFT_X) > STICK_THRESHOLD    # right
+		3: return Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y) < -STICK_THRESHOLD   # forward
+		4, 5, 6, 7: return Input.is_joy_button_pressed(dev, k - 4)              # buttons 1-4
+		_: return Input.is_joy_button_pressed(dev, HAT_BUTTONS[k - 8])          # the hat
+```
 
 ## Step 5: keyboard and joystick are ORed, there is no device choice
 
@@ -99,6 +143,39 @@ Everything is digital: a stick past the threshold is a pressed direction. Which 
 ```
 
 `ESI |= EBX` at `0x41ba4b`: **a key press and a joystick press both set the same bit.** Then for the two direction pairs (`0x30000000` left/right, `0xc0000000` up/down) it also sets the analog bytes (`OR ESI,0xff` / `0xff00`) so the digital word also reads as a full stick deflection. Nothing in the dialogs or the code selects "keyboard" or "joystick" for a player.
+
+*In the port* `FUN_0041b890` is `PlayerControls.read_word`. A control's bit is set when any of its bindings is
+down, key or joystick:
+
+```gdscript
+# game/player_controls.gd
+func read_word() -> int:
+	var w := 0
+	for control in bindings:
+		var bit: int = InputWord.CONTROLS.get(control, 0)
+		if bit != 0 and _down(bindings[control]):
+			w |= bit                                   # ESI |= EBX: either device sets the same bit
+	return w
+
+func _down(names: Array) -> bool:
+	for name in names:
+		var n := String(name)
+		var joy := n.begins_with("joy:")
+		if device != "both" and joy != (device == "pad"):   # a two-player set reads only its player's device (a port choice: the original ORs both)
+			continue
+		if joy:
+			if joy_input_down(int(n.substr(4))):
+				return true
+		elif InputMap.has_action(n):
+			if _action_down(n):
+				return true
+		elif _keys.has(n) and (Input.is_key_pressed(_keys[n]) or Input.is_physical_key_pressed(_keys[n])):
+			return true
+	return false
+```
+
+A one-player game ORs both devices as the original does. In a two-player game each player picks one device: a
+choice the user made for the port (2026-10-12), not the original's rule.
 
 ## Step 6: what the three fire buttons do, per vehicle
 
@@ -137,7 +214,12 @@ The word is turned into the vehicle's flags by one of two decoders, chosen per p
 
 ## Applied in the port
 
-Nothing is built; issue [#121](https://github.com/alexdia25/openfire/issues/121) is the work. The data it should read, as a pack file (`input/controls.json`; the shape is a plan, the values are Steps 2-4 with joystick codes in decimal):
+**Since built** ([document 138](138-worked-example-input-per-player), issue #113; the port code is quoted under
+Steps 3-5 above). The pack file below kept its name, but its shape changed: the controls are the input word's names
+(`a`, `b`, `c`, `l`, `r`, `up` ...), and each control lists its key and joystick bindings together. The plan as
+first written:
+
+> Nothing is built; issue [#121](https://github.com/alexdia25/openfire/issues/121) is the work. The data it should read, as a pack file (`input/controls.json`; the shape is a plan, the values are Steps 2-4 with joystick codes in decimal):
 
 ```json
 {

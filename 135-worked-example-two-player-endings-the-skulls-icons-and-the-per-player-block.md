@@ -77,6 +77,62 @@ flowchart TB
 
 **The draw.** Winner -1 is not 0 or 1, so `FUN_004225d0`'s end handler skips the ribbon and goes straight to its last fade and the front end ([document 92](92-worked-example-what-happens-after-the-flag-comes-home), states 0 and 6). The Hall of Fame counts any winner other than 0 or 1 as a draw ([document 133](133-worked-example-the-hall-of-fame)).
 
+*In the port* `FUN_0040b260` is `MatchController.death_outcome`. Which type carries the flag comes from the vehicle
+definitions (`flags.carries_flag`), not from type number 1:
+
+```gdscript
+# game/match_controller.gd
+func _carriers(ps: PlayerSlot) -> int:
+	var n := 0
+	for t in ps.stock.size():
+		if bool(pack.vehicle_value(t, "flags.carries_flag", false)) and ps.stock[t] != 0:
+			n += 1                                         # the Jeep stock byte
+	var v := ps.vehicle
+	if v != null and is_instance_valid(v) and v.alive and v.carries_flags():
+		n += 1                                             # ... + 1 for a live Jeep
+	return n
+
+func death_outcome(ps: PlayerSlot) -> int:
+	if _carriers(ps) > 0:
+		return 3
+	if players < 2:
+		return 0
+	var other: PlayerSlot = null
+	for o in slots:
+		if o != ps:
+			other = o
+	if other == null or _carriers(other) == 0:
+		return 0
+	for c in ps.stock:
+		if c != 0:
+			return 2
+	return 1
+```
+
+and phase 4 (`0x4188c0`) uses it as the caller above does:
+
+```gdscript
+# game/match_controller.gd, the death phases
+elif ps.death_phase == 4:
+	ps.skull_timer_raw += SKULL_TIMER_RATE_RAW
+	ps.row_fade = minf(ps.row_fade + ROW_FADE_PER_TICK, 1.0)
+	if ps.skull_timer_raw > 0x3bffff:
+		var outcome := death_outcome(ps)
+		if outcome == 0:
+			ps.death_phase = 0
+			_end_without_winner()                          # FUN_0040b370(-1)
+			return
+		if outcome == 1:
+			ps.death_phase = 6                             # 0x418a50
+			ps.skull_timer_raw = 0x3bffff
+			ps.out_ticks = 0.0
+			ps.row_fade = 1.0
+			return
+		ps.skull_timer_raw = 0                             # +0xd8 = 0
+		ps.skull_alpha = 1.0
+		ps.death_phase = 5                                 # 0x4189a0
+```
+
 ## Step 2: the player who is out, `0x418a50` → `0x418af0` → `0x418c70`
 
 ```c
@@ -98,6 +154,27 @@ if (+0x3b > 0) { FUN_00418b50(state); +0x3b--; }
 `FUN_00418b50` draws the darkening, then the skull, and then **four vehicle icons in a 2 x 2 grid, each crossed out**. The cels come from `0x449378` = 2104, 2114, 2120, 2109 (Tank, MSV, Heli, Jeep). Their offsets are the bytes at `0x449388` = (8, 0), (36, 0), (8, 16), (36, 16). The grid's origin is the view position plus (-35, 10) (`0x4492f8`, `0x4492fc`) plus half the skull cel's height (cel 2126's `+0x40`). The cross is cel 2125 at (+4, +7) from each icon (`0x4492f0`, `0x4492f4`). `FUN_00418b50` also sets `+0xd8 = 0`, which turns off the ordinary icon row (Step 3).
 
 *Translation* (**corrected in [document 140](140-worked-example-the-two-player-rules)**: none of these three handlers draws the world, so the half does not come back to life): the brightness goes back to full, but the view is already black from phase 3 and is not drawn again, so it stays black under the laughing skull for 50 ticks. Then the four crossed-out vehicle types appear under the skull for another 50 ticks, and after two more frames the handler draws nothing: that picture stays, frozen, and the player stays out until the match ends, either when the other player brings the flag home or when that player also runs out of Jeeps (a draw).
+
+*In the port* the three handlers are phases 6 to 8 of the same state machine. `DeathSkullView` draws the darkened
+view, the skull and, from phase 7, the crossed grid (`out_grid` in the pack's `ui/death_skull.json`):
+
+```gdscript
+# game/match_controller.gd, the death phases
+if ps.death_phase == 6 or ps.death_phase == 7:
+	# 0x418a50 (phase 6, 50 ticks) and 0x418af0 (phase 7, 50 ticks), then 0x418c70 (phase 8): the player is out. The view is not drawn again
+	# (none of the three calls FUN_00408d60), so it stays black under the skull, and the crossed grid of the four types appears with phase 7;
+	# phase 8 leaves the last picture until the match ends (document 140).
+	ps.out_ticks += 1.0
+	if ps.out_ticks >= OUT_PHASE_TICKS:
+		ps.out_ticks = 0.0
+		ps.death_phase += 1
+		ps.skull_timer_raw = 0   # FUN_00418b50: +0xd8 = 0 (the row goes; the mouth table's entry 0 is frame 1 as well)
+		if ps.death_phase == 8 and not ps.ai and _people_in_play() == 0:
+			_end_people_out()
+	return
+if ps.death_phase == 8:
+	return
+```
 
 ## Step 3: the ordinary skull's icon row (document 88's open item)
 
@@ -136,6 +213,40 @@ The footage agrees. After a Jeep dies, the row shows small blue Jeeps with the f
 
 **Registry:** the row's table is in type order, which names all four icons from the code. Cel 2120 was `decoration.camo_swatch.130` (a visual guess) and is now `ui.icon.vehicle_mini.heli`. 2104, 2109 and 2114 keep their ids and are marked `code_verified`. The registry was hand-edited, with a matching `put()` block in `classify_batch2.py`, and the dev pack was rebuilt.
 
+*In the port* the row is `DeathSkullView._draw_row`, with the table at `0x449308` as the pack's `icon_row`
+(`by_type`). `ps.start_stock` is the block's starting count, `ps.stock` what is left:
+
+```gdscript
+# game/death_skull_view.gd
+func _draw_row(below: Vector2, u: float) -> void:
+	var cfg: Dictionary = mc.pack.death_skull_data.get("icon_row", {})
+	var types: Array = cfg.get("by_type", [])
+	var t := ps.dead_type                                     # +0x3a
+	if t < 0 or t >= types.size() or t >= ps.start_stock.size():
+		return
+	var row: Dictionary = types[t]
+	var n := mini(ps.start_stock[t], int(cfg.get("max", 8)))  # min(block[... + t], 8)
+	var left := ps.stock[t]                                   # +0xb8 + t
+	var per_row := int(cfg.get("per_row", 4))
+	var dx := float(row["dx"])
+	var y := below.y + float(row["y"]) * u
+	var k := n   # counts down as the icons are drawn: icon k is crossed when it is no longer in stock (`left <= k`)
+	while n > 0:
+		var c := mini(n, per_row)
+		n -= c
+		var x := below.x - dx * c * 0.5 * u                   # each row centred
+		for i in c:
+			k -= 1
+			_icon(String(row["sprite"]), Vector2(x, y), u, ps.row_fade)
+			if left != 255 and left <= k:
+				_cross(Vector2(x, y), u, ps.row_fade)         # cel 2125 at the row's cross offset
+			x += dx * u
+		y += float(row["dy"]) * u
+```
+
+The `left != 255` test is the port's: an unlimited count (document 73's 255) would otherwise cross every icon. The
+original's code has no such test.
+
 ## Step 4: the ribbon covers the whole screen
 
 `FUN_004225d0(winner)` replaces the game's per-tick handler (`PTR_LAB_00449510 = 0x4222a0`) and fades the **screen** (`FUN_0042fdd0(0, 1000)`). The ribbon is then placed by screen width, `x = (screen_w - bitmap_w) / 2`, `y = 180` (document 92). No view, view rectangle or player count is involved. **The same full-screen ribbon follows a two-player win.** The footage shows the ribbon alone on a black picture after a win. Because the stream is edited this only supports the code; it doesn't prove anything on its own.
@@ -164,6 +275,16 @@ and the bytes in the image (`DumpDwords.java 0x443010 10`):
   **Correction (while building issue #118):** the one-player setup writes `MOV byte ptr [0x48c93c], 0` at `0x4095e7`, right after the copy. That is player 0's `+0xbc`, so **one player starts with 0 and two players with 30 each**; the two-player setup (`FUN_004096f0`) has no such write. Document 73 had the `0x4095e7` write right. The camera struct's `+0xbc = 0` that document 75 found is a different write, in `FUN_00416cb0`. That closes document 75's "where the reserve starts is not found".
 - `+0xb0..+0xb3`, the input-device bytes (document 113), are 0, the keyboard decoder, in the image. What writes them for a joystick player is not found by address; it would have to go through a pointer.
 - The skull's icon row reads the **starting** count from this block (`0x418714`), while the struct's `+0xb8` holds what is left.
+
+*In the port* the reserve's start is pack data, written by both importers into `vehicles/roster.json` and read
+by `Pack.mine_reserve_start(players)` when a match starts:
+
+```python
+# tools/build_pack.py (importer/pack_builder.gd has the same constant)
+# Each player's starting mine reserve by player count (document 135): the per-player block at 0x443010 holds 30 (+0xbc), which the
+# two-player setup keeps; the one-player setup zeroes it (0x4095e7).
+ORIGINAL_MINE_RESERVE = {"1": 0, "2": 30}
+```
 
 ## Step 6: the view box
 
