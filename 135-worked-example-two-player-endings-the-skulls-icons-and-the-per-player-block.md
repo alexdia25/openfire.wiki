@@ -46,6 +46,25 @@ if (r == 1) { +0xd8 = 0x3bffff; handler = 0x418a50; +0xbc = 0x10000; +0xcc = -0x
 else        { +0xd8 = 0; +0xbc = 0x10000; handler = 0x4189a0; }   // phase 5: fade the skull, choose a vehicle
 ```
 
+![FUN_0040b260's answers: 3 with a Jeep; 0 with one player and no Jeep, or when neither player has one; 1 when the other has a Jeep and this player has nothing left; otherwise 2](images/135-who-is-still-in.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  A(["FUN_0040b260(player), skull phase 4"]) --> J{"this player has a Jeep?<br/>(stock, or driving one)"}
+  J -- yes --> R3["3: choose a vehicle again<br/>(phase 5)"]
+  J -- no --> P{"two players?"}
+  P -- no --> R0["0: FUN_0040b370(-1)<br/>the match ends, winner -1"]
+  P -- yes --> O{"the other player<br/>has a Jeep?"}
+  O -- no --> R0
+  O -- yes --> S{"this player's four<br/>stock bytes all 0?"}
+  S -- yes --> R1["1: out until the match ends<br/>(0x418a50)"]
+  S -- no --> R2["2: choose a vehicle again,<br/>to defend or hunt the Jeep"]
+```
+
+</details>
+
 *Translation:* the flag can only be carried home by a Jeep ([document 57](57-worked-example-flag-and-match-end)), and the rule follows from that:
 
 | case | answer | what happens |

@@ -41,6 +41,43 @@ way the roster and side-colour overrides already work, 2.7.3 step 6) names which
 calls straight through to whatever comes next. None of Return Fire's own levels define any of these, so this is the
 path exercised in practice today.
 
+The states and the moves between them, as `GameFlow` first shipped them:
+
+![GameFlow's states: title, main menu, settings, multiplayer, level select, intro, level, outro and mission failed, with the mid-level overlay returning to the same level](images/109-game-flow.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+stateDiagram-v2
+  [*] --> Title
+  Title --> MainMenu: Start
+  MainMenu --> LevelSelect: Campaign
+  MainMenu --> Multiplayer
+  MainMenu --> Settings
+  Multiplayer --> MainMenu: Back
+  Settings --> MainMenu: Back
+  LevelSelect --> MainMenu: Back
+  LevelSelect --> Intro: level chosen
+  Intro --> Level: done, or none named
+  state Level {
+    [*] --> Playing
+    Playing --> MidLevel: trigger_mid_level
+    MidLevel --> Playing: unpaused
+    Playing --> WinScreen: match_over
+    Playing --> LossScreen: out_of_vehicles
+  }
+  WinScreen --> Outro: Enter (continue_pressed)
+  LossScreen --> MissionFailed: Enter (continue_pressed)
+  Level --> LevelSelect: Escape, or load failed
+  Outro --> LevelSelect: done, or none named
+  MissionFailed --> LevelSelect: Back
+```
+
+</details>
+
+The death sequence (the skull, the hangar reopening) never leaves `Playing`, and the win and loss screens are the
+level's own ribbon and banner, still inside the Level state until Enter is pressed (Step 4).
+
 ## Step 3: two things the user corrected once this was up
 
 **"Death Screen" is not a state.** It already lives entirely inside the Level state -- `MatchController`'s death

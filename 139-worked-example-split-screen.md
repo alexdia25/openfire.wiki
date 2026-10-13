@@ -54,6 +54,25 @@ else       { one player: view (0, 0, 320, 240); two: (0, 0, 156, 240) and (164, 
 | Player 0's panel / player 1's panel | (14, 162) / (165, 162) | `FUN_00412ad0(2)`, document 66 |
 | The view offsets | (8, 12) / (-8, 12) | `FUN_00416ab0`, document 134 |
 
+![The two-player screen: two 156 x 149 views with an 8 x 150 bar between them, and the 92-row strip below holding the two panels at (14, 162) and (165, 162)](images/139-two-player-screen.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  subgraph top["the 320 x 240 picture: the views"]
+    direction LR
+    v0["player 0's view<br/>156 x 149 at (0, 0)<br/>view offset (8, 12)"] ~~~ bar["bar 2PMSCR<br/>8 x 150<br/>at (156, 0)"] ~~~ v1["player 1's view<br/>156 x 149 at (164, 0)<br/>view offset (-8, 12)"]
+  end
+  subgraph strip["the strip: 2PBSCRL.RFA, 320 x 92 at y 148"]
+    direction LR
+    p0["player 0's panel<br/>at (14, 162)"] ~~~ p1["player 1's panel<br/>at (165, 162)"]
+  end
+  top ~~~ strip
+```
+
+</details>
+
 ## Applied in the port
 
 **The match** (`MatchController`, engine): with `players == 2` the level's side-0 spawn point is player 0's and its side-1 spawn point player 1's (whatever order the level lists them in), each a `PlayerSlot` with its own vehicle and controls, and no computer opponent. A level with one side's spawn point only plays as one player. The loops that meant "every vehicle" now use `all_vehicles()` (both players and any computer opponents), so the players hit, block and see each other; the radar's direction cursor points at the other side's vehicle.

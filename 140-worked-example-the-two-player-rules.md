@@ -60,6 +60,29 @@ So **a vehicle that drowns or runs out of fuel, when it was not a Jeep and the p
 
 The skull's frame while a player is out: `0x4188c0` leaves the mouth index at `0x3bffff`, entry 59 of the mouth table, which is **frame 1** (entries 53 to 59 are all 1), and `FUN_00418b50` sets it to 0, entry 0, frame 1 as well: the closed mouth throughout.
 
+Put together with documents 88 and 135, a death now runs like this:
+
+![After a death: the wreck's callback is FUN_0040b5a0 (always the skull) or FUN_0040b5c0 (drowned or out of fuel), which skips the skull when the player can go on and the dead vehicle was not a Jeep; otherwise the skull runs to phase 4 and FUN_0040b260 picks the end, the out phases, or the choice](images/140-after-a-death.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  W(["the wreck's wait ends"]) --> CB{"wreck flag<br/>0x1000000?"}
+  CB -- "destroyed by damage<br/>FUN_0040b5a0" --> SK
+  CB -- "drowned or fuel below 1<br/>FUN_0040b5c0" --> Q{"can go on (2 or 3)<br/>and not a Jeep?"}
+  Q -- yes --> F["0x418390: fade out<br/>about 14 ticks"]
+  Q -- no --> SK["the skull, phases 2-4<br/>(document 88)"]
+  SK --> R{"FUN_0040b260"}
+  R -- 0 --> E["match ends, winner -1<br/>(loss, or draw with two)"]
+  R -- 1 --> OUT["phases 6-8: out,<br/>frozen until the match ends"]
+  R -- "2 or 3" --> P5["phase 5:<br/>the skull fades"]
+  F --> CH(["FUN_00418290: the vehicle choice"])
+  P5 --> CH
+```
+
+</details>
+
 ## Step 3: the Drone's spawn refusal (#108)
 
 `FUN_0040aa90` (`DecompileMany.java 0x0040aa90`) picks the point on the chosen edge of the camping vehicle's rectangle, then:

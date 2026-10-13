@@ -31,6 +31,28 @@ The handler at `0x4222a0` is a seven-state machine (a jump table at `0x4225a8`, 
 | 5 | `FUN_004312c0` each tick until the sequence is over (`[0x44e0d0]` = 0) |
 | 6, 7 | a last fade to black (`0x42fdd0(0, 1000)`), then the handler ends with state -1 and `[0x48cd98] = 1` (back to the front end) |
 
+![The end-of-match handler 0x4222a0: state 0 sets up the ribbon and jingle, 1 waits for the fade to black and loads the ribbon, 2 fades up, 3 flushes the announcer, 4 starts the ribbon sequence, 5 runs it until the jingle ends, 6 and 7 fade to black and return to the front end; a winner that is not player 0 or 1 goes straight to state 6](images/092-end-of-match.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+stateDiagram-v2
+  direction TB
+  [*] --> S0: FUN_004225d0(winner)<br/>fade to 0 over 1000 ms
+  S0 --> S1: winner 0 or 1<br/>(FUN_00430620 picks the jingle)
+  S0 --> S6: any other winner (-1)
+  S1 --> S2: fade level 0,<br/>load the ribbon and its palette
+  S2 --> S3: fade up over 500 ms
+  S3 --> S4: announcer queue flushed
+  S4 --> S5: FUN_00431370,<br/>the ribbon sequence starts
+  S5 --> S5: ribbon drawn while<br/>the jingle plays
+  S5 --> S6: jingle over,<br/>the ribbon fades out over 500 ms
+  S6 --> S7: fade to black, 1000 ms
+  S7 --> [*]: state -1, back to the front end
+```
+
+</details>
+
 ## Step 2: the ribbon bitmaps and the jingle
 
 `FUN_00430620(winner, level_byte)` picks *what* to show, decompiled:

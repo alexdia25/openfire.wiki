@@ -93,6 +93,37 @@ and the per-team counter is decremented (and `DAT_0044e2c8` reset when the last 
 
 ## Step 4: what it does
 
+The whole life of a turret, from Steps 2 to 5. The four behaviours below are the inner states. Leaving the inner
+box (for any of the three reasons on the right) runs the end handler:
+
+![A turret's life: a turret tile drawn in an enemy vehicle's view becomes a Turret Gun object; WAIT for 0-255 ticks, TRACK and FIRE until the vehicle is gone, RETURN to rest; the object is removed after 301 undrawn ticks, at no behaviour, or at 0 hit points, and the end handler gives the tile back or destroys it](images/114-turret-life.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+stateDiagram-v2
+  direction TB
+  [*] --> Tile: ids 49 / 50,<br/>5 hit points
+  Tile --> Object: drawn in the view of<br/>an other-team vehicle (FUN_004321b0)
+  state Object {
+    [*] --> WAIT
+    WAIT --> TRACK: random 0-255 ticks over
+    TRACK --> FIRE: lined up, under 192 units,<br/>cooldown over
+    FIRE --> TRACK: projectiles 3 (+ 4),<br/>next shot in 60 ticks (30)
+    TRACK --> RETURN: target gone
+    RETURN --> [*]: at rest, behaviour = 0
+  }
+  Object --> EndHandler: behaviour 0, or 301 ticks undrawn,<br/>or hit points 0
+  EndHandler --> Tile: hit points left,<br/>a turret tile again
+  EndHandler --> Grass: none left, 255 damage,<br/>id 60 with an explosion
+  Grass --> [*]
+```
+
+</details>
+
+Each frame the object is drawn, the same draw callback resets its age to 0, so the 301-tick limit only runs out
+once no view shows it.
+
 The first behaviour (`+0x1c`) is **WAIT**, `FUN_00431ce0`:
 
 ```c

@@ -47,6 +47,31 @@ static func button(state: int, name: String) -> int:   # FUN_0040b980's shift: t
 		"c": return (state >> 6) & 0xE0
 ```
 
+From the keys to the vehicle, in the original and in the port (the names in brackets are the port's, after this
+document):
+
+![The input path: a player's key and joystick bindings are ORed into one input word, FUN_0042ce40 decodes it against the last tick's word into throttle, turn, shoulder bits and a press, hold and release triple per button, and FUN_0040b980 calls the vehicle record's A, B and C handlers](images/138-input-path.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  K["keys of the player's binding set<br/>(input/controls.json: one_player,<br/>two_player_1, two_player_2)"] --> OR
+  J["joystick codes, 24 kinds<br/>(FUN_0041cb00)"] --> OR
+  OR["ORed per control into the word<br/>(PlayerControls)"] --> W[("input word this tick<br/>+ last tick's word")]
+  AI["a computer player's word<br/>(AIControls, document 143)"] -.-> W
+  W --> D["FUN_0042ce40<br/>(InputWord.decode)"]
+  D --> M["forward / back / neither,<br/>left, right, shoulders"]
+  D --> T["A: 0x20 / 0x40 / 0x80<br/>B: 0x100 / 0x200 / 0x400<br/>C: 0x800 / 0x1000 / 0x2000<br/>press / hold / release"]
+  M --> V["FUN_0040b980, the vehicle's tick<br/>(Vehicle)"]
+  T --> V
+  V --> HA["A handler, record +0x17c<br/>(buttons.a: fire)"]
+  V --> HB["B handler, +0x180, state shifted 3<br/>(buttons.b: raised / swim)"]
+  V --> HC["C handler, +0x184, state shifted 6<br/>(buttons.c: flag / mine / weapon toggle)"]
+```
+
+</details>
+
 ## Step 2: press or hold, per handler
 
 The first test of each handler (`DecompileMany.java` of the twelve handlers document 137 listed):

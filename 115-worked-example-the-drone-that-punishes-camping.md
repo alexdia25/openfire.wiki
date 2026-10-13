@@ -6,6 +6,33 @@
 
 **The Drone is an attack aircraft sent against a vehicle that stays on one tile for six seconds.** Every vehicle checks, each tick, whether it is still in the tile it started the tick in. After 360 ticks (5.76 s) in the same tile, and if fewer than 3 hostile gun turrets are visible in its view, the game spawns a Drone for the *opposing* team on the edge of a large rectangle around the vehicle (16 times a per-type extent in the vehicle record, so 512 units for a Tank), 50 units up. The Drone flies at the vehicle, turns hard when it has overshot, and strafes it with two alternating guns whenever it is lined up within 5 degrees and between 32 and 80 units away. One hit of 1.0 or more kills it. How many may exist per team comes from the level: `0` on difficulties 0-2, then 1, 2 or 3 as the difficulty rises, unless the level file says otherwise. Level 1 has none.
 
+The Drone end to end, from the camping check to its removal (Steps 2 to 7):
+
+![The Drone: a vehicle 360 ticks on one tile with fewer than 3 hostile turrets in view spawns one if the level's budget allows; it attacks, flying at the target and firing in passes; without a target it drifts until 60 ticks undrawn; a hit of 1.0 or more kills it](images/115-drone.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  C["each vehicle, each tick:<br/>still in the same tile?"] -- "no, or it fired:<br/>timer restarts" --> C
+  C -- "yes, for 360 ticks<br/>(timer restarts)" --> T{"under 3 hostile<br/>turrets in view?"}
+  T -- no --> C
+  T -- yes --> B{"a free record in<br/>the other team's pool?"}
+  B -- "no (the level's budget)" --> C
+  B -- yes --> S["FUN_0040a7b0: spawn on the<br/>rectangle's edge, 50 units up"]
+  S --> F["fly at the target: turn<br/>2.25 deg/tick if ahead,<br/>5.6 behind and far, 1.1 behind and close"]
+  F --> G{"within 5 deg,<br/>32-80 units,<br/>cooldown over?"}
+  G -- yes --> SH["fire type 0xb from one gun<br/>(+ tracer if a Heli),<br/>the other gun in 10 ticks"]
+  SH --> F
+  F -- "target died or docked" --> D["drift on momentum"]
+  D -- "60 ticks undrawn" --> R
+  F -- "hit of 1.0 or more" --> K["killed: explosion,<br/>wreckage"]
+  D -- "hit of 1.0 or more" --> K
+  K --> R(["removed: pool record freed,<br/>the last one stops the voice"])
+```
+
+</details>
+
 ## Step 1: the object
 
 The class tables are found by scanning for them (document 113, Step 2). The Drone's is `0x443838`, class 9, name `"Drone"` (string at `0x44305c`):

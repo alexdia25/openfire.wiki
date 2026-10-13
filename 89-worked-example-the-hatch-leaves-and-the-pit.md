@@ -50,6 +50,30 @@ undock object's second handler (`DisasmForce.java 0x42eea0 0x42efc0`):
 objects in range, then restores the tile (`(0x5b - (team == 0))`, art 90 / 91), creates the real vehicle (`FUN_0040b1c0`) and removes itself. So on **undock**: hold, release, the object rises from -32 to 0 at 0.3 a tick (about **107 ticks**), the tile is art 92 throughout, then
 the pad art returns. (Document 77 said the vehicle "appears in one step"; it does not.) On **dock** (`FUN_0042f110`) the tile goes to art 92 at once and the dock object sinks.
 
+The lift object's handlers in order. `FUN_0042ec50` runs each tick and calls whichever handler is current:
+
+![The undock lift object's handlers: 0x42ee50 starts the camera rig, 0x42eea0 waits for the hold to be released, 0x42ef20 rises from -32 to 0, then FUN_0042ec50's tail clears the pad, restores the art and creates the vehicle](images/089-lift-handlers.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  C(["FUN_0040b510: the confirm creates<br/>the lift object (class 0x44db40)"]) --> H1
+  H1["0x42ee50<br/>camera rig on the object, height 250<br/>(FUN_004161e0 / FUN_00416100: the swoop-in)"] --> H2
+  H2{"0x42eea0<br/>held flag +0x70 set?"} -- "yes: return 0, wait" --> H2
+  H2 -- "released by the confirm script<br/>(routine 0x417990)" --> OPEN["tile art = 0x5c (92, the pit surround)<br/>z = -32"]
+  OPEN --> H3["0x42ef20, every tick<br/>z += 19660 * dt (0.3 units a tick)<br/>handler answers 1: age +0x68 += dt"]
+  H3 -- "z below 0" --> H3
+  H3 -- "z reaches 0: handler = 0" --> T
+  T["FUN_0042ec50's tail<br/>clear class-10 objects within 20 units<br/>deliver a class-12 flag on the pad<br/>remove class-0x11 objects in range"] --> R["tile art = 0x5b - (team == 0)<br/>(90 / 91, the closed lid)"]
+  R --> V(["FUN_0040b1c0 creates the real vehicle<br/>the lift object removes itself"])
+```
+
+</details>
+
+The leaves are drawn from the same age: each sits `0.3 * age + 5` units from the centre (`19660 * age + 0x50000` in
+16.16), and they are not drawn once `0.3 * age` reaches 18 units (`0x120000`).
+
 ## Step 4: what the object draws, and the leaves (the part the first version missed)
 
 The class's drawing descriptor is `0x44dab0` (class table slot `+0x14`), and its `+4` pointer chains descriptors: `0x44dab0` (draw callback `0x42ebb0`) -> `0x44d8f8` (`0x42eae0`) -> `0x44d890` (`0x42ea10`). `DumpDwords.java` on the tables and `DisasmForce.java 0x42e9c0 0x42ec50`:

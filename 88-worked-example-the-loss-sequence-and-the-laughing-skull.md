@@ -46,6 +46,35 @@ straight to `0x418390` (the game-over handler) instead. That also settles someth
 | 4 | `0x4188c0` | `+0xd8 += 0x4ccc` (0.3) a tick, the mouth-table index; past `0x3bffff` (201 ticks) ask `FUN_0040b260` (any vehicle left?): none = `FUN_0040b370(-1)`, the match-end banner of document 57's machinery, at once |
 | 5 | `0x4189a0` | the skull fades out at `0x11eb` a tick (~15), then `FUN_00418290` installs `FUN_00417ad0`, the vehicle choice (document 76) |
 
+The same phases as a state machine, from the killing hit to the choice grid or the end of the match. Phase 4's
+question is [document 95](95-worked-example-after-the-skull-the-choice-and-the-loss)'s Jeep count:
+
+![The death sequence: the wreck lies 120 or 200 ticks, the skull spins in for 30 ticks, the view darkens over 50 ticks, Laugh, the mouth animates for 201 ticks, then FUN_0040b260 decides between the end of the match and the skull fading into the vehicle choice](images/088-death-phases.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+stateDiagram-v2
+  direction TB
+  state Ask <<choice>>
+  [*] --> Wreck: hp 0 or below (FUN_0040c460),<br/>wreck init queues the callback
+  Wreck --> SpinIn: after record +0x260,<br/>120 ticks, Heli 200<br/>(FUN_00418440)
+  SpinIn --> Darken: 30 ticks (0x4184d0)
+  Darken --> Mouth: fade 1310 a tick, 50 ticks to black,<br/>Laugh plays (0x418830)
+  Mouth --> Ask: mouth timer past 0x3bffff,<br/>201 ticks (0x4188c0)
+  Ask --> MatchEnd: 0, no Jeep left<br/>(document 135 has the two-player cases)
+  Ask --> TwoPlayer: 1, two players (0x418a50)
+  Ask --> FadeOut: otherwise
+  FadeOut --> Choice: about 15 ticks (0x4189a0),<br/>FUN_00418290
+  Choice --> [*]: the vehicle choice grid<br/>(FUN_00417ad0)
+  MatchEnd --> [*]: FUN_0040b370(-1)
+```
+
+</details>
+
+The drowning path (`FUN_0040cf90`) skips the skull: its callback `FUN_0040b5c0` checks the stock and may install
+`0x418390`, a plain fade that also ends in `FUN_00418290` and the choice grid.
+
 `0x418a50` / `0x418af0` / `0x418b50` are the two-player variants (they redraw the four vehicle-type icons); not traced.
 
 ## Step 4: the skull itself, `FUN_00418510`

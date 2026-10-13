@@ -43,6 +43,35 @@ art — never a crop of real extracted sprite art, even a small one.
 | Ghidra + JDK + the analysis project | `C:\Users\Alex\Documents\code\tools\` (not in this repo) |
 | Converter output | `build/` (gitignored, regenerate any time) |
 
+### From the original files to the pack
+
+Two importers build the same pack (`tools/tests/importer_parity_check.gd` checks that): the Python pipeline
+`tools/import_original.py`, used for RE work, and the in-game GDScript importer `importer/rf_importer.gd`, which is the
+one players run on first launch. Both write into `<pack>.partial` and swap it into place only when every step has
+worked:
+
+![The import pipeline: the install or CD image, through the converters for ART.CAR, the RFM levels and the SDT sounds, into the pack assembly with the tables dumped from RFIRE.BIN, then the extras, the music from the CD image, validation, and the swap into place](images/home-import-pipeline.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  SRC[("the player's own copy<br/>install folder, or the CD's .iso")] --> CAR & RFM & SDT
+  CAR["ART/ART.CAR: sprites<br/>convert_car.py<br/>RFCarDecoder"]
+  RFM["WORLDS/*.RFM: levels<br/>convert_rfm.py<br/>RFRfmDecoder"]
+  SDT["SOUND/*.SDT: sounds<br/>convert_sdt.py<br/>(plain WAV, copied)"]
+  DATA[("tools/data/*.json<br/>tables traced and dumped<br/>from RFIRE.BIN")] --> BUILD
+  CAR & RFM & SDT --> BUILD["assemble the pack<br/>build_pack.py / RFPackBuilder"]
+  BUILD --> EXTRA["the extras from ART/ and TITLE/<br/>HUD strips, compass lamps, victory banners,<br/>level previews, level list marks"]
+  EXTRA --> MUS{"a CD image?"}
+  MUS -- yes --> MUSIC["music and victory jingles<br/>extract_music.py, extract_win_jingles.py"]
+  MUS -- "no: a warning" --> VAL
+  MUSIC --> VAL["validate the pack<br/>validate_pack.py"]
+  VAL --> OUT(["swap the .partial pack into place<br/>packs/original_pc, or user://packs/original_pc"])
+```
+
+</details>
+
 
 ## Every worked example, in order
 

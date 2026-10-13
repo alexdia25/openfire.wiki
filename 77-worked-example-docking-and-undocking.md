@@ -3,6 +3,36 @@
 **Question:** document 76 found the vehicle-choice grid but the port still reached it with a placeholder key. How does a vehicle *get* into the base and out again in the original? Scripts and field names are in the
 [tracing cheat sheet](TRACING_CHEATSHEET).
 
+The whole cycle, from driving onto the pad to driving off it again. It includes the corrections that came later
+(document 81's two-condition sink and document 89's lift, which rises out of the pit instead of appearing in one step):
+
+![The dock and undock cycle: still on the pad centre, a fire button, the Heli's landing, the dock object sinking to -32, the fade and choice grid, then the lift rising from -32 and the real vehicle created](images/077-dock-cycle.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+stateDiagram-v2
+  direction TB
+  [*] --> Driving
+  Driving --> OnPad: still, own pad art 90 / 91,<br/>within 4 / 9 / 4 / 32 units of the centre
+  OnPad --> Driving: moves
+  OnPad --> OnPad: no button, the pad glows (FUN_0040b400)
+  OnPad --> Landing: fire button, Heli (0x40eb00)
+  OnPad --> JeepFlag: fire button, Jeep (0x40e090)
+  OnPad --> Dock: fire button, Tank / MSV
+  Landing --> Dock: height 0 (0.5 a tick),<br/>rotor down, gear in
+  JeepFlag --> Dock: own flag sent home if carried
+  Dock --> Sinking: FUN_0042f110, stock +1, MSV mines to the reserve,<br/>tile art 92, dock object at z 0
+  Sinking --> Sinking: z -= 0.3 a tick<br/>(below -16, the view fades out)
+  Sinking --> ChoiceGrid: z at -32 AND the 70-tick timer out<br/>(about 107 ticks)
+  ChoiceGrid --> Held: confirm (FUN_0040b510),<br/>lift object at z -32
+  Held --> Rising: the confirm script releases the hold
+  Rising --> Rising: z += 0.3 a tick, the leaves slide apart
+  Rising --> Driving: z 0, pad art 90 / 91 back,<br/>FUN_0040b1c0 creates the real vehicle
+```
+
+</details>
+
 ## Step 1: the trigger, in the vehicle's per-tick handler (`FUN_0040b980`, its tail)
 
 Document 73 found the stock increment at `0x42f1c3`; that code lives in `FUN_0042f110(vehicle)`, and `FindCallRel.java 42f110` lists its three callers: `0x40bfa6` (the common vehicle handler), `0x40e0ca` (the Jeep's own handler `FUN_0040e090`) and

@@ -33,6 +33,22 @@ if (DAT_00442fbc < 2) return 0;                          // one player: no Jeep 
 ... (two players: the other player's four stock bytes: return 1 or 2)
 ```
 
+![FUN_0040b260: count the Jeep stock byte plus a live Jeep; any Jeep means carry on; with none, one player loses at once and two players go on to check the other player's stock](images/095-jeep-rule.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  A(["skull phase 4 asks FUN_0040b260(player)"]) --> B["n = the player's Jeep stock byte<br/>(+1 if the current vehicle is a live Jeep)"]
+  B --> C{"n != 0?"}
+  C -- yes --> R3["3: carry on<br/>skull fades, vehicle choice opens"]
+  C -- no --> D{"two players?<br/>(DAT_00442fbc 2 or more)"}
+  D -- no --> R0["0: FUN_0040b370(-1)<br/>winner -1: two fades to black,<br/>out to the front end"]
+  D -- yes --> R12["the two-player answers 0, 1 or 2<br/>(read in full in document 135)"]
+```
+
+</details>
+
 and the caller (`DisasmForce.java 0x4188c0 0x4189a0`): `0` -> `FUN_0040b370(-1)`, `1` -> the two-player handler `0x418a50`, anything else -> phase 5 (the skull fades and the choice opens). The reason is the flag rule of document 57: only a Jeep can carry the flag home, so a player with no Jeep can no longer win, whatever else is left. **The one-player loss condition is "no Jeep in stock and none alive", not "all four stock bytes zero" (document 73 read the other sites, `0x40b330` / `0x40b694`, and the port used its rule).** With 0 the skull code calls `FUN_0040b370(-1)`, which is `FUN_004225d0(-1)`: the same end-of-match switch as the win of [document 92](92-worked-example-what-happens-after-the-flag-comes-home), with the winner **-1**. Document 92's state machine treats a winner that is not player 0 or 1 by going straight to state 6: two fades to black (`FUN_0042fdd0(0, 1000)`) and out to the front end. So **there is no "you lost" message, banner or bitmap: the screen goes black and the level is left.**
 
 ## Applied in the port

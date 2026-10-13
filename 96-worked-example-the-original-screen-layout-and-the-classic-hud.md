@@ -20,6 +20,33 @@ FUN_00418290(0x48b4c0);   // the vehicle choice at the start (document 95)
 
 `FUN_00412ad0(1)` (document 66) puts the one-player panel at `x = 0x570000, y = 0xa80000` in 16.16, that is **(87, 168)**; the panel's frame cel 1940 (148 x 59) is drawn at (-3, -2) from it (template slot 2), the base cel (144 x 56) at the panel's origin. The other branch (`DAT_0048c7dc != 0`) is a second layout for another screen size: a 357 x 169 view at x = 13 and the panel at (116, 185); what sets `DAT_0048c7dc` is **untraced** (it is only read: `FindPointerRefsMulti.java 0048c7dc` finds eight reads and no write).
 
+The one-player screen the code builds, in the 320 x 240 picture (boxes not to scale; the numbers are the traced
+ones):
+
+![The classic one-player screen: the game view 320 x 152 at the top, the 88-row strip below it with camouflage either side and the panel in its frame in the middle, the radar inside the panel](images/096-classic-screen.svg)
+
+<details><summary>Mermaid source</summary>
+
+```mermaid
+flowchart TB
+  subgraph screen["the 320 x 240 picture"]
+    direction TB
+    view["game view<br/>320 x 152 at (0, 0)<br/>FUN_0041d1d0 / FUN_00416cb0"]
+    subgraph strip["the strip: 1PBSCRL.RFA, 320 x 88 at y 152, camouflage either side"]
+      direction TB
+      subgraph frame["frame cel 1940: 148 x 59 at (84, 166)"]
+        direction TB
+        subgraph base["panel base: 144 x 56 at (87, 168), FUN_00412ad0(1)"]
+          radar["radar window 32 x 32<br/>at (106, 179) = panel + (19, 11)"]
+        end
+      end
+    end
+    view ~~~ strip
+  end
+```
+
+</details>
+
 ## Step 3: the strip is an image
 
 The strip below the view is not drawn from cels. The game's `ART` folder has `1PBSCRL.RFA` (29,240 bytes) and `1PBSCRH.RFA` (113,720): plain BMPs (`tools/convert_rfa.py`) of **320 x 88** and **640 x 176**, i.e. the bottom 88 rows of a 240-row screen, in its low and high resolutions (the same low/high choice as the victory ribbons of document 92). Converted (`tools/extract_hud_strip.py`), the image is the rail, the two camouflage panels and the frame, with a black window in the middle where the panel's base picture goes. Rows 152-239 plus the 320 x 152 view make the 240-row screen. (`2PBSCRL/H.RFA`, 92 rows, are the two-player strips, `2PMSCR.RFA` the bar between the two views, not a map screen as said here first ([document 139](139-worked-example-split-screen)); both are extracted and drawn since document 139.)
