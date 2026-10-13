@@ -169,7 +169,7 @@ if _swims() and swim_amount >= 1.0:
 **Not applied:** `FUN_0040d990` also clears the accelerate, brake and turn bits and sets the friction bit while the
 immersion is changing. The port does not, so a Jeep can still drive and turn during the second it takes to enter or
 leave swim mode. `Vehicle`'s own comment on `swim_amount` says the lock is there. It has not been, since the first
-version of this code.
+version of this code. Issue [#126](https://github.com/alexdia25/openfire/issues/126).
 
 ## Step 4: the Jeep's own drive handler (`FUN_0040db80`)
 
