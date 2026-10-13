@@ -1,4 +1,4 @@
-<svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" font-family="Verdana, Arial, sans-serif">
+<svg width="640" height="300" viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" font-family="Verdana, Arial, sans-serif">
   <defs>
     <filter id="staticNoise">
       <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" stitchTiles="stitch" result="noise"/>
