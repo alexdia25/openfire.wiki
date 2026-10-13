@@ -72,7 +72,7 @@ if (*(int *)(param_2 + 0x1c) == iVar3) {               // still in the same tile
 Translation, with what confirms each value:
 
 - `obj+0x1c` is the cell pointer ([document 112](112-worked-example-the-submarine): the 128 x 128 cell array at `0x46aa30`, one cell per 32-unit tile). Same pointer before and after the move means the vehicle is still in the same tile.
-- `_DAT_004452b8` (`DumpDwords.java 0x4452b0 4`) is `0x168` = **360 ticks**, 5.76 s at the 62.5-tick rate. The timer is restarted whenever the vehicle changes tile *and* every time it fires, so a camper gets a new Drone check every 360 ticks, not one every tick.
+- `_DAT_004452b8` (`DumpDwords.java 0x4452b0 4`) is `0x168` = **360 ticks**, 5.76 s at the 62.5-tick rate. The timer is restarted whenever the vehicle changes tile *and* every time it fires (**wrong about firing, corrected below**), so a camper gets a new Drone check every 360 ticks, not one every tick.
 - `DAT_0048c7a0` is a per-view counter. Its writers (`FindPointerRefsMulti.java 48c7a0`) are `FUN_00408d60` (zeroes it at the start of drawing a view) and `FUN_00408c80` (adds 1 for every object drawn in that view whose class is 2, a **Turret Gun**, and whose team differs from the view's, [document 114](114-worked-example-the-gun-turrets)). So the gate reads "fewer than 3 hostile turrets on screen". Near an enemy fort the Drones stay home; in an empty field they come.
 - It applies to **every** vehicle, whatever the type, and in two-player games to both players. (Index caveat: the draw side indexes the counter with the view's `+4` field, the spawn side with `+8`; both are the view's own number as far as the code shows, but the two fields were not proven equal.)
 
@@ -96,9 +96,21 @@ func _camp_tick_slot(ps: PlayerSlot) -> void:
 			_spawn_drone(v)
 ```
 
-**Not applied:** the port restarts the timer on a tile change only, not when the vehicle fires (the second
-restart this step names). A vehicle that sits and shoots therefore gets its Drone in the port, on the same
-360-tick clock as one that just sits.
+**Correction (2026-10-13): firing does not restart the timer.** The step above says it does, but no code shows it.
+`FindDispOps.java 0x401000 0x437000 "+ 0xcc],"` lists every write to a `+0xcc` field. Four are in the vehicle's
+tick function, and none is in its weapon dispatch (`0x40bfbe-0x40c026`, [document 60](60-worked-example-mines)):
+
+```
+0040bb00  MOV dword ptr [ECX + 0xcc],EAX   ; the vehicle's set-up: the timer starts when the vehicle is made
+0040bc66  MOV dword ptr [ECX + 0xcc],EAX   ; after CALL [state + 0xc] answers non-zero: the type's own routine is running
+                                           ;   (the Jeep's and Heli's dock routines, document 77), and the tick returns here
+0040bdeb  MOV dword ptr [ECX + 0xcc],EAX   ; the restart after a check (the decompile above)
+0040be0c  MOV dword ptr [ECX + 0xcc],EDX   ; moved to another tile
+```
+
+So a vehicle that sits and shoots is a camper like any other, which is what the port does. The port restarts the
+timer when the vehicle is docked, frozen or dead. That stands in for `0x40bb00` and `0x40bc66`, but it is not an
+exact copy of either.
 
 ## Step 3: the budget, and where the level sets it
 
