@@ -130,6 +130,78 @@ silhouette) and a scripted timing run (flashing right after a hit, off after 0.2
 start it). One oddity kept as is: the Jeep's part 417 has no variant-2 art (its cel + 2 is a blank one in the
 registry), so that part is not drawn while flashing.
 
+## The port code, as it stands now
+
+Since this document the animated parts have become bindings in each vehicle's render descriptor
+([document 104](104-worked-example-the-render-descriptor-and-the-tank-that-became-data)). The importer writes them
+and the renderer applies them generically. Each binding reads a named number, a **channel**, that the vehicle
+publishes.
+
+**The Jeep's wheel strip** (`0x402fc0`): the two parts pick one of cels 457-460 by the integer x, wrapped at 4:
+
+```python
+# tools/build_pack.py, the Jeep's render descriptor
+frames = [registry[str(457 + i)]["id"] for i in range(4)]
+for k, sign in ((9, -1.0), (10, 1.0)):
+    assert parts[k]["cel"] == 457
+    parts[k]["sprites_by"] = {"channel": "position_x", "wrap": 4, "sprites": frames}   # 457 + ((x >> 16) & 3)
+```
+
+```gdscript
+# game/vehicle_render_3d.gd -- the index a binding picks: floor(value * scale + eps), wrapped or clamped
+static func index_of(spec: Dictionary, value: float, count: int) -> int:
+	var i := floori(value * float(spec.get("scale", 1.0)) + float(spec.get("eps", 0.0)))
+	if spec.has("wrap"):
+		return posmod(i, int(spec["wrap"]))
+	return clampi(i, 0, mini(int(spec.get("max", count - 1)), count - 1))
+
+# game/vehicle.gd
+func channel(name: String) -> float:
+	match name:
+		"position_x":
+			return position.x            # object +0x40
+		"salvo_index":
+			return float(_salvo_index)   # state +0x58 during the salvo
+		"salvo_reload_remaining":
+			return _salvo_reload         # the reload's -6.0 -> 0 run
+		...
+```
+
+**The MSV's canisters** (`0x402ec0`): part 13 picks cel `326 - n` from the salvo index. The rack's corners became a
+rig, as the Tank's barrel tip did ([document 40](40-worked-example-turret-tip-linkage)), with the two sliding corners'
+y set from the reload:
+
+```python
+# tools/build_pack.py, the MSV's render descriptor
+render["rigs"] = {"rack": {"channel": "gun_elev_deg", "rotate": {"axis": "x", "scale": -1.0}, "base": rack["base"],
+                           "offset": rack["offset"],
+                           "adjust": [{"points": [4, 5], "axis": 1, "set": -6.0, "add_channel": "salvo_reload_remaining", "add_scale": 0.15}],
+                           "_source": "FUN_00402ec0, tables 0x43ed30 / 0x43ed9c, documents 59, 64"}}
+...
+parts[13]["sprites_by"] = {"channel": "salvo_index", "sprites": [registry[str(326 - i)]["id"] for i in range(3)]}
+```
+
+**The hit flash** (the init callback at `0x402d20`): a hit starts the 10-tick timer, and while it runs a flag-8
+part is drawn with its third sprite id (variant 2) instead of its team's:
+
+```gdscript
+# game/vehicle.gd
+const HIT_FLASH_SEC := 10.0 / TICK_HZ       # state +0x4c = now + 10
+
+func take_damage(damage: float, hit_heading_deg := NAN) -> bool:
+	if not alive or damage <= armor:
+		return false
+	hp -= damage - armor
+	hit_flash_remaining = HIT_FLASH_SEC
+	...
+
+# game/vehicle_render_3d.gd, _sprite_id()
+var ids: Array = part["sprite_ids"]
+if _flash and (int(part["flags"]) & 8) and ids.size() > 2:
+	return String(ids[2])                    # [draw + 8] = 2 while "hit until" is in the future
+return _pack.team_variant(ids, vehicle.art_colour())   # otherwise the team index
+```
+
 ## Not done, and why
 
 | Item | Reason |

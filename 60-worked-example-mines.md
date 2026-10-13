@@ -39,6 +39,30 @@ component of the heading's unit vector. So the mine lands `5 * dir.y` units away
 vehicle facing along y, and exactly on top of a vehicle facing along x. (We cannot tell whether the original meant a
 rotated offset; the code does not.)
 
+*In the port* the layer is a behaviour module (engine, `game/vehicle_modules/mine_layer.gd`), with the slot's numbers as
+its parameters (`interval_ticks` 140, `offset_x` 0, `offset_y` 5.0), the offset quirk kept:
+
+```gdscript
+# game/vehicle_modules/mine_layer.gd
+func tick(v: Vehicle, delta: float) -> void:
+	v._mine_cooldown_remaining = maxf(v._mine_cooldown_remaining - delta, 0.0)
+	if v.mine_layer_enabled and v._wants_mine() and v._mine_cooldown_remaining <= 0.0:   # 1 < DAT_00442fbc; ready
+		_drop(v)
+
+func _drop(v: Vehicle) -> void:
+	var rad := deg_to_rad(v.heading_deg)
+	var at := v.position + Vector2(cos(rad) * f("offset_x"), sin(rad) * f("offset_y"))   # dir.x * slot[+4], dir.y * slot[+8]
+	if v.water_class == 2 or (v.level != null and v.pack != null and Water.class_at(v.level, v.pack, at) == 2):
+		return                                                   # state[+0x70] == 2, or FUN_00409e30 refuses deep water
+	var slot := int(params["ammo_slot"])
+	if v.ammo[slot] < 1 and not v.infinite_ammo:                 # st[+0xc] > 0
+		return
+	if not v.infinite_ammo:
+		v.ammo[slot] -= 1
+	v._mine_cooldown_remaining = f("interval_ticks") / TICK_HZ  # st[+8] = slot[+0x10] + now
+	v.mine_dropped.emit(at)
+```
+
 ## Step 3: the mine object (class `0x4430c8`)
 
 Dumping the class table (`DumpDwords.java 0x4430c8 24`) gives: init `0x409ca0`, destroy `0x409d80`, update `0x409cd0`,
@@ -67,6 +91,35 @@ gave the smaller ones):
 box at `0x454248` (layer 1, mask 2); both span z from -50 to 0.1. Who triggers it, using the pair rule of
 [document 53](53-worked-example-collision-shapes): a vehicle (layer 2) touches either box; a shell (layer 4) could only
 touch the small one, but a shell flies at z 7, above the boxes' 0.1 top, so **level shots never touch mines**.
+
+*In the port* the mine (`game/mine.gd`) keeps the update's three numbers and its blink rule:
+
+```gdscript
+# game/mine.gd
+const AGE_START := 5.0
+const AGE_PER_TICK := 8738.0 / 65536.0
+const AGE_EXPIRE := 26.0
+const BLINK_PERIOD := 30
+const TRIGGER_BOX := [-16.0, -16.0, 16.0, 16.0]  ## shape 0x454248, mask 2
+const SHELL_BOX := [-6.0, -6.0, 6.0, 6.0]        ## shape 0x454288, mask 6
+const HIT_DAMAGE_MIN := 1.5                      ## FUN_00409e00: damage above 0x18000
+
+func advance(ticks: float) -> void:
+	if armed:
+		return
+	age += AGE_PER_TICK * ticks
+	if age >= AGE_EXPIRE:          # descriptor 0x4542c8: the shapes appear, variant 1
+		armed = true
+		variant = 1
+		return
+	_counter = fmod(_counter + ticks, float(BLINK_PERIOD))
+	var lit := int(floor(age)) > int(floor(_counter))   # variant 2 while whole(age) > counter
+	var v := 2 if lit else 0
+	if v != variant:
+		if v == 2:
+			beep.emit()
+		variant = v
+```
 
 ## Step 4: who calls which callback
 
@@ -97,6 +150,34 @@ tile damage function of document 45. The vehicle rule of document 47 then applie
 tick, an MSV (0.5) loses 0.5, and sitting in the box is fatal within a second or two. **Which things a box can touch:**
 it needs each side's mask to contain the other's layer. Vehicles (layer 2, mask `0x27`) and every tile shape (layer 1,
 mask `0xff`) qualify; mines (masks 2 and 6, no `0x20`) do not, so **explosions do not set off other mines**.
+
+*In the port* the box is `ExplosionBox` (`game/explosion_box.gd`), which runs the same script ops on the same
+progress; `MatchController` applies `damage_per_tick` x the ticks to what the box overlaps:
+
+```gdscript
+# game/explosion_box.gd, advance()
+_progress += float(_record.get("rate_per_tick", 0.25)) * ticks
+if _progress >= float(_record.get("duration", 1.0)):   # FUN_0042dca0 frees the box
+	finished = true
+	active = false
+	return false
+...
+	"DAMAGE_BOX":                              # op 13, FUN_0042d640
+		z_lo = float(op[1])
+		z_hi = float(op[2])
+		half_x = float(op[3]) * 0.5
+		half_y = float(op[4]) * 0.5
+		mask = int(op[5])
+		damage_per_tick = -float(op[6])        # |rate|: -1 is 1.0 a tick
+		active = true
+		_pc += 1
+	"BOX_EXTENT":                              # op 14, FUN_0042d710: +-n on all three axes
+		half_x = float(op[1])
+		half_y = float(op[1])
+		z_lo = -float(op[1])
+		z_hi = float(op[1])
+		_pc += 1
+```
 
 ## Applied in the port
 

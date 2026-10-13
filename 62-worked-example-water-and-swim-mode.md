@@ -32,6 +32,50 @@ overlap means shallow**, otherwise land. The boxes for arts `0x28-0x33` are at `
 x1, y1 from the tile centre; a point-in-box test `FUN_0041d5b0`). Everything is in `tools/data/water_tables.json` (script
 `extract_water_tables.py`) and `game/water.gd` implements the chain.
 
+*In the port* the chain is `Water.class_at` (engine, `game/water.gd`), one function for both `FUN_0042f280` (with the
+object's shape) and `FUN_0042f410` (a bare point):
+
+```gdscript
+# game/water.gd
+static func class_at(level: LevelData, pack: Pack, pos: Vector2, poly: PackedVector2Array = PackedVector2Array(),
+		z: float = 0.0) -> int:
+	if z > 1.0:
+		return 0                                       # in the air
+	...
+	var art := level.get_art_id(tx, ty) & 0x7F
+	var coastal := level.get_coastal_id(tx, ty)
+	if art > 0x33 or coastal == 0x4A or coastal == 0x4B:
+		return 0                                       # land, and the pavement pieces
+	if art == 1:
+		return 1
+	if art == 2:
+		return 2
+	if art < 4:
+		return 0
+	var centre := (Vector2(tx, ty) + Vector2(0.5, 0.5)) * tsz
+	var tables: Dictionary = pack.water_tables
+	if art < 0x18:                                     # shore pieces: the table at 0x44de10
+		var e: Dictionary = tables.get("coast", {}).get(str(art), {})
+		...
+		var shape := _shape_polygon(tables["shapes"][e["shape"]], centre, float(e["rot_steps"]) * 5.625 - 90.0)
+		var overlap: bool
+		if poly.is_empty():
+			overlap = Geometry2D.is_point_in_polygon(pos, shape)
+		else:
+			overlap = Collision.polygons_hit(poly, shape)   # FUN_0041e060
+		var flag := int(e["flag"]) != 0
+		if overlap and flag:
+			return 1
+		if not overlap and not flag:
+			return 1
+		return 0
+	if art < 0x28:
+		return 1
+	var b: Array = tables.get("boxes", {}).get(str(art), [])   # 0x44ded0 + (art - 0x28) * 0x10
+	...
+	return 1 if (d.x >= b[0] and d.x <= b[2] and d.y >= b[1] and d.y <= b[3]) else 2
+```
+
 ## Step 2: sinking (`FUN_0040cef0`, `FUN_0040cf90`, `FUN_0040d150`)
 
 The vehicle's water handler (state `+0x44`, copied from record `+0x4c`) is one of three functions that hand over to each
@@ -47,6 +91,30 @@ other. Decompiled:
 
 The depth is record `+0x158`: **Tank 14, Jeep 13, MSV 14, Heli 14** (`0xe0000`, `0xd0000`, ...). So a vehicle that drives into
 deep water is gone after about 35 ticks (0.56 s), unless it turns back to shallows in time.
+
+*In the port* the three handlers are one behaviour module, `game/vehicle_modules/hull_water.gd` (`sink_rate` 0.4, the
+depth the definition's `stats.sink_depth`); the sinking part of its `update`:
+
+```gdscript
+# game/vehicle_modules/hull_water.gd, update()
+if not v._sinking:
+	if v.water_class == 2 and not swimming:          # 0x40cef0: deep, and not a swimming Jeep
+		v._sinking = true
+		...
+if v.water_class == 0:                               # 0x40cf90: on land, back to dry at height 0
+	v._sinking = false
+	v.z = 0.0
+elif v.water_class == 1 or swimming:                 # shallow, or a swimming Jeep: rise 0.4 a tick to 0
+	v.z += f("sink_rate") * ticks
+	...
+else:                                                # deep: fall 0.4 a tick
+	v.z -= f("sink_rate") * ticks
+	if floorf(v.z) <= -floorf(v.sink_depth):         # z >> 16 <= -(depth >> 16): destroyed
+		v.z = 1.0 - v.sink_depth
+		v.alive = false
+		v._sinking = false
+		v.drowned.emit(v)
+```
 
 ## Step 3: swim mode (`FUN_0040dfe0`) and its ramp (`FUN_0040d990`)
 
@@ -72,6 +140,36 @@ So the immersion (`+0x80`) takes about a second to reach 1.0, and **while it is 
 or turn**. The speed caps of document 45 come from `FUN_0040c390`: in any water 0.75 of the top speed; for a Jeep whose
 immersion is 1.0, **0.25** in water and **0.01** on dry land (so it must leave swim mode). Which is why the mode exists: a
 Jeep in swim mode is the only vehicle that can cross deep water (slowly).
+
+*In the port* the toggle and the ramp are in the same module, and the speed caps in `Vehicle._terrain_speed_scale`:
+
+```gdscript
+# game/vehicle_modules/hull_water.gd
+func toggle_swim(v: Vehicle) -> void:
+	if not b("can_swim"):
+		return
+	if v.water_class != 0 and v.swim_target == 0.0:          # in any water, not yet swimming
+		v.swim_target = 1.0
+		v.sound_cue.emit("TireOut")
+	elif v.water_class != 2 and v.swim_target == 1.0:        # leave it, but not in deep water
+		v.swim_target = 0.0
+		v.sound_cue.emit("TireIn")
+
+# update(): FUN_0040d990's ramp, 1092/65536 a tick
+if v.swim_amount != v.swim_target:
+	v.swim_amount = move_toward(v.swim_amount, v.swim_target, f("swim_ramp") * ticks)
+
+# game/vehicle.gd, _terrain_speed_scale() -- FUN_0040c390
+if water_class != 0:
+	return 0.25 if (_swims() and swim_amount >= 1.0) else 0.75
+if _swims() and swim_amount >= 1.0:
+	return 0x28f / 65536.0  # swim mode on dry land: nearly stuck
+```
+
+**Not applied:** `FUN_0040d990` also clears the accelerate, brake and turn bits and sets the friction bit while the
+immersion is changing. The port does not, so a Jeep can still drive and turn during the second it takes to enter or
+leave swim mode. `Vehicle`'s own comment on `swim_amount` says the lock is there. It has not been, since the first
+version of this code.
 
 ## Step 4: the Jeep's own drive handler (`FUN_0040db80`)
 

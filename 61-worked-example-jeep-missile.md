@@ -20,6 +20,22 @@ if (FUN_00415b00(obj, slot+4, record, state)) {  // aim and fire
     state.ready = now + cooldown;  ammo -= 1;
 ```
 
+*In the port* the handler is the lobbed-missile behaviour module (engine, `game/vehicle_modules/lobbed_missile.gd`),
+the slot's numbers as its parameters; it fires on a fresh press only:
+
+```gdscript
+# game/vehicle_modules/lobbed_missile.gd
+const TRIGGER := 0x20     ## FUN_0040df00: `(keys & 0x20) == 0` returns, so a fresh press of button A
+
+func fill_shot(v: Vehicle, spec: Dictionary) -> void:
+	v._fire_cooldown_remaining = f("interval_ticks") / TICK_HZ   # state.ready = now + 30
+	spec["kind"] = "missile"
+	spec["type"] = -1
+	spec["position"] = v.position
+	spec["z"] = f("height")                                       # the slot's (0, 0, 5.0)
+	spec["target"] = v.aim_target.call(v) if v.aim_target.is_valid() else v.random_aim_point()   # FUN_00415b00
+```
+
 ## Step 2: choosing the target (`FUN_00415b00`)
 
 Its decompile reads as a priority list (`0x3d3ab7` = 61.23 units in 16.16, `FUN_0042cd70` = distance):
@@ -31,6 +47,42 @@ Its decompile reads as a priority list (`0x3d3ab7` = 61.23 units in 16.16, `FUN_
 3. Else **the last enemy-team object it touched** (state `+0xa8`) if closer than that tile. (Traced further in issue #25: the vehicle class's object callback `FUN_0040c150` (class `+0x38`) sets `+0xa8` = the object, `+0xac` = its `+8` (the id the target code compares, so a freed object is dropped) and, for a class-2 Turret Gun, `+0xa4` = the object's `+0x1c`; it runs for every object that overlaps the vehicle and has a priority (`+0x30`) at or below the vehicle's 100 (Turret Gun and Gate 50) or no callback of its own (the wreck, the submarine); the rest (Mine 150, Drone 110, soldier 125, the shells and the flag) handle the contact themselves. The port records a Gate or a Vehicle that blocked the Jeep (`Vehicle.last_touched`) and `_pick_missile_target` applies the three tests: the same live object, the other player's, within 61.23 units and no farther than the tile. The first rule also needs the enemy vehicle's height below 5.0, which the port had left out.)
 4. Else **a random point ahead**: a heading step `heading_index + rand(0..7) - 4`, at `0x30 + rand(0..14)` = 48-62 units
    (`FUN_0041d3d0(n)` = `(rand & 0x7fff) * 2 * n >> 16`).
+
+*In the port* the four rules are `MatchController._pick_missile_target`, the fourth `Vehicle.random_aim_point`:
+
+```gdscript
+# game/match_controller.gd
+const MISSILE_RANGE := 0x3d3ab7 / 65536.0  ## 61.23 units
+
+func _pick_missile_target(v: Vehicle) -> Vector2:
+	var best := INF
+	var target := Vector2.ZERO
+	for o in all_vehicles():               # rule 1: the enemy vehicle, below 5.0 high, within range
+		if o == null or not is_instance_valid(o) or not o.alive or o.team == v.team or o.z >= 5.0:
+			continue
+		var d := v.position.distance_to(o.position)
+		if d < MISSILE_RANGE and d < best:
+			best = d
+			target = o.position
+	if best < INF:
+		return target
+	var tile_d := INF                      # rule 2: the last blocking tile (state +0xa4), with hit points, its jittered centre
+	...
+	var touched := _touched_object_position(v)   # rule 3: the last touched enemy object (+0xa8 / +0xac)
+	if touched.x == touched.x:   # not NAN
+		var d := v.position.distance_to(touched)
+		if d < MISSILE_RANGE and d <= tile_d:
+			return touched
+	if best < INF:
+		return target
+	return v.random_aim_point()            # rule 4
+
+# game/vehicle.gd -- heading_index + rand(0..7) - 4, at 0x30 + rand(0..14) units
+func random_aim_point() -> Vector2:
+	var step := floori(fposmod(heading_deg + 90.0, 360.0) / 5.625) + randi_range(0, 7) - 4
+	var h := deg_to_rad(step * 5.625 - 90.0)
+	return position + Vector2(cos(h), sin(h)) * float(0x30 + randi_range(0, 14))
+```
 
 ## Step 3: launching (`FUN_004159a0`) and the arc (`FUN_00415730`)
 
@@ -58,6 +110,34 @@ units, and `v = sqrt(D / 14.14)` (since `3276 / 0xb504 = 0.0707 = 1 / 14.14`) ma
 the target point.** The heading is rounded *down* to one of 64 steps of 5.625 degrees (the `>> 16`), so it lands up to a few
 units to one side; the 5.0 launch height adds about 2 units of range. It spins 3 degrees a tick (`+0x4c += 0x8888` of `0x400000`)
 and its animation counter `+0x70` grows `0x2aaa` per tick, wrapping at 12.0.
+
+*In the port* `Projectile.start_lob` is the launch and its `_process` the update, with the same constants:
+
+```gdscript
+# game/projectile.gd
+const LOB_COS := 60547.0 / 65536.0    ## 0xec83
+const LOB_SIN := 25079.0 / 65536.0    ## 0x61f7
+const LOB_GRAVITY := 1638.0 / 65536.0 ## 0x666
+
+func start_lob(start: Vector2, z0: float, target: Vector2) -> void:
+	...
+	var dx := floorf(target.x) - floorf(start.x)
+	var dy := floorf(target.y) - floorf(start.y)
+	var d := floorf(sqrt(dx * dx + dy * dy))           # whole distance D
+	lob_v = sqrt(3276.0 * d / 46340.0)                  # 46340 = 0xb504
+	var phi := rad_to_deg(atan2(target.y - start.y, target.x - start.x))
+	var idx := floori(fposmod(phi + 90.0, 360.0) / 5.625)   # rounded DOWN to one of 64 steps
+	var hq := idx * 5.625 - 90.0
+	lob_dir = Vector2(cos(deg_to_rad(hq)), sin(deg_to_rad(hq)))
+	...
+
+func _process(delta: float) -> void:
+	if lob:
+		lob_t += delta * TICK_HZ                         # +0x68 += dt
+		position = lob_start + lob_dir * (lob_v * LOB_SIN * lob_t)
+		z = lob_z0 + (LOB_COS * lob_v - LOB_GRAVITY * lob_t) * lob_t
+		spin_deg = fmod(spin_deg + 3.0 * delta * TICK_HZ, 360.0)   # +0x4c += 0x8888
+```
 
 ## Step 4: what it hits
 

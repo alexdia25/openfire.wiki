@@ -72,6 +72,40 @@ a healthy vehicle, so that second factor is 1.0 (its meaning is untraced; it rea
 44) and coastal ids `0x4a/0x4b`, 0.75 or 0.25 when state `+0x70` is set (what sets it is untraced), and 0.01 for a
 pinned type-1 vehicle.
 
+### The port code
+
+`FUN_0040c190` became the ground-drive behaviour module (engine, `game/vehicle_modules/ground_drive.gd`). Its numbers
+are each definition's `drive` block (record `+0x168..+0x178`, Step 4), already in per-second units on the `Vehicle`,
+so `delta` stands for `DAT_00480d2c`:
+
+```gdscript
+# game/vehicle_modules/ground_drive.gd
+func tick(v: Vehicle, delta: float) -> void:
+	var controls := v._get_controls()
+	...
+	var turn := controls.x                                  # bits 3 / 4
+	var turn_before := v.heading_deg
+	v.heading_deg = fposmod(v.heading_deg + turn * v.turn_rate_deg * delta, 360.0)   # +/- record[0x5e] * dt
+	...
+	var thrust := controls.y
+	var terrain_scale := v._terrain_speed_scale()           # local_8, the speed scale (the road's 1.2, document 94)
+	if thrust > 0.0:                                        # bit 1: speed += accel * dt, clamped to max_forward * scale
+		v.speed = minf(v.speed + v.accel * delta, v.max_speed * terrain_scale)
+	elif thrust < 0.0:                                      # bit 2: speed -= accel * dt, floored at max_reverse * scale
+		v.speed = maxf(v.speed - v.brake * delta, -v.reverse_max_speed * terrain_scale)
+	else:                                                   # bit 0: friction toward 0
+		v.speed = move_toward(v.speed, 0.0, v.friction * delta)
+	_move(v, turn_before, delta)
+
+func _move(v: Vehicle, heading_before: float, delta: float) -> void:
+	...
+	var rad := deg_to_rad(v.heading_deg)
+	var step := Vector2(cos(rad), sin(rad)) * v.speed * delta   # dir_table[heading >> 16] * speed * dt
+```
+
+The port computes the direction from the exact heading, not from the 64-entry table indexed by `heading >> 16`. At
+5.625 degrees a step the difference cannot be seen, but it is the port's choice, not the original's.
+
 ## Step 3: what is `dt`?
 
 `DAT_00480d2c` is written in exactly one place, `FUN_0041d000`: the whole number of timer ticks since the last
