@@ -26,6 +26,18 @@ DAT_00448d50 = 0x140;   // 320
 DAT_00448d54 = 0xf0;    // 240
 ```
 
+*In the port* the 320 x 240 screen is the classic layout's picture ([document 96](96-worked-example-the-original-screen-layout-and-the-classic-hud)),
+scaled to the largest 4:3 rectangle that fits the window:
+
+```gdscript
+# game/hud_layout.gd
+const SCREEN := Vector2(320.0, 240.0)   # FUN_0041a770's defaults, DAT_00448d50 / DAT_00448d54
+
+static func classic_scale(viewport: Vector2, col := -1) -> float:
+	var area := SCREEN if col < 0 else COLUMN_SIZE   # COLUMN_SIZE: one player's half in split screen (document 139)
+	return minf(viewport.x / area.x, viewport.y / area.y)   # the largest picture of that shape that fits
+```
+
 **320x240.** Confirmed by a second detail found along the way at no extra cost: the
 pause-screen code branches between loading `ART/PS240.RFA` and `ART/PS480.RFA` depending on
 a display-mode global, which independently confirms the game supports (at least) a

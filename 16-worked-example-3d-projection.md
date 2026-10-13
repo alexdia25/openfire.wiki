@@ -81,6 +81,37 @@ to cover the gap, though this investigation didn't chase which one Return Fire u
 
 ![Schematic: a flat sprite rotated around a pivot, versus a real 3D quad with 4 projected corners viewed from a camera point](images/3d-projection.svg)
 
+### The port code
+
+The port does not rebuild the lookup table. It took the other route this document raises: a real Godot `Camera3D`
+over 3D geometry (documents [28](28-worked-example-3d-camera-scaffold) to [30](30-worked-example-billboard-vehicle-3d)),
+given the table's own focal length. `FUN_0041ae50` builds the table as `focal / depth` with a focal length of 300
+(`DAT_00443000`, [document 43](43-worked-example-camera-and-tank-scale)), so the camera's field of view and distance come from
+that number:
+
+```gdscript
+# game/terrain_view_3d.gd
+## Section 1.10 point 6: the original's perspective focal length (DAT_00443000) is exactly 300.0
+## in native 320-px-wide screen units, i.e. a horizontal FOV of 2*atan(160/300).
+const CAMERA_HFOV_DEG := 56.63
+
+# game/camera_rig.gd
+const FOCAL := 300.0
+
+## How far the eye is from the ground point at the centre of the view.
+func eye_distance() -> float:
+	return FOCAL + height     # FUN_0041afb0 subtracts the height, FUN_00413d00 looks the scale up
+```
+
+The 64 headings survive as the unit of the game's own heading values (`0x400000` is a full turn), which the port
+keeps in degrees:
+
+```gdscript
+# game/vehicle.gd
+## Heading is 22-bit: 0x400000 = 360 deg = 64 steps of 5.625 deg; the Tank turns 0.25 step/tick.
+const TURN_RATE_DEG := 0.25 * 5.625 * TICK_HZ  ## 87.9 deg/s
+```
+
 ## Why this isn't just trivia
 
 A vehicle in Return Fire is drawn by: picking the nearest of 64 rotation matrices for its

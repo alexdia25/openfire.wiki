@@ -58,6 +58,37 @@ pointers) but is a wholly separate record, with its own real 22-corner array and
 needed no changes, just a way to point it at an address that isn't one of the 4 vehicle-type
 table entries).
 
+### The port code
+
+`game/vehicle_box_3d.gd` and its `TURRET_PARTS`, named below, are gone. The Tank became data in
+[document 104](104-worked-example-the-render-descriptor-and-the-tank-that-became-data). Both importers now build the
+Tank's render descriptor from the hull's first six parts plus the turret descriptor's eight, which are tagged
+`"group": "turret"`. That group is turned by the turret angle, which is `FUN_00402dc0`'s second draw with
+`hull heading + turret aim`:
+
+```python
+# tools/build_pack.py, the Tank's render descriptor
+del parts[6:]                                   # the hull is the descriptor's first six parts
+for rec in turret["parts"]:                     # the separate descriptor 0x43e9b8
+    flags = int(rec["flags"], 16)
+    p = {"cel": rec["cel"], "flags": flags, "corner_idx": rec["corner_idx"], "group": "turret",
+         "sprite_ids": sid(rec["cel"], 3), "corners": [f(c) for c in rec["corners_fixed16_16"]]}
+    ...
+    parts.append(p)
+render["groups"] = {"turret": {"rotate": [{"axis": "y", "channel": "turret_deg", "scale": -1.0}]}}
+```
+
+The renderer puts each group's parts under their own `Node3D` inside the vehicle's, so the hull's heading and the
+group's angle compose as the two draws do in the original:
+
+```gdscript
+# game/vehicle_render_3d.gd
+func _turn_groups(delta: float) -> void:
+	for name in _group_order:
+		var g: Dictionary = _groups[name]
+		g["node"].rotation_degrees = _rotation(g["spec"].get("rotate", []), String(name), delta)
+```
+
 ## The 8 turret parts are the exact same 8 cels the hull investigation never placed correctly
 
 177, 192 (x2), 197, 207, 202 (x2), 212 -- the identical set of cels document 38 spent an entire

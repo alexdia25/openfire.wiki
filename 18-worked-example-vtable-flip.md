@@ -96,6 +96,25 @@ whatever the display's real refresh rate is (60Hz on a stock 1996 CRT — not a 
 constant worth hardcoding), and windowed play isn't rate-limited by this mechanism at all,
 consistent with everything document 15 already ruled out (no `Sleep()`, no `WM_TIMER`).
 
+### The port code
+
+The port follows from this: it has no fixed tick either. Godot calls each node's `_process(delta)` once a displayed
+frame, as the original's idle loop runs once a present, and every step is scaled by the time that passed. The unit
+of that time came later ([document 45](45-worked-example-traced-vehicle-movement)): the original measures elapsed
+time as `timeGetTime() >> 4`, 16 ms, and multiplies each per-tick value by the ticks since the last frame. So the
+port converts `delta` to the same ticks:
+
+```gdscript
+# game/vehicle.gd
+const TICK_HZ := 62.5  ## 1000 ms / 16 ms (timeGetTime() >> 4)
+const MAX_SPEED := 1.05 * TICK_HZ           ## 0x10ccc/65536 units/tick = 65.6 px/s (~2 tiles/s)
+
+# game/match_controller.gd, _update_turrets()
+var ticks := delta * 62.5     # the frame's elapsed time in the original's 16 ms ticks
+...
+tu.tick(ticks)
+```
+
 ## The lesson
 
 Three tools built earlier in this project (`FindSymbol`, `FindDataXrefs`, `FindCallers`) all

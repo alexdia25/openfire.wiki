@@ -62,6 +62,60 @@ remaining candidates, up to a total budget of half the pool's candidate count. T
 materially different — and, reading it, more obviously correct — description of the
 "bases keep reappearing somewhere else" feel the original game is known for.
 
+### The port code
+
+The rotating spawner became `TargetPool` (engine, `game/target_pool.gd`), one per pool. Its budget is the halved
+count the loader stores in `DAT_0048ca20` / `DAT_0048ca24`, and `destroy_active()` is `FUN_00432710`'s decrement
+followed by `FUN_00432600`'s pick:
+
+```gdscript
+# game/target_pool.gd
+func _init(tile_positions: Array) -> void:
+	candidates = tile_positions.duplicate()
+	intact.resize(candidates.size())
+	intact.fill(true)
+	budget = candidates.size() >> 1                  # the loader's "pool_count >> 1"
+	if not candidates.is_empty():
+		active_index = randi() % candidates.size()   # one random candidate per pool
+
+func destroy_active() -> bool:
+	if active_index < 0:
+		return false
+	intact[active_index] = false
+	active_index = -1
+	budget -= 1                                      # FUN_00432710: DAT_0048ca20[pool] - 1
+	if budget <= 0:
+		return false
+	var remaining: Array = []                        # FUN_00432600: a random still-intact candidate
+	for i in intact.size():
+		if intact[i]:
+			remaining.append(i)
+	if remaining.is_empty():
+		return false
+	active_index = remaining[randi() % remaining.size()]
+	return true
+```
+
+`MatchController._damage_tile_amount` calls it when the destroyed tile is a pool's active target. The port keeps one
+`TargetPool` per pool id instead of reading the pool from tile bits 14-15. The "pool went silent" branch spawning the
+flag came later ([document 26](26-worked-example-flag-spawn-condition)):
+
+```gdscript
+# game/match_controller.gd, _damage_tile_amount()
+for pool_id in pools:
+	var pool: TargetPool = pools[pool_id]
+	var active_tile = pool.get_active_position()
+	if active_tile == null or active_tile != t:
+		continue
+	var reactivated := pool.destroy_active()
+	target_hit.emit(pool_id, t)
+	...
+	if not reactivated:
+		# The pool went silent for good: FUN_00432710 falls through to spawn its flag object
+		_spawn_flag(pool_id, tile_px)
+	return true
+```
+
 ## What's still open, and why that's an honest place to stop
 
 The full cross-reference list for both budget globals is exactly 3 sites, all now read.
@@ -96,6 +150,9 @@ call sites scattered across the entire binary, covering what look like vehicles,
 projectiles, and ordinary objects generally. It's called from `FUN_00432710` for the same
 reason it's called everywhere else — some bookkeeping object is done being used — not as a
 special win-condition hook.
+
+*In the port* this has no counterpart of its own: a Godot node that is done is freed with `queue_free()`, so there is
+no free list to link it into.
 
 This is worth recording precisely *because* it's a disproof, not a success — per
 [document 6](06-verification-philosophy)'s rule 5, a wrong lead is worth keeping on the

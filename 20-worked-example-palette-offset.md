@@ -92,6 +92,37 @@ converter had been computing since section 1.6.
 
 ![Schematic: a palette strip showing raw byte k reading the wrong slot k directly, versus the correct slot k-10](images/palette-offset.svg)
 
+The shift as both importers apply it today, the Python converter first and the in-game importer's GDScript
+mirror second (the two must agree: `importer_parity_check`):
+
+```python
+# tools/convert_car.py, building the atlas
+shifted = c["PLUTPtr"] == shared_plut_offset      # only the shared PLUT goes through DAT_0045bb94's +10
+for col_x in range(w):
+    idx = row[col_x]
+    if shifted:
+        r, g, b = pal[idx - 10] if idx >= 10 else (0, 0, 0)   # FUN_0041e960: slot 10 + i holds PLUT entry i
+    else:
+        r, g, b = pal[idx]
+```
+
+```gdscript
+# importer/car_decoder.gd
+var shifted: bool = c["plut"] == shared_plut
+for i in w * h:
+	var idx := data[src + i]
+	var k := idx
+	if shifted:
+		k = idx - 10
+	if shifted and idx < 10:
+		pass   # black (the buffer is already zero)
+	else:
+		rgba[i * 4] = pal[k * 3]
+		rgba[i * 4 + 1] = pal[k * 3 + 1]
+		rgba[i * 4 + 2] = pal[k * 3 + 2]
+	rgba[i * 4 + 3] = 0 if idx == 0 else 255
+```
+
 Checked against real numbers before touching any code: cel 2's dominant raw byte, 193, gives
 `shared_plut[183]` = a plausible sand-adjacent tone; more decisively, a value that had been
 decoding to a muddy blue-purple under the old (unshifted) read landed on `shared_plut[2]` =

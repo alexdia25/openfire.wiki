@@ -128,6 +128,42 @@ screenshot at all 8 discrete headings, not just the one angle first checked, eac
 directly against the previous (oversized) rendering. See `game/vehicle_box_3d.gd`'s
 `TURRET_PARTS` (parts 5, 6, and 7) for the applied values.
 
+### The port code
+
+`TURRET_PARTS` is gone now ([document 104](104-worked-example-the-render-descriptor-and-the-tank-that-became-data)).
+The seven rewritten corners are a **rig** in the Tank's render descriptor. When it builds the descriptor, the importer
+replaces every reference to corners 15-21 with a reference to the rig, which holds `DAT_0043e640` (the base) and
+`DAT_0043e40c` (the one offset):
+
+```python
+# tools/build_pack.py, the Tank's render descriptor
+for k, idx in enumerate(p["corner_idx"]):
+    if 15 <= idx <= 21:                         # DAT_0043e5ec: the slots FUN_00402dc0 rewrites every frame
+        p["corners"][k] = {"rig": "tip", "point": idx - 15}
+...
+render["rigs"] = {"tip": {"channel": "gun_elev_deg", "rotate": {"axis": "x", "scale": -1.0},
+                           "base": [f(c) for c in tip["base"]], "offset": f(tip["offset"][0]),
+                           "_source": "FUN_00402dc0: FUN_00409b10 / FUN_00410c60 over the tables 0x43e640 (base) and 0x43e40c (offset), documents 40, 64"}}
+```
+
+The renderer recomputes the rig each frame. It turns the base by the gun's elevation (`FUN_0041ae10` /
+`FUN_00410c60`, 0 in the no-aim branch, where `R` is the identity), then adds the offset to every point
+(`FUN_00409b10`, whose offset pointer never advances):
+
+```gdscript
+# game/vehicle_render_3d.gd
+func _rig_points(name: String) -> Array:
+	...
+	var ang := deg_to_rad(vehicle.channel(String(rig["channel"])) * float(rot.get("scale", 1.0)))
+	var c := cos(ang)
+	var s := sin(ang)
+	var off: Array = rig.get("offset", [0.0, 0.0, 0.0])
+	var out: Array = []
+	for b in base:
+		out.append(Vector3(b.x + off[0], b.y * c - b.z * s + off[1], b.y * s + b.z * c + off[2]))
+	return out
+```
+
 ## What's confirmed vs. still open
 
 **Confirmed, not guessed:**

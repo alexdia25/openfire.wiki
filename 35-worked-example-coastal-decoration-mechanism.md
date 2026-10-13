@@ -55,6 +55,32 @@ handed straight to `FUN_0041afb0` -- **every tile whose coastal id resolves to a
 addition to its blended ground texture.** 85 of the table's 91 real coastal ids have a nonzero
 `valid` pointer; only 6 are genuinely deco-free.
 
+*In the port* the level converter records the same field: every tile with a nonzero coastal id becomes a decoration
+entry (the in-game importer's `importer/rfm_decoder.gd` mirrors it), and the engine places that id's parts at the
+tile's centre, as `FUN_00408c80` does with `(x + 0x10, y + 0x10)`:
+
+```python
+# tools/convert_rfm.py -- the field FUN_0042e4f0 writes into bits 7-13
+decorations = []
+for idx, val in enumerate(grid):
+    coastal_id = raw_tile_to_coastal_id(val)
+    if coastal_id:
+        variant = PRIMARY_TABLE[val if val < 240 else 0]["param4"]   # bits 14-15 (document 44)
+        decorations.append({"x": idx % width, "y": idx // width, "coastal_id": coastal_id,
+                            "variant": variant})
+```
+
+```gdscript
+# game/decoration_field_3d.gd, _build_chunk() -- FUN_00408c80's "coastal id != 0: queue its descriptor at the tile centre"
+for i in _indices_by_chunk[chunk_key]:
+	var entry: Dictionary = level.decorations[i]
+	var parts: Array = pack.get_decoration_parts(int(entry.get("coastal_id", 0)))
+	var cx := (float(entry.get("x", 0)) + 0.5) * tile
+	var cz := (float(entry.get("y", 0)) + 0.5) * tile
+	var jit: Vector2 = level.jitter_at(int(entry.get("x", 0)), int(entry.get("y", 0)))   # the +0x28 nudge, below
+	...
+```
+
 ## Confirming `FUN_0041afb0` is a real per-object render-queue insert
 
 Decompiling it settled any doubt that this is coincidental. It treats its second argument as a
@@ -111,6 +137,23 @@ a decoration "type" is an array of one or more parts, each a plain `ART.CAR` cel
 per-part quad-corner offsets, submitted through the identical CCB-quadrilateral path vehicles
 use. There is no separate decoration renderer to reimplement; there is exactly one per-object
 renderer in this game, and both vehicles and decorations are just different data fed into it.
+
+*In the port* each part keeps its cel (as a sprite id) and, for a flag-8 part, its variants, and the engine picks the
+variant for the tile, as `FUN_0041b2b0` adds `uVar1` to the cel index:
+
+```gdscript
+# game/decoration_field_3d.gd
+static func part_sprite_id(pack: Pack, level: LevelData, part: Dictionary, tile_variant: int) -> String:
+	var sprite_id: String = part.get("sprite_id", "")
+	if part.has("variant_sprite_ids"):            # flag 8: cel + variant
+		var variant := clampi(tile_variant, 0, 3)
+		var v: Variant = part["variant_sprite_ids"][variant]
+		if variant <= 1 and v != null:
+			v = pack.team_variant(part["variant_sprite_ids"], level.side_colour(variant))
+		if v != null:
+			sprite_id = v
+	return sprite_id
+```
 
 ## Extracting the whole table, not just one example
 
