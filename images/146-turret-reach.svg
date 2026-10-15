@@ -1,0 +1,29 @@
+<svg width="760" height="380" viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg" font-family="Verdana, Arial, sans-serif">
+  <rect width="760" height="380" fill="#f5f3ee"/>
+  <text x="380" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">Keeping out of a turret's reach</text>
+  <defs>
+    <marker id="ahg" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#3d6b3d"/></marker>
+    <marker id="ahr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#c0392b"/></marker>
+  </defs>
+  <!-- the reach -->
+  <circle cx="380" cy="190" r="110" fill="#f0d0c8" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <circle cx="380" cy="190" r="12" fill="#888" stroke="#333"/>
+  <text x="380" y="216" text-anchor="middle" font-size="11" fill="#333">enemy turret</text>
+  <text x="380" y="70" text-anchor="middle" font-size="11" fill="#c0392b">its reach (192 px) + one tile: each tile costs 3 extra</text>
+
+  <circle cx="90" cy="190" r="6" fill="#333"/>
+  <text x="90" y="214" text-anchor="middle" font-size="11" fill="#333">from</text>
+  <circle cx="670" cy="190" r="6" fill="#333"/>
+  <text x="670" y="214" text-anchor="middle" font-size="11" fill="#333">to</text>
+
+  <!-- straight through: costs more -->
+  <line x1="96" y1="190" x2="662" y2="190" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ahr)"/>
+  <text x="200" y="182" font-size="11" fill="#c0392b">straight across: about 14 tiles in reach, +42</text>
+
+  <!-- round: chosen -->
+  <path d="M 96 186 L 240 300 L 520 300 L 664 194" fill="none" stroke="#3d6b3d" stroke-width="2.5" marker-end="url(#ahg)"/>
+  <text x="380" y="322" text-anchor="middle" font-size="11" fill="#3d6b3d">round: a few tiles longer, nothing in reach: chosen</text>
+
+  <text x="380" y="352" text-anchor="middle" font-size="12" fill="#333">Smoothing the path never cuts a corner back into the reach. A turret that falls stops costing at the next search.</text>
+  <text x="380" y="372" text-anchor="middle" font-size="11" fill="#888">NavGrid.turret_danger, TURRET_COST = 3, TURRET_MARGIN_PX = 32; NavGrid._keeps_out. Not to scale. See document 146.</text>
+</svg>

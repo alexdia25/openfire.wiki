@@ -460,3 +460,4 @@ flowchart TB
 143. [computer players 1: what a computer player is and how it plugs in](143-computer-players-1-what-a-computer-player-is-and-how-it-plugs-in)
 144. [computer players 2: the brain](144-computer-players-2-the-brain)
 145. [computer players 3: navigation](145-computer-players-3-navigation)
+146. [computer players 4: combat](146-computer-players-4-combat)

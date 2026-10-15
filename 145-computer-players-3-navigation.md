@@ -8,6 +8,7 @@
 | [143](143-computer-players-1-what-a-computer-player-is-and-how-it-plugs-in) | What a computer player is, and how it plugs in where a person would be |
 | [144](144-computer-players-2-the-brain) | The brain: what it decides each tick |
 | **145 (this one)** | Navigation: the map of where a vehicle can drive, the path, following it, breaching, getting unstuck, and the harness that tests it on the real maps |
+| [146](146-computer-players-4-combat) | Combat: targets, leading, the turret, flying a copy of the shot before firing, raised fire, turrets, the Drone, no spawn camping |
 
 **A port feature.** The original has no computer-driven vehicle ([document 113](113-worked-example-the-originals-computer-opponents)). Nothing here is traced, but everything it measures is the match's own traced rules:
 - the tile shapes and their callbacks ([documents 53](53-worked-example-collision-shapes) and [54](54-worked-example-vehicle-collision));
@@ -437,4 +438,4 @@ The navigator got stuck about twice a map on average (23 at most, on a map with 
 | `game/match_controller.gd` | `tile_shape_rule`, `_for_tile_shapes_hit`, `terrain_rule_at`, `terrain_blocker_at`, `tile_destructible` |
 | `tools/tests/ai_match_harness.gd` (openfire) | the harness |
 
-**Next:** phase 3, combat (document 142): leading a moving target, the line of fire, the turret.
+**Next:** phase 3, combat: [document 146](146-computer-players-4-combat).

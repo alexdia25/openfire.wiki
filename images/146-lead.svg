@@ -1,0 +1,39 @@
+<svg width="760" height="400" viewBox="0 0 760 400" xmlns="http://www.w3.org/2000/svg" font-family="Verdana, Arial, sans-serif">
+  <rect width="760" height="400" fill="#f5f3ee"/>
+  <text x="380" y="28" text-anchor="middle" font-size="16" font-weight="bold" fill="#333">Leading a target: aim where it will be when the shell gets there</text>
+  <defs>
+    <marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#333"/></marker>
+    <marker id="ahg" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#3d6b3d"/></marker>
+    <marker id="ahr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#c0392b"/></marker>
+  </defs>
+
+  <!-- the shooter -->
+  <rect x="70" y="186" width="44" height="28" rx="4" fill="#6a8a5a" stroke="#333"/>
+  <line x1="92" y1="200" x2="128" y2="200" stroke="#333" stroke-width="4"/>
+  <text x="92" y="236" text-anchor="middle" font-size="11" fill="#333">computer player</text>
+
+  <!-- the target now, and its track -->
+  <rect x="540" y="84" width="28" height="40" rx="4" fill="#c9a66b" stroke="#333"/>
+  <text x="580" y="100" font-size="11" fill="#333">the target now</text>
+  <line x1="554" y1="128" x2="554" y2="318" stroke="#333" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah)"/>
+  <text x="566" y="220" font-size="11" fill="#333">its velocity, as seen</text>
+  <text x="566" y="234" font-size="11" fill="#333">tick by tick</text>
+
+  <!-- where it will be -->
+  <rect x="540" y="250" width="28" height="40" rx="4" fill="none" stroke="#3d6b3d" stroke-width="2" stroke-dasharray="4 3"/>
+  <text x="580" y="276" font-size="11" fill="#3d6b3d">where it will be after t ticks</text>
+
+  <!-- aimed at it: passes behind -->
+  <line x1="128" y1="196" x2="520" y2="110" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ahr)"/>
+  <text x="250" y="132" font-size="11" fill="#c0392b">aimed at the target: by the time the shell arrives,</text>
+  <text x="250" y="146" font-size="11" fill="#c0392b">the target has moved on (the copy flies past behind it)</text>
+
+  <!-- aimed at the lead point: hits -->
+  <line x1="128" y1="204" x2="536" y2="268" stroke="#3d6b3d" stroke-width="2.5" marker-end="url(#ahg)"/>
+  <text x="250" y="262" font-size="11" fill="#3d6b3d">aimed at the lead point: the shell and the target</text>
+  <text x="250" y="276" font-size="11" fill="#3d6b3d">arrive together</text>
+
+  <text x="380" y="340" text-anchor="middle" font-size="12" fill="#333">t is the time when the shell (3 px a tick for the Tank) and the target meet: the smallest t &gt; 0 with</text>
+  <text x="380" y="358" text-anchor="middle" font-size="12" fill="#333">|where it is + velocity x t| = shell speed x t. No answer (it outruns the shell): aim at where it is.</text>
+  <text x="380" y="388" text-anchor="middle" font-size="11" fill="#888">AIGunner.lead_point and intercept_ticks. Not to scale. See document 146.</text>
+</svg>
