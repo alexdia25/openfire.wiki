@@ -287,7 +287,7 @@ flowchart TB
 3. **Combat:** Tank first. Engage a target tile or a vehicle with lead aim and the line probe. Done: [document 146](146-computer-players-4-combat). The Tank aims with its turret and turns its hull only to drive; a gun fixed to the hull (the MSV) turns the vehicle.
 4. **The objective:** the three plans (attack the base and fetch the flag, hunt the other player to drain their vehicles, defend its own base), chosen at least once a life and switched on events: attack the other side's targets, take the flag with a Jeep, bring it home, intercept the enemy's carrier, guard its own flag.
 5. **Logistics and the other vehicles:** refuel, rearm, the vehicle choice, the Heli, the MSV's mines, the swimming Jeep.
-6. **Skill profiles:** the pack table, the setting and the radio row (with #72 step 5), tuned on the AI-vs-AI harness. Includes target tracking: below the top skill the lead ignores the push of hits (knockback).
+6. **Skill profiles:** the pack table, the setting and the radio row (with #72 step 5), tuned on the AI-vs-AI harness. Includes target tracking: below the top skill the lead ignores the push of hits (knockback). Also a split-screen option for *vs AI* (added 2026-10-15, at the user's direction): the screen splits as in a two-person game and the second half follows the computer player's vehicle, with its own HUD, so it looks and feels like playing a person. The views already come from `MatchController.watched()`; the option adds the computer's slot to it. Player 1 keeps the ears and the music, and the computer's flat sounds stay silent.
 
 ## Applied in the port
 
