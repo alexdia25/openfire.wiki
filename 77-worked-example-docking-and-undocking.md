@@ -170,4 +170,6 @@ func confirm_selection() -> void:
 **Port-only or simplified:** the sound, the pad art change and the glow, the fades, the dock object's drawing (the vehicle just disappears), the Heli's rotor / gear stages, the Jeep's own-flag return (the port has no own-team flag), the flag delivery and object clearing of the lift update,
 and the view scripts. The respawn after a death still takes stock without a choice.
 
+**Correction (2026-10-15).** `confirm_selection` used to put the new vehicle on the pad at ground height (z 0) and undocked while the hangar's confirm script played, then drop it to the rise height when the rise began. On your own screen that never shows, because you're watching the hangar. But anyone watching that pad saw a vehicle appear on the closed pad, then sink and rise again: the other player in a two-player game, or a person watching a computer player's pad (issue #77). It could also be shot, and wake turrets, before it existed. The vehicle now waits at the rise height (-32), docked (not drawn, not hit), until `_begin_pad_rise`. It shows only from then, rising through the open pit, as the original creates the real vehicle only when the rise ends (FUN_0042edfc). `tests/ai_player_check.gd` covers the order (openfire-engine f63781d).
+
 **Next:** [the next-steps doc](NEXT_STEPS).
