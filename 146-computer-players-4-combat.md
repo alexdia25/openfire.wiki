@@ -231,7 +231,9 @@ The gunner flies a level copy first. If that doesn't hit and the vehicle can fir
 - **Approach** a vehicle in sight but out of reach or behind something: the navigator drives round to it, the turret already tracking it.
 - **Hunt** with nothing to fight: drive to the enemy vehicle, wherever it is. This replaces phase 2's "drive to the enemy base", which on RFMAP116 left the two players parked at each other's empty bases, having passed out of sight on different routes; one sat in the turrets' fire until the run ended. It is still an interim goal: phase 4 brings the targets and the flag, and phase 6 limits what the computer player may know.
 - **Withdraw** home while the nearest enemy vehicle is protected (step 9).
-- **Breach**: the navigator still faces a wall or gate it must shoot through and closes to 80 px, but now the gunner fires (the turret aims, and the copy must hit that tile). In phase 2 the navigator fired itself; once the turret could turn, a hull-aimed shot would have gone wherever the turret pointed.
+- **Breach**: the navigator closes to 80 px of a wall or gate it must shoot through, and the gunner fires (the copy must hit that tile). Within that range a Tank leaves its hull as it is and turns its turret; a vehicle without a turret turns to face the tile. In phase 2 the navigator fired itself, facing the tile with the whole vehicle.
+
+**The turret in practice.** On the sample of every tenth two-sided map, 72% of the shots (1,187 of 1,654) left with the turret turned more than 10 degrees off the hull. The Tank turns its whole body only to drive.
 
 ## Step 7: turrets
 

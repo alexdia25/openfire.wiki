@@ -187,6 +187,13 @@ stateDiagram-v2
 
 </details>
 
+**Strategy, the three plans** (added 2026-10-15, at the user's direction). Above the goals sits a *plan*: what a player has in mind for this life. A person playing Return Fire switches between three, and so must the computer player:
+- **Attack:** break the other side's targets and take the flag home (the goals AttackTargets, FetchFlag and CarryHome).
+- **Hunt:** go after the other player directly to drain their vehicles (Engage, Intercept). A side out of vehicles, or out of Jeeps, can't win (document 135).
+- **Defend:** stay by its own base and block the other player, to protect its own flag (Engage, Intercept, near home).
+
+It picks a plan at least once a life, in the hangar, and the plan also decides the vehicle: a Jeep for the flag, a Tank or MSV to attack or defend, the Heli across water. It may switch mid-life on events: the enemy takes its flag, the enemy comes near its base, its stock runs low, or the enemy is out of Jeeps. The scores behind the choice (how far ahead each side is in stock and targets, where the enemy is) are skill knobs, so an easy opponent can be predictable and a hard one can read the match. Phase 3's interim "hunt" is the Hunt plan's movement. Every plan keeps the no-spawn-camping rule (document 146): Defend guards the base and the flag, never the other side's pad.
+
 **Navigation.**
 - **The grid:** one per vehicle class (ground, swimming Jeep, Heli), built once per level by sampling the existing `MatchController.vehicle_blocked` collision at tile centres. Levels are 128 x 128, so A* is cheap.
 - **Costs** come from the traced terrain speed (`Vehicle._terrain_speed_scale`): roads 1.2, shallow water 0.75. Deep water is impassable except for a swimming Jeep. Known mines are expensive. Destructible tiles are passable at a cost (shoot through). Gates are passable when open.
@@ -235,6 +242,7 @@ All skill levels share one brain and differ in a profile, a pack table such as `
 | objective focus | low | high | chases the player vs. goes for targets and the flag |
 | vehicle-choice quality | random-ish | as above | the hangar choice |
 | fire discipline | sprays | probes the line first | ammo and friendly targets |
+| target tracking | sees only the intended motion | sees every push | an easy or normal opponent can't lead a target that is being knocked about by hits; only the top skill compensates (added 2026-10-15) |
 
 A setting `GameSettings.ai_skill` and a skill row fit with #72's step 5 (front end). Step 5 moves the Opponent group (*vs AI* / *vs Human*, `LevelSelectScreen.versus_buttons`, built in `setup` under `if players == 2`) to the top of the Level Selector window; the skill row belongs in that group, shown only with *vs AI*. The "Register player" window there already shows the second row read-only for *vs AI*. `AIControls` bypasses `PlayerControls`' device choice (`GameSettings.control_device`) by overriding `read_word()`. A level's own difficulty number (LEVL, `LevelData.levl_value`, documents 73 and 75) could choose the default.
 
@@ -276,10 +284,10 @@ flowchart TB
 
 1. **The slot:** `AIControls`, a slot without a view, the bare `EnemyVehicle` spawn removed. The placeholder `ai_word` behaviour moves into it first so nothing visible changes except the hangar, stock and respawns.
 2. **Navigation:** the grids, A*, path following and stuck recovery.
-3. **Combat:** Tank first. Engage a target tile or a vehicle with lead aim and the line probe.
-4. **The objective:** attack the other side's targets, take the flag with a Jeep, bring it home, intercept the enemy's carrier.
+3. **Combat:** Tank first. Engage a target tile or a vehicle with lead aim and the line probe. Done: [document 146](146-computer-players-4-combat). The Tank aims with its turret and turns its hull only to drive; a gun fixed to the hull (the MSV) turns the vehicle.
+4. **The objective:** the three plans (attack the base and fetch the flag, hunt the other player to drain their vehicles, defend its own base), chosen at least once a life and switched on events: attack the other side's targets, take the flag with a Jeep, bring it home, intercept the enemy's carrier, guard its own flag.
 5. **Logistics and the other vehicles:** refuel, rearm, the vehicle choice, the Heli, the MSV's mines, the swimming Jeep.
-6. **Skill profiles:** the pack table, the setting and the radio row (with #72 step 5), tuned on the AI-vs-AI harness.
+6. **Skill profiles:** the pack table, the setting and the radio row (with #72 step 5), tuned on the AI-vs-AI harness. Includes target tracking: below the top skill the lead ignores the push of hits (knockback).
 
 ## Applied in the port
 
