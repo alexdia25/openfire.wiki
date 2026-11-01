@@ -461,3 +461,4 @@ flowchart TB
 144. [computer players 2: the brain](144-computer-players-2-the-brain)
 145. [computer players 3: navigation](145-computer-players-3-navigation)
 146. [computer players 4: combat](146-computer-players-4-combat)
+147. [computer players 5: the objective](147-computer-players-5-the-objective)

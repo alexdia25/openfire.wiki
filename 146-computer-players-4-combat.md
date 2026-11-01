@@ -9,6 +9,7 @@
 | [144](144-computer-players-2-the-brain) | The brain: what it decides each tick |
 | [145](145-computer-players-3-navigation) | Navigation: the map of where a vehicle can drive, the path, following it, breaching, getting unstuck, the harness |
 | **146 (this one)** | Combat: targets, leading, the turret, flying a copy of the shot before firing, raised fire, turrets, the Drone, no spawn camping |
+| [147](147-computer-players-5-the-objective) | The objective: the three plans, the orders, the vehicle choice, docking for another vehicle |
 
 **A port feature.** The original has no computer-driven vehicle ([document 113](113-worked-example-the-originals-computer-opponents)). Nothing here is traced, but every question the computer player asks is answered by the game's own traced rules:
 - the weapons, where their shot leaves the gun, and the turret ([documents 45](45-worked-example-traced-vehicle-movement), [52](52-worked-example-shell-flight-and-muzzle), [58](58-worked-example-msv-rockets) and [64](64-worked-example-turret-and-raised-fire));
@@ -369,4 +370,4 @@ Most shots that miss are fired at a target that turns or stops after the shot le
 | `game/match_controller.gd` | `shell_tile_hit`, `shell_vehicle_hit`, `shell_drone_hit`, `turret_threats`, `camp_ticks`; the Drone spawn refusal for computer players |
 | `tools/tests/ai_match_harness.gd` (openfire) | the harness, now with the fighting columns |
 
-**Next:** phase 4, the objective (document 142): the other side's targets, taking the flag with the Jeep and bringing it home, and stopping the enemy's flag carrier, all within the no-camping rule.
+**Next:** phase 4, the objective: [document 147](147-computer-players-5-the-objective).
