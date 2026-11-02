@@ -278,7 +278,7 @@ A rule of yours, not the original's: *the AI should never camp the spawn point a
 ![A vehicle just out of the hangar and still by its pad is protected; while the nearest enemy is protected, the computer player withdraws home instead of waiting by the ring](images/146-no-spawn-camping.svg)
 
 - **Protected.** A side's vehicle is protected while it is dead, in the hangar or docked, and for 5 s (`GRACE_TICKS`) after it comes out while it is still by its pad. "By its pad" is within 256 px (`PAD_KEEP_OUT_PX`, more than a shell's 240 px reach), but no more than half the way to the nearest other pad (`keep_out_px`). On some maps the bases are only a few tiles apart (RFMAP136's pads are 64 px apart), and there a player's own home must not count as the other's spawn point.
-- **Not a target.** A protected vehicle is never picked as a target, unless it has hit the computer player in the last 3 s (`REVENGE_TICKS`): a person can't sit on their pad and shoot with impunity.
+- **Not a target.** A protected vehicle is never picked as a target, unless it has hit the computer player with a shell in the last 3 s (`REVENGE_TICKS`; a turret's shell doesn't count, [document 148](148-computer-players-6-logistics-and-the-other-vehicles)): a person can't sit on their pad and shoot with impunity.
 - **Not waited for.** While the nearest enemy is protected, the brain withdraws home (64 px off its own pad, on the side away from the enemy) instead of hunting. Once the enemy is out, it hunts again.
 - **No duels at their spawn.** By a protected vehicle's pad it doesn't fight that side's turrets either; it leaves (which also takes it out of their fire). A Drone hunting it is still shot at anywhere.
 

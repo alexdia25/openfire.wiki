@@ -462,3 +462,4 @@ flowchart TB
 145. [computer players 3: navigation](145-computer-players-3-navigation)
 146. [computer players 4: combat](146-computer-players-4-combat)
 147. [computer players 5: the objective](147-computer-players-5-the-objective)
+148. [computer players 6: logistics and the other vehicles](148-computer-players-6-logistics-and-the-other-vehicles)

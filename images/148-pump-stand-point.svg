@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="440" viewBox="0 0 560 440" font-family="Segoe UI, Arial, sans-serif" font-size="14">
+<rect width="560" height="440" fill="#ffffff"/>
+<!-- one tile, 32 px, at 8 x scale: from (60,80) to (316,336); centre (188,208) -->
+<rect x="60" y="80" width="256" height="256" fill="#eef3e6" stroke="#6b7a55" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="68" y="326" fill="#55613f">one tile, 32 x 32 px</text>
+<!-- pump body: octagon radius 10 at (0,+5) -->
+<polygon points="188,168 244,190 268,248 244,306 188,328 132,306 108,248 132,190" fill="#b9c2cc" stroke="#46525e" stroke-width="2"/>
+<text x="188" y="252" text-anchor="middle" fill="#1f2933">the pump's solid body</text>
+<text x="188" y="272" text-anchor="middle" fill="#1f2933">blocks a vehicle</text>
+<!-- zone: 6 x 6 at (0,-12): centre (188,112) -->
+<rect x="164" y="88" width="48" height="48" fill="#f4c542" stroke="#8a6d00" stroke-width="2"/>
+<!-- tile centre -->
+<circle cx="188" cy="208" r="4" fill="#1f2933"/>
+<!-- stand point: (0,-18): (188,64) -->
+<circle cx="188" cy="64" r="6" fill="#c0392b"/>
+<line x1="188" y1="64" x2="188" y2="112" stroke="#c0392b" stroke-width="2"/>
+<!-- labels -->
+<line x1="212" y1="112" x2="340" y2="112" stroke="#8a6d00"/>
+<text x="346" y="108" fill="#5c4900">the refuel zone: 6 x 6 px,</text>
+<text x="346" y="126" fill="#5c4900">12 px from the tile's centre</text>
+<line x1="194" y1="64" x2="340" y2="64" stroke="#c0392b"/>
+<text x="346" y="60" fill="#8e2a1e">where the vehicle stands:</text>
+<text x="346" y="78" fill="#8e2a1e">6 px further out (ZONE_STAND_PX)</text>
+<line x1="192" y1="208" x2="340" y2="208" stroke="#1f2933"/>
+<text x="346" y="212" fill="#1f2933">the tile's centre</text>
+<text x="346" y="280" fill="#1f2933">The zone only has to touch the</text>
+<text x="346" y="298" fill="#1f2933">vehicle's shape, and a Tank is</text>
+<text x="346" y="316" fill="#1f2933">15 x 22 px, so it reaches.</text>
+<text x="60" y="380" fill="#1f2933">Coastal id 39. Ids 40, 41 and 42 are the same pump facing the other ways.</text>
+<text x="60" y="400" fill="#1f2933">A depot (id 14) has a wider zone beside its building, and the same rule.</text>
+</svg>

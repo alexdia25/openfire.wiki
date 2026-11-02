@@ -10,6 +10,7 @@
 | [145](145-computer-players-3-navigation) | Navigation: the map of where a vehicle can drive, the path, following it, breaching, getting unstuck, the harness |
 | [146](146-computer-players-4-combat) | Combat: targets, leading, the turret, flying a copy of the shot, turrets, the Drone, no spawn camping |
 | **147 (this one)** | The objective: the three plans, the orders, the vehicle choice, docking for another vehicle |
+| [148](148-computer-players-6-logistics-and-the-other-vehicles) | Logistics and the other vehicles |
 
 **A port feature.** The original has no computer-driven vehicle ([document 113](113-worked-example-the-originals-computer-opponents)). Nothing here is traced, but the rules it plays by are:
 - the target pools and the flag ([documents 24](24-worked-example-capture-the-flag-lead), [26](26-worked-example-flag-spawn-condition), [57](57-worked-example-flag-and-match-end) and [99](99-worked-example-the-flag-leftovers-and-the-pad-clearing));
@@ -290,4 +291,4 @@ The harness never found a computer player waiting by a pad for a vehicle to come
 | `game/match_controller.gd` | `tile_aim_point`, `tile_hp`, `bay_neighbour`, `bay_of_type` |
 | `tools/tests/ai_match_harness.gd` (openfire) | wins, targets, flags, plans, swaps; `RF_AI_PASSIVE`, `RF_AI_PLAN`, `RF_AI_EVERY` |
 
-**Next:** phase 5, logistics and the other vehicles (document 142): refuelling and rearming, the Heli, the MSV's mines and the swimming Jeep, which reach the water maps.
+**Next:** [document 148](148-computer-players-6-logistics-and-the-other-vehicles), phase 5, logistics and the other vehicles (document 142): refuelling and rearming, the Heli, the MSV's mines and the swimming Jeep, which reach the water maps.
