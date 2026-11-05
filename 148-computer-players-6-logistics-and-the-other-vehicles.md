@@ -11,6 +11,7 @@
 | [146](146-computer-players-4-combat) | Combat: targets, leading, the turret, flying a copy of the shot, turrets, the Drone, no spawn camping |
 | [147](147-computer-players-5-the-objective) | The objective: the three plans, the orders, the vehicle choice, docking for another vehicle |
 | **148 (this one)** | Logistics and the other vehicles: reach by type, the Heli, the swimming Jeep, refuelling, rearming, mines |
+| [149](149-computer-players-7-skill-levels-and-the-computers-half) | Skill levels and the computer's half of a split screen |
 
 **A port feature.** The original has no computer-driven vehicle ([document 113](113-worked-example-the-originals-computer-opponents)). Nothing here is traced, but the rules it plays by are:
 - the zones ([document 55](55-worked-example-fuel-and-service-zones)) and rearming ([document 72](72-worked-example-ammunition-and-panel-bars));
@@ -313,4 +314,4 @@ This run had 81% of the ticks in Attack, 11% in Hunt and 8% in Defend, counting 
 | `game/match_controller.gd` | `service_points`, `_find_zones`, `mines_left`, `last_shot_by` |
 | `tools/tests/ai_match_harness.gd` (openfire) | `serves`, `mines`, `RF_AI_DRAIN` |
 
-**Next:** phase 6, skill profiles (document 142): easier and harder computer players, the knockback knob, and the computer's half in split screen.
+**Next:** [document 149](149-computer-players-7-skill-levels-and-the-computers-half), phase 6, skill profiles (document 142): easier and harder computer players, the knockback knob, and the computer's half in split screen.

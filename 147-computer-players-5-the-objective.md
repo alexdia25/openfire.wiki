@@ -11,6 +11,7 @@
 | [146](146-computer-players-4-combat) | Combat: targets, leading, the turret, flying a copy of the shot, turrets, the Drone, no spawn camping |
 | **147 (this one)** | The objective: the three plans, the orders, the vehicle choice, docking for another vehicle |
 | [148](148-computer-players-6-logistics-and-the-other-vehicles) | Logistics and the other vehicles |
+| [149](149-computer-players-7-skill-levels-and-the-computers-half) | Skill levels and the computer's half of a split screen |
 
 **A port feature.** The original has no computer-driven vehicle ([document 113](113-worked-example-the-originals-computer-opponents)). Nothing here is traced, but the rules it plays by are:
 - the target pools and the flag ([documents 24](24-worked-example-capture-the-flag-lead), [26](26-worked-example-flag-spawn-condition), [57](57-worked-example-flag-and-match-end) and [99](99-worked-example-the-flag-leftovers-and-the-pad-clearing));

@@ -235,7 +235,7 @@ All skill levels share one brain and differ in a profile, a pack table such as `
 
 | Knob | Easy | Hard | Effect |
 |---|---|---|---|
-| reaction delay (ticks) | high | low | the word passes through a queue of this length |
+| reaction delay (ticks) | high | low | the word passes through a queue of this length (as built: the time from first seeing a target to fighting it; see [document 149](149-computer-players-7-skill-levels-and-the-computers-half)) |
 | aim error (degrees) | wide | narrow | noise on the lead point |
 | sight radius (px) | small | about a screen | perception |
 | decision interval (ticks) | long | short | strategy reruns |
@@ -243,6 +243,8 @@ All skill levels share one brain and differ in a profile, a pack table such as `
 | vehicle-choice quality | random-ish | as above | the hangar choice |
 | fire discipline | sprays | probes the line first | ammo and friendly targets |
 | target tracking | sees only the intended motion | sees every push | an easy or normal opponent can't lead a target that is being knocked about by hits; only the top skill compensates (added 2026-10-15) |
+
+As built (phase 6), the table is `ai/profiles.json` with the knobs `reaction_ticks`, `aim_error_deg`, `sight_px`, `review_ticks`, `focus`, `vehicle_slip`, `checks_line`, `tracks_pushes` and `search`; the values are in [document 149](149-computer-players-7-skill-levels-and-the-computers-half).
 
 A setting `GameSettings.ai_skill` and a skill row fit with #72's step 5 (front end). Step 5 moves the Opponent group (*vs AI* / *vs Human*, `LevelSelectScreen.versus_buttons`, built in `setup` under `if players == 2`) to the top of the Level Selector window; the skill row belongs in that group, shown only with *vs AI*. The "Register player" window there already shows the second row read-only for *vs AI*. `AIControls` bypasses `PlayerControls`' device choice (`GameSettings.control_device`) by overriding `read_word()`. A level's own difficulty number (LEVL, `LevelData.levl_value`, documents 73 and 75) could choose the default.
 
@@ -273,7 +275,7 @@ flowchart TB
     S1["1. per-player state ✔"] --> S2["2. input per player ✔"] --> S3["3. split-screen views ✔"] --> S4["4. two-player rules ✔"] --> S5["5. front end ✔"]
   end
   subgraph r77["#77 computer players (this document)"]
-    A1["1. the slot ✔"] --> A2["2. navigation"] --> A3["3. combat"] --> A4["4. the objective"] --> A5["5. logistics, other vehicles"] --> A6["6. skill profiles"]
+    A1["1. the slot ✔"] --> A2["2. navigation ✔"] --> A3["3. combat ✔"] --> A4["4. the objective ✔"] --> A5["5. logistics, other vehicles ✔"] --> A6["6. skill profiles ✔"]
   end
   S4 --> A1
   S5 -.-> A6
@@ -286,8 +288,8 @@ flowchart TB
 2. **Navigation:** the grids, A*, path following and stuck recovery.
 3. **Combat:** Tank first. Engage a target tile or a vehicle with lead aim and the line probe. Done: [document 146](146-computer-players-4-combat). The Tank aims with its turret and turns its hull only to drive; a gun fixed to the hull (the MSV) turns the vehicle.
 4. **The objective:** the three plans (attack the base and fetch the flag, hunt the other player to drain their vehicles, defend its own base), chosen at least once a life and switched on events: attack the other side's targets, take the flag with a Jeep, bring it home, intercept the enemy's carrier, guard its own flag. Done: [document 147](147-computer-players-5-the-objective).
-5. **Logistics and the other vehicles:** refuel, rearm, the vehicle choice, the Heli, the MSV's mines, the swimming Jeep.
-6. **Skill profiles:** the pack table, the setting and the radio row (with #72 step 5), tuned on the AI-vs-AI harness. Includes target tracking: below the top skill the lead ignores the push of hits (knockback). Also a split-screen option for *vs AI* (added 2026-10-15, at the user's direction): the screen splits as in a two-person game and the second half follows the computer player's vehicle, with its own HUD, so it looks and feels like playing a person. The views already come from `MatchController.watched()`; the option adds the computer's slot to it. Player 1 keeps the ears and the music, and the computer's flat sounds stay silent.
+5. **Logistics and the other vehicles:** refuel, rearm, the vehicle choice, the Heli, the MSV's mines, the swimming Jeep. Done: [document 148](148-computer-players-6-logistics-and-the-other-vehicles).
+6. **Skill profiles:** the pack table, the setting and the radio row (with #72 step 5), tuned on the AI-vs-AI harness. Includes target tracking: below the top skill the lead ignores the push of hits (knockback). Also a split-screen option for *vs AI* (added 2026-10-15, at the user's direction): the screen splits as in a two-person game and the second half follows the computer player's vehicle, with its own HUD, so it looks and feels like playing a person. The views already come from `MatchController.watched()`; the option adds the computer's slot to it. Player 1 keeps the ears and the music, and the computer's flat sounds stay silent. Done: [document 149](149-computer-players-7-skill-levels-and-the-computers-half).
 
 ## Applied in the port
 
