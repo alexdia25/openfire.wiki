@@ -464,3 +464,4 @@ flowchart TB
 147. [computer players 5: the objective](147-computer-players-5-the-objective)
 148. [computer players 6: logistics and the other vehicles](148-computer-players-6-logistics-and-the-other-vehicles)
 149. [computer players 7: skill levels and the computer's half](149-computer-players-7-skill-levels-and-the-computers-half)
+150. [computer players 8: the tile the hull keeps catching](150-computer-players-8-the-tile-the-hull-keeps-catching)
