@@ -467,3 +467,4 @@ flowchart TB
 150. [computer players 8: the tile the hull keeps catching](150-computer-players-8-the-tile-the-hull-keeps-catching)
 151. [computer players 9: the Heli against turrets](151-computer-players-9-the-heli-against-turrets)
 152. [computer players 10: the Jeep as the gun](152-computer-players-10-the-jeep-as-the-gun)
+153. [computer players 11: the handicap](153-computer-players-11-the-handicap)
