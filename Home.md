@@ -469,3 +469,4 @@ flowchart TB
 152. [computer players 10: the Jeep as the gun](152-computer-players-10-the-jeep-as-the-gun)
 153. [computer players 11: the handicap](153-computer-players-11-the-handicap)
 154. [computer players 12: why five-minute games end without a winner](154-computer-players-12-why-five-minute-games-end-without-a-winner)
+155. [design: a deterministic, fixed-point simulation (the netplay prerequisite)](155-design-a-deterministic-fixed-point-simulation)
