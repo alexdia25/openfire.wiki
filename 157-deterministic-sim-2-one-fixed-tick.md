@@ -187,4 +187,4 @@ In the engine (`alexdia25/openfire-engine`):
 - `game/tick_draw.gd`: `TickDraw`
 - `game/vehicle_modules/*.gd`, `game/gate.gd`, `game/flag_marker.gd`: one tick per call
 
-**Next: S2, the sim's own random numbers.** That means widening the test fight so soldiers, turrets and debris roll dice, then moving every gameplay roll to a seeded `CrtRand` and every cosmetic one to a separate effects generator.
+**Next: S2, the sim's own random numbers** ([document 158](158-deterministic-sim-3-the-sims-own-random-numbers)). That means widening the test fight so soldiers, turrets and debris roll dice, then moving every gameplay roll to a seeded `CrtRand` and every cosmetic one to a separate effects generator.
