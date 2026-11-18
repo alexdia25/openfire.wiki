@@ -175,4 +175,4 @@ In the engine (`alexdia25/openfire-engine`):
 - `game/soldier.gd`, `game/turret.gd`, `game/debris_piece.gd`, `game/target_pool.gd`, `game/vehicle.gd`, `game/vehicle_modules/rotor_drive.gd`: rolls on the match's stream
 - `game/sim/input_log.gd`: the log's `match_seed`
 
-**Next: S3, the fixed-point toolkit.** That is `Fx`: Q16.16 arithmetic with the original's rounding, and the trig traced from `FUN_00410be0`, `FUN_00410dc0`, `FUN_00410b80` and `FUN_00410df0`, with their tables as pack data.
+**Next: S3, the fixed-point toolkit ([document 159](159-deterministic-sim-4-the-fixed-point-toolkit)).** That is `Fx`: Q16.16 arithmetic with the original's rounding, and the trig traced from `FUN_00410be0`, `FUN_00410dc0`, `FUN_00410b80` and `FUN_00410df0` (the original has no tables: it uses the FPU).

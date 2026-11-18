@@ -473,3 +473,4 @@ flowchart TB
 156. [deterministic sim 1: the harness (S0)](156-deterministic-sim-1-the-harness)
 157. [deterministic sim 2: one fixed tick (S1)](157-deterministic-sim-2-one-fixed-tick)
 158. [deterministic sim 3: the sim's own random numbers (S2)](158-deterministic-sim-3-the-sims-own-random-numbers)
+159. [deterministic sim 4: the fixed-point toolkit (S3)](159-deterministic-sim-4-the-fixed-point-toolkit)
