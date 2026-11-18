@@ -471,3 +471,4 @@ flowchart TB
 154. [computer players 12: why five-minute games end without a winner](154-computer-players-12-why-five-minute-games-end-without-a-winner)
 155. [design: a deterministic, fixed-point simulation (the netplay prerequisite)](155-design-a-deterministic-fixed-point-simulation)
 156. [deterministic sim 1: the harness (S0)](156-deterministic-sim-1-the-harness)
+157. [deterministic sim 2: one fixed tick (S1)](157-deterministic-sim-2-one-fixed-tick)

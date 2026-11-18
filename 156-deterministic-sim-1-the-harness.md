@@ -181,4 +181,4 @@ In the engine (`alexdia25/openfire-engine`):
 - `tests/determinism_check.gd`, `tests/float_lint_check.gd`, `tests/fixtures/float_lint_baseline.json`
 - `tests/README.md`, section "Determinism"
 
-**Next: S1, one fixed tick.** That means no `delta` and no wall clock in the sim, with the update order written down.
+**Next: S1, one fixed tick** ([document 157](157-deterministic-sim-2-one-fixed-tick)). That means no `delta` and no wall clock in the sim, with the update order written down. After it, all three comparisons agree and `EXPECT_DETERMINISTIC` is on.
