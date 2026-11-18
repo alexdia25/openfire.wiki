@@ -4,7 +4,7 @@
 
 **Tracking issue:** [#133](https://github.com/alexdia25/openfire/issues/133). **This is a design document, not a trace.** The decision (strict fixed-point, not "floats plus testing") is the user's, 2026-11-17. What *is* traced, and must stay exact, are the original's own fixed-point numbers: positions and speeds in 16.16 units ([document 45](45-worked-example-traced-vehicle-movement)), headings as 22-bit angles with `0x1000000` per turn, and its own trig helpers (`FUN_00410be0` cosine, `FUN_00410dc0` sine, `FUN_00410b80` atan2, `FUN_00410df0` length).
 
-**The deterministic simulation series:** this document is the plan. Each stage below gets its own document when it lands, in the computer-player series' style (answer up front, glossary, the port code quoted with a *Translation*, diagrams, tests, where the code is).
+**The deterministic simulation series:** this document is the plan; [document 156](156-deterministic-sim-1-the-harness) is stage S0, the harness, and what it found. Each later stage gets its own document when it lands, in the computer-player series' style (answer up front, glossary, the port code quoted with a *Translation*, diagrams, tests, where the code is).
 
 ## Glossary
 

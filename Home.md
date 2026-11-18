@@ -470,3 +470,4 @@ flowchart TB
 153. [computer players 11: the handicap](153-computer-players-11-the-handicap)
 154. [computer players 12: why five-minute games end without a winner](154-computer-players-12-why-five-minute-games-end-without-a-winner)
 155. [design: a deterministic, fixed-point simulation (the netplay prerequisite)](155-design-a-deterministic-fixed-point-simulation)
+156. [deterministic sim 1: the harness (S0)](156-deterministic-sim-1-the-harness)
