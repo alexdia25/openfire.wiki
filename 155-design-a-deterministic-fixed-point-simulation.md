@@ -148,6 +148,8 @@ Section 2.1 says the sim must not live in Godot's engine types. Soldiers, turret
 
 This is a pure restructuring with no change in behaviour: the existing checks and the S0 hash of a single-process run (which still matches itself) show nothing moved.
 
+- **Done ([document 160](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes)):** `Mine` and `FlagMarker` were converted too, so no sim object is a scene node. The existing views (`VehicleRender3D`, `ProjectileBillboard3D`, `MineView3D`, `FlagMarker3D`) already did the drawing; no new `VehicleView` was needed. A vehicle in a match now always rolls the match's dice, not only when the match's world is in the scene tree.
+
 ### S5. Converting the entities to fixed-point
 
 One entity at a time, each its own commit and its own document, in this order (each one's dependencies come first):

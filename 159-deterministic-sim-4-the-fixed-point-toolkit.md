@@ -226,4 +226,4 @@ In the engine (`alexdia25/openfire-engine`):
 - `tools/gen_fx_tables.py`: the generator
 - `tests/fx_check.gd`
 
-**Next: S4, sim state out of the scene nodes.** The vehicles and shots keep their state in plain objects, with views that read it, so that S5 can convert each one to 16.16 and angle units with `Fx`.
+**Next: S4, sim state out of the scene nodes ([document 160](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes)).** The vehicles and shots keep their state in plain objects, with views that read it, so that S5 can convert each one to 16.16 and angle units with `Fx`.
