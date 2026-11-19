@@ -241,4 +241,4 @@ In the engine (`alexdia25/openfire-engine`):
 - `editor/vehicle_preview.gd`: no more `_retired` list
 - `docs/ARCHITECTURE.md`, `tests/README.md`: updated
 
-**Next: S5, converting the entities to fixed-point.** With the state in plain objects, each one's floats become 16.16 integers and angle units, using `Fx` ([document 159](159-deterministic-sim-4-the-fixed-point-toolkit)).
+**Next: S5, converting the entities to fixed-point ([document 161](161-deterministic-sim-6-vehicle-movement) is the first part).** With the state in plain objects, each one's floats become 16.16 integers and angle units, using `Fx` ([document 159](159-deterministic-sim-4-the-fixed-point-toolkit)).

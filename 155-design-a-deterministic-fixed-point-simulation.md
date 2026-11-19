@@ -166,6 +166,8 @@ For each one:
 - the views convert to float for drawing;
 - the existing behaviour checks pass unchanged, and a golden test records a short scripted run's per-tick positions before and after the conversion. Any difference is investigated against the trace: a difference may be the **float version** being the wrong one.
 
+- **Vehicle movement, ground drive done ([document 161](161-deterministic-sim-6-vehicle-movement)):** the vehicle holds `pos_fx`, `heading_fx` and `speed_fx`, with `position`, `heading_deg` and `speed` as float views. The drive moves along the original's 64-step direction table, not the exact heading. The pack-format change was not needed: the pack's drive numbers are already exact multiples of 1/65536. The Heli's flight is the rest of S5.1.
+
 **The computer players are not on this list.** They only produce input words. In netplay one peer runs each computer player and sends its words, so the AI can keep floats internally. It must only read sim state through the converted accessors, and use the fx RNG or its own seeded stream for its aim error and timing.
 
 ### S6. The check on every platform, in CI
