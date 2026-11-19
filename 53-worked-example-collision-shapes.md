@@ -22,12 +22,17 @@ Reading the pair test `FUN_0041e4c0` and the geometry function `FUN_0041e060` gi
 
 `FUN_0041e4c0` decides whether two shapes collide with three checks, all of which must pass:
 
-1. each shape's mask contains the other's layer;
+1. the mover's mask contains the other shape's layer (the other shape's mask is never read);
 2. the two z ranges, each shifted by its object's height, overlap;
 3. the geometry test in `FUN_0041e060` passes.
 
-Type 4, the **swept point**, is the segment from where a moving object was (`DAT_0046a7c0`, saved by the mover
-`FUN_0042c830`) to where it is now. That is why fast shells cannot skip through thin walls.
+> **Corrected ([document 164](164-deterministic-sim-9-collision)):** this page first said each shape's mask must contain the other's
+> layer. `FUN_0041e4c0` only tests `mover.mask & other.layer`, once on the first shapes and again on each pair. It walks the two chains
+> in rising z order and stops at the first pair that meets.
+
+Type 4, the **swept point**, is the segment from where a moving object was (saved by the mover `FUN_0042c830`, which points
+`DAT_0046a7cc` at it) to where it is now. `FUN_0041e5f0` rebuilds the shape before each test. That is why fast shells cannot
+skip through thin walls (but see document 164 for polygons).
 
 ## Step 2: dump the shapes of the objects that matter
 
@@ -36,21 +41,26 @@ fields. Running it on the shell, Tank and a building gave:
 
 | Object | Descriptor | Shape |
 | --- | --- | --- |
-| Tank shell (types 0-10) | `0x4547f0` etc. | type 4, layer 4, mask `0x43`, z +-1.5 about its height (7) |
+| Tank shell (types 0-10) | `0x4547f0` etc. | type 4, layer 4, mask `0x43`; the descriptor's z +-1.5 is overwritten on every move (below) |
 | Tank | `0x43ea18` | type 3, layer 2, mask `0x27`, z 0-10, polygon +-7.5 x +-11.25 (15 wide, 22.5 long), turned with the heading |
 | Candidate building (coastal 22) | `0x4517e8` | type 2, layer 1, mask `0xff`, z 0-30, box x -13..15, y -16..9 |
 
 Checking with the masks (layers are bit values: 1, 2, 4, ...): the shell's mask `0x43` contains the building's layer 1
-and the Tank's layer 2, and the Tank's mask `0x27` contains the shell's layer 4, so each pair is consistent from both
-sides.
+and the Tank's layer 2, so a shell meets both. Only the mover's mask counts.
+
+> **Corrected ([document 164](164-deterministic-sim-9-collision)):** the shell's z range is not +-1.5. `FUN_0041e5f0` sets it to
+> `[min(d, 0), max(d, 0)]` with `d` = its height now minus its height before the move, about its current height. So a shot
+> flying level is a single height.
 
 The geometry, from `FUN_0041deb0` and `FUN_0041d670`:
 
 - **swept point vs box:** a hit when the new position is inside the box, or the segment crosses one of the box's four
   edges;
-- **swept point vs polygon:** a hit when the segment crosses an edge, or the segment from the new position to the
-  polygon's centre crosses none (the point is inside);
-- edge crossing is an exact 2D segment-against-segment test.
+- **swept point vs polygon:** in practice a hit only when the new position is inside, i.e. the segment from it to the
+  polygon's centre crosses no edge. The edge test passes the shot's stored vertices without moving them to its position,
+  so a shot that flies through a vehicle in one tick misses (document 164);
+- edge crossing (`FUN_0041d670`) cuts every coordinate difference to whole units first. Parallel edges less than a unit
+  apart count as touching, and a crossing of a fraction of a unit can be lost (document 164).
 
 ## Step 3: what a shell tests on the map
 

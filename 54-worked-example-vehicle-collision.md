@@ -21,8 +21,9 @@ function (document 45), then:
 `FUN_0042bb10` tests the vehicle's shape (document 53: a 15 x 22.5 polygon, z 0-10, layer 2, mask `0x27`)
 against the tiles around it, then against other objects.
 
-- **Tile shapes** of the coastal ids (`tools/data/coastal_shapes.json`): every layer-1 shape with mask 255
-  matches the vehicle. The coastal entry's own callback (`+0x14`) runs first, and only if it does not answer
+- **Tile shapes** of the coastal ids (`tools/data/coastal_shapes.json`): every shape on a layer the vehicle's mask
+  (`0x27`: layers 1, 2, 4, 32) holds matches, whatever the shape's own mask; only the **first** shape the vehicle meets, in
+  z order, goes to the callback (document 164). The coastal entry's own callback (`+0x14`) runs first, and only if it does not answer
   "pass" (8) does the vehicle class's tile callback `FUN_0040c130` run; it records the tile in the vehicle
   state and returns 1: **blocked**. So any tile shape without a callback blocks.
 - **Other vehicles**: `FUN_0040c150` returns 5 (blocked) and records the other object.
@@ -33,7 +34,7 @@ Only these coastal ids have one (all return 0, i.e. defer to "blocked", for a mo
 
 | Callback | Ids | For a vehicle |
 | --- | --- | --- |
-| `FUN_00436640` | 1, 2, 6, 11, 12, 13 (bushes) | shapes with mask 4 are ignored; a Jeep (type 1) is blocked; otherwise **faster than 0.5 units/tick it flattens the tile** (damage 100 through `FUN_0042e8c0`, with the entry's field `+0x28` swapped in as the effect record, and the tile's variant bits set to 1) and passes; slower, it is blocked |
+| `FUN_00436640` | 1, 2, 6, 11, 12, 13 (bushes) | a hit on a shape with mask 4 (the skirt) answers 8, pass the rest of the tile; a Jeep (type 1) is blocked; otherwise **faster than 0.5 units/tick it flattens the tile** (damage 100 through `FUN_0042e8c0`, with the entry's field `+0x28` swapped in as the effect record, and the tile's variant bits set to 1) and passes; slower, it is blocked |
 | `FUN_00436610` | 7-10 (rocks) | everything but a Jeep passes over them |
 | `FUN_004366f0` | 14, 39-44 | a shape flagged as a zone (byte `+8` bit 1; document 55 corrects an earlier reading of byte `+9`) is passed and remembered in the vehicle state (`+0x68`, `+0x6c`, read by the ammo/rearm code `FUN_0040c540`); other shapes block |
 | `FUN_00436a50` | 47, 48 (crates) | faster than 0.5 units/tick: flattened by damage 100 with the ordinary destroy effect, and passed; slower: blocked |

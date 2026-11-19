@@ -291,4 +291,4 @@ A temporary dump flew a fixed set of shots for up to 300 ticks with the float po
 
 Commits: engine `99ccb21`, openfire `458ab9d`.
 
-**Next: S5.3, collision.**
+**Next: [S5.3, collision](164-deterministic-sim-9-collision).**
