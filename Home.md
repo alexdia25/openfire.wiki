@@ -476,3 +476,4 @@ flowchart TB
 159. [deterministic sim 4: the fixed-point toolkit (S3)](159-deterministic-sim-4-the-fixed-point-toolkit)
 160. [deterministic sim 5: sim state out of the scene nodes (S4)](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes)
 161. [deterministic sim 6: vehicle movement in 16.16 (S5.1)](161-deterministic-sim-6-vehicle-movement)
+162. [deterministic sim 7: the Heli's flight in 16.16 (S5.1)](162-deterministic-sim-7-heli-flight)

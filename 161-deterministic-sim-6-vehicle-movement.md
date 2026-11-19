@@ -325,4 +325,4 @@ In the engine (`alexdia25/openfire-engine`):
 
 Engine alexdia25/openfire-engine@5a98c8b; openfire alexdia25/openfire@133cc47: `tools/tests/vehicle_definitions_check.gd`, `tools/tests/data/vehicle_traces.json`.
 
-**Next: the Heli's flight in 16.16 (the rest of S5.1), then S5.2, projectiles.**
+**Next: [the Heli's flight in 16.16](162-deterministic-sim-7-heli-flight) (the rest of S5.1), then S5.2, projectiles.**
