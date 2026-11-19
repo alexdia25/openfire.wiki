@@ -24,16 +24,17 @@
 
 1. **Today the sim is not deterministic, and not fixed-point.** Gameplay state is `float`, positions are Godot `Vector2` (32-bit floats), objects step on the frame's `delta`, randomness comes from Godot's unseeded global `randi()`, a few timers read the wall clock, and two sim objects (`Vehicle`, `Projectile`) are scene nodes. The details are in the next section.
 2. **The good news:** every player, human or computer, already drives through **one input word per tick** (`InputWord`, [document 138](138-worked-example-input-per-player), [143](143-computer-players-1-what-a-computer-player-is-and-how-it-plugs-in)). That is exactly what lockstep sends over the wire. Soldiers, turrets and drones are already plain `RefCounted` objects with separate views. And the original's numbers are already traced as 16.16 hex values, so the conversion is a return to the original's own representation, not a redesign.
-3. **Seven stages**, each landing on its own with all existing checks green:
+3. **Eight stages**, each landing on its own with all existing checks green:
    - **S0** a determinism harness (state hash per tick from a seed and an input log) plus a "float lint";
    - **S1** one fixed tick, no `delta`, no wall clock;
    - **S2** the sim RNG split from the fx RNG;
    - **S3** the fixed-point toolkit (`Fx`), with the original's trig traced and reproduced;
    - **S4** sim state taken out of the scene nodes;
    - **S5** the entities converted to fixed-point one by one;
-   - **S6** the determinism check in CI on Windows, Linux and the web build.
+   - **S6** the determinism check in CI on Windows, Linux and the web build;
+   - **S7** a separate test game with no copyrighted assets, designed and shipped with the modding tools alone, so netplay can be tested and its builds handed out without distributing Return Fire's content (added 2026-11-19).
 4. **The computer players do not have to be converted for netplay.** A computer player is a controller: in a networked game one peer runs it and sends its input words like a person's. The AI only has to *read* the converted sim state.
-5. **Done means:** the harness's hashes agree across two processes, two operating systems and a browser for a long recorded match, the lint reports no float in the sim, and every existing check still passes. Then Phase 5 (transport interface, lockstep) starts.
+5. **Done means:** the harness's hashes agree across two processes, two operating systems and a browser for a long recorded match, the lint reports no float in the sim, every existing check still passes, and the S7 test game exists. Then Phase 5 (transport interface, lockstep) starts.
 
 ## Where the port is today
 
@@ -82,7 +83,7 @@ flowchart TB
 
 ## The stages
 
-![The seven stages and what each needs first](images/155-stages.svg)
+![The eight stages and what each needs first](images/155-stages.svg)
 
 <details><summary>Mermaid source</summary>
 
@@ -97,6 +98,7 @@ flowchart TB
   S4 --> S5
   S5 --> S6["S6 cross-platform check in CI"]
   S6 --> P5["Phase 5: transport, lockstep"]
+  S7["S7 a copyright-free test game,<br/>made with the mod tools"] --> P5
 ```
 
 </details>
@@ -174,7 +176,20 @@ For each one:
 
 - The S0 check joins a CI workflow that already knows how to install Godot and the export templates (`.github/workflows/release.yml` does it for releases). It runs on **Linux and Windows runners**, plus a **web export run in a headless browser**, comparing every platform's per-tick hashes for the same recordings.
 - The float lint's allow-list is empty.
-- Then Phase 5 starts: the transport interface ([section 2.5.4](https://github.com/alexdia25/openfire/blob/main/docs/PORTING_PLAN.md)), lockstep with input delay, and the pack id + version in the handshake ([#16](https://github.com/alexdia25/openfire/issues/16)). The per-tick hash also becomes netplay's desync detector: peers swap hashes every few ticks and stop at the first mismatch.
+- Then, with S7 done, Phase 5 starts: the transport interface ([section 2.5.4](https://github.com/alexdia25/openfire/blob/main/docs/PORTING_PLAN.md)), lockstep with input delay, and the pack id + version in the handshake ([#16](https://github.com/alexdia25/openfire/issues/16)). The per-tick hash also becomes netplay's desync detector: peers swap hashes every few ticks and stop at the first mismatch.
+
+### S7. A test game with no copyrighted assets, made with the modding tools
+
+Added 2026-11-19 at the user's request. Netplay needs testers, and a test build can only be handed out freely if it holds nothing of Return Fire's. So before netplay is built, the modding tools must be able to **design and ship a separate game**, and that game becomes the netplay test bed.
+
+S7 does not depend on the fixed-point stages: it is editor and engine work, and can run alongside S5 and S6. Only Phase 5 waits for it.
+
+- **The game** is a standalone project (no `base_pack`, [document 106](106-worked-example-standalone-projects-with-no-base-content)). It may be Invasive Species ([#62](https://github.com/alexdia25/openfire/issues/62)) or a smaller game made for the purpose; that choice is made when S7 starts.
+- **Everything in it is made with the tools**, not by hand-editing pack files or running Return Fire's converters: terrain tiles, sprites, vehicles (the model assembler, `EDITOR_PLAN.md` 4.5), weapons, sounds, at least one two-player map, and the front end and HUD skin (menus and skin are pack data, issues [#83](https://github.com/alexdia25/openfire/issues/83) to [#87](https://github.com/alexdia25/openfire/issues/87)). Each thing the tools cannot do yet becomes an issue and is fixed in the engine or the editor, not worked around.
+- **It ships as its own build:** a pre-bundled export of that pack alone, with export filters that leave out `packs/original_pc` and the importer, as [#61](https://github.com/alexdia25/openfire/issues/61) decided for the "own game" release shape.
+- **A check proves it holds no original asset:** it compares every file in the export against the original pack's files (by hash) and against the registry of extracted assets, and fails on any match.
+- **The determinism check runs on it too:** a recorded match of the test game is part of S6's CI, so the netplay test bed is proven deterministic on every platform, not only Return Fire.
+- **First step: an audit.** Try to build the test game's first map and vehicle in the editor, and list every gap as an issue under one tracking issue.
 
 ## Risks and how the plan handles them
 
