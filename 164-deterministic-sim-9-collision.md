@@ -274,4 +274,4 @@ Every difference was traced to one of the rules above:
 
 Commits: engine `b648779`, openfire `e418f27`.
 
-**Next: S5.4, damage, hit points, fuel, ammo, rearm and refuel.**
+**Next: [S5.4, damage, hit points, fuel, ammo, rearm and refuel](165-deterministic-sim-10-damage-fuel-and-ammunition).**

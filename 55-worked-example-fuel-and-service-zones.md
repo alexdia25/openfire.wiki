@@ -45,6 +45,8 @@ stays remembered. While it **stands still**, each tick:
 
 ## Applied in the port
 
+**Update ([document 165](165-deterministic-sim-10-damage-fuel-and-ammunition)):** the port now plays the refuel zone's Ding (`0x44b670`) every 40 ticks while the tank is still filling, on the timer it shares with rearming (state `+0x74`). The burn is `|speed| x dt >> 5` on the raw 16.16 fuel, so its fraction is dropped each tick, and the tank is empty below one raw unit.
+
 `Vehicle.fuel` (400) drains by distance / 32, kills the vehicle at 0 and resets on respawn;
 `MatchController` remembers the zone a collision test entered and refuels 0.5 per tick while the vehicle
 stands still over a kind-1 zone. Scripted checks: driving 300 units burned 9.38 fuel (300 / 32); on RFMAP002

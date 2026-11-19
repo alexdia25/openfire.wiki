@@ -106,6 +106,8 @@ the fill `right - left + 1` (40); the port had used 40 for both, corrected.
 
 ## Applied in the port
 
+**Correction ([document 165](165-deterministic-sim-10-damage-fuel-and-ammunition)):** the looping sound is not every 40 ticks for as long as the vehicle stands there. It plays only on the path where a slot is still below its cap after the gain, when the zone timer (state `+0x74`, shared with refuelling) is not after now, and then the timer becomes now + 40. So it plays at once on arrival and every 40 ticks while filling, and a full vehicle is silent. The port's `rearm()` (quoted above as it was) now does this.
+
 `Vehicle.ammo` / `ammo_max` (from the pack), `_spend_ammo` in the four fire paths and the mine layer, `rearm()` called by the controller's zone update, `empty_click` signal, ammo reset on respawn and on a vehicle change;
 `game/hud_panel.gd` draws the ammo bars and the Jeep's pips. Checked by `tools/tests/ammo_check.gd` (a held fire button for 6000 ticks: Tank 150 shots, Jeep 16, MSV 100, Heli 100, each then clicking; a Tank at 0 in a rearm zone reads 150 after
 200 ticks), by the level playthrough (still won) and by screenshots of the four panels (bars part-empty, Jeep pips on the rack in two rows of eight).

@@ -479,3 +479,4 @@ flowchart TB
 162. [deterministic sim 7: the Heli's flight in 16.16 (S5.1)](162-deterministic-sim-7-heli-flight)
 163. [deterministic sim 8: projectiles in 16.16 (S5.2)](163-deterministic-sim-8-projectiles)
 164. [deterministic sim 9: collision in 16.16 (S5.3)](164-deterministic-sim-9-collision)
+165. [deterministic sim 10: damage, fuel and ammunition in 16.16 (S5.4)](165-deterministic-sim-10-damage-fuel-and-ammunition)
