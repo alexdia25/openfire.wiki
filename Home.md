@@ -477,3 +477,4 @@ flowchart TB
 160. [deterministic sim 5: sim state out of the scene nodes (S4)](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes)
 161. [deterministic sim 6: vehicle movement in 16.16 (S5.1)](161-deterministic-sim-6-vehicle-movement)
 162. [deterministic sim 7: the Heli's flight in 16.16 (S5.1)](162-deterministic-sim-7-heli-flight)
+163. [deterministic sim 8: projectiles in 16.16 (S5.2)](163-deterministic-sim-8-projectiles)

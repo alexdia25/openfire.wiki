@@ -66,7 +66,7 @@ slot = (obj[+0xc] & 0x10000000) >> 28;                     // which weapon: 0 gu
 if (ready[slot] < now) {
   if (ammo[slot] < 1) { click; ready = now + cooldown; return }
   mount = (obj[+0xc] & 0x8000000) ? 0x440f20 : 0x440f38;   // left or right
-  heading = param4 == 0 ? obj.heading : ((bit27 == 0 ? -0x40000 : 0) + 0x20000 + obj.heading);   // toe-in of 0.5 step
+  heading = param4 == 0 ? obj.heading : ((bit27 == 0 ? -0x40000 : 0) + 0x20000 + obj.heading);   // toe-in of 2 steps (0x10000 a step)
   obj[+0xc] ^= 0x8000000;                                  // alternate the mounts
   if (type == 7 && param4 != 0) param4 = 0x71c71;          // pitch 7 steps
   proj = FUN_00415480(obj.pos, mount, heading, param4, type, team, obj);
@@ -80,9 +80,13 @@ side. The two fire buttons pass different fourth arguments (the record's `+0x188
 second): with the first the guns are toed in and depressed **39.4 degrees**, with the second everything flies level. `FUN_0040e7a0`
 (third button) toggles bit 28 and plays a sound.
 
+> **Correction (stage S5.2, [document 163](163-deterministic-sim-8-projectiles)):** this page first read the toe-in as half a
+> step (2.8 degrees). `0x20000` is two of the 64 heading steps (`0x10000` each), **11.25 degrees**, inward from each mount, and the
+> port now uses that. A bomb from the second button (pitch 0) flies level; from the first it starts one raw unit below level and arcs.
+
 *In the port* `FUN_0040e600` and `FUN_0040e7a0` are the Heli-guns behaviour module (engine,
 `game/vehicle_modules/heli_guns.gd`). Its parameters are the numbers above: projectiles `[7, 6]`, cooldowns
-`[15, 30]` ticks, mounts at `+-9.35` and 6.8 ahead, toe-in 0.5 steps, the gun's 7-step pitch, and the bomb's flash
+`[15, 30]` ticks, mounts at `+-9.35` and 6.8 ahead, toe-in 2 steps, the gun's 7-step pitch, and the bomb's flash
 `0x445168` at 2.55 ahead:
 
 ```gdscript
@@ -106,16 +110,18 @@ func tick(v: Vehicle, delta: float) -> void:
 	var type := int(params["projectiles"][slot])
 	var mx := f("mount_x")
 	var mount := Vector2(-mx if v._heli_mount_left else mx, f("mount_ahead"))   # 0x440f20 / 0x440f38
-	var toe := 0.0
+	var toe_fx := 0
 	var pitch := 0.0
 	if down:
-		toe = f("toe_steps") * 5.625 if v._heli_mount_left else -f("toe_steps") * 5.625
+		var toe_steps := int(params["toe_steps"])                # 2: +-0x20000
+		toe_fx = toe_steps * 0x10000 if v._heli_mount_left else -toe_steps * 0x10000
 		pitch = f("down_pitch_steps") * 5.625 if slot == 0 else 0.0   # type 7 and param4: 0x71c71
-	var h := v.heading_deg + toe
+	var h_fx := (v.heading_fx + toe_fx) & 0x3fffff
 	...
-	var spec := {"team": v.team, "colour": v.art_colour(), "heading": h, "type": type, "z": v.z,
+	var spec := {"heading": h, "heading_fx": h_fx, "type": type, "z": v.z,
 			"position": v.position + fwd * mount.y + right * mount.x, "pitch_deg": pitch,
-			"bonus": maxf(v.speed, 0.0) / TICK_HZ}             # FUN_004155a0: the launcher's speed
+			"bonus": maxf(v.speed, 0.0) / TICK_HZ, "bonus_fx": maxi(v.speed_fx, 0)}   # FUN_004155a0: the launcher's speed
+	spec["pitch_fx"] = roundi(pitch / 5.625 * 65536.0) if slot == 0 else (0x3fffff if down else 0)   # param4
 	if slot == 1:
 		spec["flash"] = {"record": String(params["bomb_flash"]), "offset": Vector3(mount.x, f("flash_ahead"), v.z)}
 	v._heli_mount_left = not v._heli_mount_left              # obj[+0xc] ^= 0x8000000

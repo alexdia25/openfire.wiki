@@ -290,4 +290,4 @@ In the engine (`alexdia25/openfire-engine`):
 
 Commits: engine `aec5e4a`, openfire `6c7cb8d`.
 
-**Next: S5.2, projectiles.**
+**Next: S5.2, projectiles ([document 163](163-deterministic-sim-8-projectiles)).**

@@ -170,6 +170,7 @@ For each one:
 
 - **Vehicle movement, ground drive done ([document 161](161-deterministic-sim-6-vehicle-movement)):** the vehicle holds `pos_fx`, `heading_fx` and `speed_fx`, with `position`, `heading_deg` and `speed` as float views. The drive moves along the original's 64-step direction table, not the exact heading. The pack-format change was not needed: the pack's drive numbers are already exact multiples of 1/65536.
 - **The Heli's flight done ([document 162](162-deterministic-sim-7-heli-flight)):** the spin, the velocity, the hover drift and the bank are integers, stepped as FUN_0040e0e0 steps them. S5.1 is done; the height `z` stays float until the height code is converted.
+- **Projectiles done ([document 163](163-deterministic-sim-8-projectiles)):** S5.2. Shots fly on the original's integers and rotation tables (straight, pitched, lobbed and homing). Found on the way: shots fly on whole heading steps, only a shot launched with a pitch and a rate turns its pitch (so the Heli's level-button bomb flies level), and the Heli's toe-in is 2 steps (document 63 corrected).
 
 **The computer players are not on this list.** They only produce input words. In netplay one peer runs each computer player and sends its words, so the AI can keep floats internally. It must only read sim state through the converted accessors, and use the fx RNG or its own seeded stream for its aim error and timing.
 
