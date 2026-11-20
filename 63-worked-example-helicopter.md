@@ -1,5 +1,7 @@
 # 63. Worked example: the helicopter (flight, guns, bombs, rotor)
 
+> **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the climb is not applied on its own: it is the third component of the move delta that `FUN_0040e0e0` returns, so a blocked Heli move does not climb, and the Heli bounces (or, turning, stays and keeps its speed) through the ground vehicles' move step.
+
 **Question:** how does the Heli fly and fight? Documents 45-62 traced the ground vehicles; the Heli (vehicle type 3) has
 its own drive handler, its own weapons and a rotor drawn by a separate object. Field names and scripts are in the
 [tracing cheat sheet](TRACING_CHEATSHEET). Everything below was read from disassembly or decompile; what is a choice of

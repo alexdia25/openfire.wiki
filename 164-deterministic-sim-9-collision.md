@@ -1,5 +1,7 @@
 # 164. Deterministic sim 9: collision in 16.16 (stage S5.3)
 
+> **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the water class now uses this document's shape test. Its whole-unit segment cut has a visible effect there: an object less than a unit before a shore tile's centre on both axes never overlaps the coast shape.
+
 **Question:** how does the original decide that two things touch (a vehicle and a tile, two vehicles, a shot and anything), exactly, on its integers? And what changes when the port decides it the same way ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?
 
 **The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan. Documents [156](156-deterministic-sim-1-the-harness) to [160](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes) are stages S0 to S4. [Documents 161](161-deterministic-sim-6-vehicle-movement) and [162](162-deterministic-sim-7-heli-flight) are S5.1 (vehicle movement), [document 163](163-deterministic-sim-8-projectiles) is S5.2 (projectiles), and this document is S5.3, collision.

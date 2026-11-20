@@ -438,4 +438,4 @@ No scene found a deep-water tile with land beside it on this map; the deep-water
 
 Commits: engine `e2a4524`, openfire `a1071c8` (and `a80aa07`).
 
-**S5.6 is done, and with it S5. Next: S6, the last floats out of the simulation files.**
+**S5.6 is done, and with it S5. Next: S6, the last floats out of the simulation files; S6.1, the vehicle's height and water, is [document 171](171-deterministic-sim-16-height-and-water).**

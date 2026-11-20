@@ -1,5 +1,7 @@
 # 62. Worked example: water, sinking, and the Jeep's swim mode
 
+> **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the water handler runs at the **end** of `FUN_0040b980` (`0x40c029`), after the drive, the move, the dock test and the buttons, and it takes the class there, where the vehicle is after its move. The drive's speed caps read the class from the end of the last tick. The swim toggle asks `FUN_0042f280` itself. The port ran the handler first; since stage S6.1 it runs it last, on integers.
+
 **Question:** what does the original do when a vehicle is over water, and what is the Jeep's second button for?
 Earlier documents met the pieces without tracing them: the "in water" speed caps (document 45), deep-water sinking
 (document 47), the mine's deep-water refusal (document 60), the missile's water landing (document 61). This document

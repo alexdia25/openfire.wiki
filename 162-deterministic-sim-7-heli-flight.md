@@ -1,5 +1,7 @@
 # 162. Deterministic sim 7: the Heli's flight in 16.16 (stage S5.1, part 2)
 
+> **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the height is now 16.16 too, and the climb is part of the move delta, so a blocked move does not climb.
+
 **Question:** how does the Heli's flight (speed, spin, strafe, hover drift, velocity, bank, and the push when it is hit) run on the original's integers, and what changes when it does ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?
 
 **The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan; documents [156](156-deterministic-sim-1-the-harness) to [160](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes) are stages S0 to S4; [document 161](161-deterministic-sim-6-vehicle-movement) is the first part of S5.1, the ground vehicles; this document finishes S5.1 with the Heli.

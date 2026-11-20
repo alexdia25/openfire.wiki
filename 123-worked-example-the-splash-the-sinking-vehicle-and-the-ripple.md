@@ -1,5 +1,7 @@
 # 123. Worked example: the wading splash, the sinking vehicle and the ripple (the descriptors the water handlers swap in)
 
+> **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the sinking handler also steps the splash counter (+0x3333 a tick, wrapping at 6.0), and back at the surface it wades only when **bit 0** of the drive's answer is set. The handler runs after the move (see [document 171](171-deterministic-sim-16-height-and-water)); the port now matches both.
+
 **Question** (issue #25, "Jeep leftovers"): [document 62](62-worked-example-water-and-swim-mode) found that a vehicle's water handler is one of three functions (dry, wading, sinking) and that each also swaps the object's draw descriptor (`record +0x148`, `+0x14c`, `+0x154`), but the port only lowered the vehicle. What do the wading and sinking descriptors draw, what drives their frames, and how does the Jeep differ? Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET).
 
 ## Step 1: the three descriptors in every record

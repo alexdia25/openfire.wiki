@@ -1,5 +1,7 @@
 # 89. Worked example: yes, the hatch opens: two leaves slide apart, and the pad is a pit model with a swoop-in camera
 
+> **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the rise (`FUN_0042ef20`) releases the vehicle on the tick **after** its height reaches 0 (the test `-1 < z` comes before the step). The port released it on the same tick; since stage S6.1 it is a tick later, and the leaf offsets are integers (`0x50000 + n * 0x4ccc` while `n * 0x4ccc < 0x120000`).
+
 **Question:** the user, after document 81's sink, said "I don't see hatch doors opening or anything, I suspect we will need that", and later "I do think the hatch door opens, as we can see in footage." Document 81 left a lead: `FUN_0042ee50` calls
 `FUN_004161e0` / `FUN_00416300`. Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET).
 

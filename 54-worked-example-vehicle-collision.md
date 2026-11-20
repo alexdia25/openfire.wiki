@@ -1,5 +1,7 @@
 # 54. Worked example: how a vehicle is blocked, and what it can crush
 
+> **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the bounce has a retry this document missed. A blocked move that turned is tried again on the old heading with the same delta; if that is blocked too but the vehicle is clear where it stands, it stays and **keeps its speed** (no bounce). Only a move that did not turn, or a vehicle blocked in place, bounces at `-speed >> 2`. The Heli's move goes through the same step, its climb included.
+
 Document 53 traced the shape system for shells. The same tests stop vehicles; what differs is the
 callbacks. Until now the Tank drove through buildings.
 
