@@ -1,5 +1,7 @@
 # 79. Worked example: the Heli's start-up (the last of "the docking animations")
 
+> **Update ([document 172](172-deterministic-sim-17-heli-take-off-and-landing)):** start-up stage 3 (`FUN_0040e9c0`) is a take-off with no control, not the flight's climb: the Heli drifts 0x4000 east and turns ±0x4000 a tick as it rises, and the two tables give its pitch and bank by whole units of height, not by time.
+
 **Question:** documents 77 and 78 traced docking, undocking and the hangar screen. Document 63's "Still open" list named one more piece: *"the Heli's start-up (gear, rotor spin-up, the folded rotor of mode 4, the base
 glide) are not modelled: it flies at once."* Since a Heli is created fresh every time it is undocked (document 77), its start-up is the last of "the docking animations" the user asked for. Field names and scripts are in the
 [tracing cheat sheet](TRACING_CHEATSHEET).

@@ -1,5 +1,7 @@
 # 171. Deterministic sim 16: the vehicle's height and water in 16.16 (stage S6.1)
 
+> **Update ([document 172](172-deterministic-sim-17-heli-take-off-and-landing)):** the Heli's take-off and automatic landing are on integers too.
+
 **Question:** the vehicle's height (`z`) was the last float in its movement. It drives the water handlers, the Heli's climb, the dock sink and the rise out of the pad. How does the original step each of them on its integers, in what order within the tick, and what changes when the port does the same ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?
 
 **The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan. Documents [156](156-deterministic-sim-1-the-harness) to [160](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes) are stages S0 to S4, and documents [161](161-deterministic-sim-6-vehicle-movement) to [170](170-deterministic-sim-15-wrecks-and-debris) are S5. S6 takes the last floats out of the simulation files before the check goes into CI. It is split into sub-stages, one per area: **S6.1** (this document) the height and water; **S6.2** the Heli's take-off and automatic landing; then the weapons, gun mount and cooldowns; the explosion boxes, the road assist and the rest of the match controller; and last, the CI runs on Linux, Windows and the web.
@@ -315,7 +317,7 @@ Before and after:
 
 - **A frozen vehicle** (the match over, docking, the pad) still runs its water handler with no move. In the original a docked vehicle is a separate dock object with no water handler. On the pad the class is 0, so nothing happens either way.
 - **Off the map** the class is 0 (the original's off-map pseudo-cell `PTR_DAT_00449644` is not read).
-- **The Heli's automatic landing** (`0x40eb40`, `0x40ec30`) still slides the position and heading by a float fraction of the height; it is S6.2, with the take-off.
+- **The Heli's automatic landing** (`0x40eb40`, `0x40ec30`) still slides the position and heading by a float fraction of the height; it is S6.2, with the take-off (done in [document 172](172-deterministic-sim-17-heli-take-off-and-landing)).
 - **The bounce flag** `0x4000000` is not kept: nothing in the port reads it.
 
 ## Where the code is
@@ -329,4 +331,4 @@ Before and after:
 
 Commits: engine [`69ac7bd`](https://github.com/alexdia25/openfire-engine/commit/69ac7bd), openfire [`55bd2d9`](https://github.com/alexdia25/openfire/commit/55bd2d9).
 
-**S6.1 is done. Next: S6.2, the Heli's take-off and automatic landing on the original's integers.**
+**S6.1 is done. Next: S6.2, the Heli's take-off and automatic landing on the original's integers ([document 172](172-deterministic-sim-17-heli-take-off-and-landing)).**

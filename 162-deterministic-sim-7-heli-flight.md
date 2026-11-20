@@ -1,5 +1,7 @@
 # 162. Deterministic sim 7: the Heli's flight in 16.16 (stage S5.1, part 2)
 
+> **Update ([document 172](172-deterministic-sim-17-heli-take-off-and-landing)):** the Heli's buttons run after its move, the brake and the descent use the flight drive, and "moving" has no drift threshold.
+
 > **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the height is now 16.16 too, and the climb is part of the move delta, so a blocked move does not climb.
 
 **Question:** how does the Heli's flight (speed, spin, strafe, hover drift, velocity, bank, and the push when it is hit) run on the original's integers, and what changes when it does ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?

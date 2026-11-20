@@ -486,3 +486,4 @@ flowchart TB
 169. [deterministic sim 14: the Drones in 16.16 (S5.5d)](169-deterministic-sim-14-the-drones)
 170. [deterministic sim 15: wrecks and debris in 16.16 (S5.6)](170-deterministic-sim-15-wrecks-and-debris)
 171. [deterministic sim 16: the vehicle's height and water in 16.16 (S6.1)](171-deterministic-sim-16-height-and-water)
+172. [deterministic sim 17: the Heli's take-off and automatic landing in 16.16 (S6.2)](172-deterministic-sim-17-heli-take-off-and-landing)

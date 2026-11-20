@@ -1,5 +1,7 @@
 # 86. Worked example: the Heli's landing sequence — rotor spin-down and the gear stage
 
+> **Update ([document 172](172-deterministic-sim-17-heli-take-off-and-landing)):** the spin-down now steps the rotor round to angle 0 before "Servo", as `FUN_0040ecd0` does; the brake and the descent before it are the Heli's own handlers, not the match's.
+
 **Question:** document 77's automatic Heli landing (height falls, position/heading slide to the pad)
 was ported, but the two stages after touchdown -- `FUN_0040ecd0` (rotor spin-down) and `FUN_0040ede0`
 (the "gear stage") -- were flagged as not reproduced. This also blocked `Servo`, whose only known
