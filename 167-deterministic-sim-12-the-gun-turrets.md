@@ -330,7 +330,7 @@ Before and after:
 
 - **The tile's hit-point byte** (`+0x61`, the tick's second test) is not mirrored: the port removes the object when the tile is destroyed (`_remove_turret`), which has the same effect.
 - **The wake** is the port's square round the vehicle (or the game's view polygon), not the original's view; [document 114](114-worked-example-the-gun-turrets) describes the choice. Its test is still floats, but it decides only which tiles wake, and a fixed square gives the same answer on every machine.
-- **The tracer** meets tiles, gates and vehicles; soldiers, Drones and mines are not in the shot test yet (as for shells).
+- **The tracer** meets tiles, gates and vehicles; soldiers, Drones and mines are not in the shot test yet (as for shells). (Soldiers are since [document 168](168-deterministic-sim-13-the-foot-soldiers).)
 - **The flying pieces of a destroyed turret** still use float rotations (debris is a later stage).
 
 ## Where the code is
@@ -343,4 +343,4 @@ Before and after:
 
 Commits: engine `9a00860`, openfire `96d96f3`.
 
-**Next: S5.5c, the soldiers.**
+**Next: S5.5c, the soldiers ([document 168](168-deterministic-sim-13-the-foot-soldiers)).**

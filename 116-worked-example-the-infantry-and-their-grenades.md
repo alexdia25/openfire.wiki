@@ -35,7 +35,7 @@ n    = ((entry[3] & 0xf00000) >> 20) - ((entry[3] & 0xf0000) >> 16);      // max
 if (n < 1) return 0;
 count = n + FUN_0041d3d0(n);                                              // n to 2n - 1
 FUN_0042e480(tile, &pos);                                                 // tile centre
-if (entry[2]->shape != 0)   // scatter over the building's footprint rectangle
+if (entry[2]->shape != 0)   // scatter over the left half of the footprint in x; the y scatter is always 0 (document 168)
     for (; count > 0; count--) FUN_0042c290(0x44eb38, team, pos.x + shape.x0 + rand(width), pos.y - rand(height), 0, 0);
 else
     for (; count > 0; count--) FUN_0042c290(0x44eb38, team, pos.x, pos.y, 0, 0);     // all on the tile
@@ -72,6 +72,9 @@ if ((wreck->flags & 0x4000000) != 0) {
 *Translation:* **one crewman per destroyed vehicle, on the wreck's own team, placed beside it.** **The two flags, traced afterwards (issue #74's leftovers).** `0x1000000` is set on the wreck by its init `FUN_0040c7e0` when the dying vehicle's state `+0x14` is below 1. **Corrected in [document 118](118-worked-example-the-wreck-the-fall-and-the-hit-reaction): `state+0x14` is the FUEL (document 54), not the hit points, so the flag means "ran out of fuel" and the crewman climbs out of a hulk whose vehicle ran dry; a vehicle that was shot leaves none.** `0x4000000` is set by the wreck's update `FUN_0040c8f0` when the wreck's speed is 0, its height below 1 and it is not over deep water: **the crewman appears once the wreck has landed and settled** (after the 8 ticks `FUN_0040cca0` waits). The body descriptor (`record+0x148`) has a footprint shape (`+8` non-zero) and the flat decal (`+0x160`/`+0x164`) has none; only a fuel death keeps the body, so only there does the `shape != 0` branch (the crewman) run. Every other settled wreck becomes a `Stay` mark instead. The previous guess about the vehicle code's flag meanings was wrong.
 
 ## Step 3: a soldier's day
+
+> **Corrected by [document 168](168-deterministic-sim-13-the-foot-soldiers) (stage S5.5c):** `FUN_004345d0` (the walk away from the tile) is never reached: `FUN_00434460` sets it only when the met tile is non-zero, and its own loop runs until it is zero. A soldier born inside a tile instead walks out along its heading 4 units at a time until clear. A building's soldiers all start on one row: `rand(-top)` of a raw 16.16 number is below 65536 (`FUN_0041d3d0` is a 32-bit product), so `& 0xffff0000` leaves 0. The soldier faces the exact bearing (`FUN_00422e70` is not rounded to steps), and the throw rolls `rand(d >> 18)` four times even when it is 0.
+
 
 **Birth,** `FUN_00433a50`: heading = one of 8 headings around 0 (`((rand(8) - 4) & 0x3f) << 16`), grenades `= table[rand(16)]` (0 for 3/16, 1 for 5/16, 2 for 4/16, 3 for 3/16, 4 for 1/16, mean 1.6), animation phase `0x60000`. **First behaviour** `FUN_00434460` pushes it out of any overlap with another MAN (tries 8 offsets from `0x44ead8`; if none fits, or the blocker is not a MAN, it is removed) and, if it was born inside a blocking tile, sends it away from that tile for 120 ticks (`FUN_004345d0`); otherwise on to ACQUIRE.
 
@@ -191,8 +194,8 @@ The soldier's sprites are **cels 655-754**: `FUN_00433950` picks the part block 
 - **The sprites.** Which cels are the walk, throw and idle frames, and the mapping from `+0x72` (0-4) and the phase `+0x64` to a frame (draw callbacks `0x433950` and `0x433a10`). The registry's `infantry` cels 655-754 are a visual guess, not yet validated.
 - **A grenade's damage** and blast radius: it uses the explosion table `0x448988` like a missile; the records were not read for it ([documents 50 and 51](50-worked-example-explosion-records)). A grenade is not an ordinary projectile type (it is class 18), so its damage is not in `projectile_types.json`.
 - **The crewman's trigger** (Step 2), **which wrecks have a footprint** (`record[+0x148]`), and **what `+0x30` (`0x7d`) means**.
-- **The home-tile walk** (`FUN_004345d0`): read as "walk away from the tile you were born in for 120 ticks", from the three lines that set it.
+- ~~**The home-tile walk** (`FUN_004345d0`): read as "walk away from the tile you were born in for 120 ticks", from the three lines that set it.~~ Unreachable ([document 168](168-deterministic-sim-13-the-foot-soldiers)).
 - **How the soldier's team affects the vehicle's reaction:** nothing was found that makes a vehicle treat a soldier specially; vehicles crush them through the ordinary collision callback.
-- **The mid-walk throw** at the end of `FUN_00433d80` (the same conditions without the random roll, when the animation phase is exactly `0x90000` and state 1) is read, not understood.
+- ~~**The mid-walk throw** at the end of `FUN_00433d80` (the same conditions without the random roll, when the animation phase is exactly `0x90000` and state 1) is read, not understood.~~ It is the cornered throw: a soldier stuck on land long enough for STAND to reach frame 9 throws at an enemy within 96 units without the dice ([document 168](168-deterministic-sim-13-the-foot-soldiers)).
 
 **Next:** back to [document 113](113-worked-example-the-originals-computer-opponents) for the overview and the issues this opens.
