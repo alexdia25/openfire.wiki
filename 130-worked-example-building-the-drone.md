@@ -58,6 +58,8 @@ if (gun_reached && bVar2 && cooldown over && 32 < dist < 80 && |heading - A| < 5
 - **The shot's heading and pitch are exact**, not the Drone's: `FUN_00415480(pos, muzzle, A, elev, type, team, shooter)` flies the shot along `A` (the heading from the Drone to the vehicle, not rounded) and `elev`; only the *muzzle offset* uses the whole-step rows. The Drone does not have to point at the vehicle precisely, only within 5 degrees (0.8889 steps) of it.
 - **The view counter's index** (`+4` or `+8`) remains unproven; with one player both are 0.
 
+> **Corrected by [document 169](169-deterministic-sim-14-the-drones) (stage S5.5d):** `FUN_00410df0` is a whole square root: the magnitude is `isqrt((vx >> 8)^2 + (vy >> 8)^2) << 8`, so it moves in steps of 1/256 unit. The gains are used as `T >> 16`, so the pitch gain -3.5 is -4. `T[0]` is `0x3d7` (0.015, not 0.0149), and the acceleration, the climb and the gun's turn rate are `0x4ccc`: full speed comes on the sixth tick. The bearing to the vehicle is exact (not a whole step), the distance whole units, and the shot leaves at that bearing and `atan2(dz, d) >> 2`. A shell meets only the Drone's body (16 units), not its 64-unit space box; the space box only bumps.
+
 ## Step 3: the banking, and what it does to the aim
 
 The movement `FUN_0040a480` ends with the part document 115 skipped:

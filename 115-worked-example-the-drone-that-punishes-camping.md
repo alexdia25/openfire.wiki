@@ -165,6 +165,8 @@ The record fields (`0x4456b8 + type * 0x2e8`): `+0x27c` / `+0x280` are 32 / 32 (
 
 **Sound.** The first Drone alive starts a looping voice, `FUN_004232d0(1, 0x44b568, 0, 1)` = `Sound/Drone.SDT` ([document 97](97-worked-example-the-engine-loops), whose lead this closes). `FUN_0040a150` keeps, for each view, the position of the **nearest** Drone (`DAT_00457f70` for view 0, `DAT_00457f7c` for view 1) as the voice's position, and the end handler stops the voice when the last Drone is gone (`FUN_004232d0(9, ...)` when the live count `DAT_00457f90` reaches 0).
 
+> **Corrected by [document 169](169-deterministic-sim-14-the-drones) (stage S5.5d):** the port code below is the old one. It tried only the first lane; it now tries the next lane for each refused point, four in all, as above. Its pool was a count; it is now the original's per-side list of records, and a record outlives its Drone: only the link and the bumper are cleared when it is taken and `killed` when it is given back, so the next Drone of that side starts with the last one's gun pitch, gun and shot timer. The timestamps are the level's clock (`DAT_00480d38`). The constants below are exact in 16.16: T[0] is `0x3d7`, T[9], T[10] and the climb are `0x4ccc` (0.3 rounds to `0x4ccd`), and the aim window is `0xe38e` each way.
+
 *The port code*: the spawn is `MatchController._spawn_drone`; the pool check is `_drone_live[side] >= _drone_cap()`
 (the budget of Step 3, at most 5):
 

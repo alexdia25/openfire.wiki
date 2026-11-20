@@ -434,4 +434,4 @@ Every difference above is one of the seven findings; none is unexplained.
 
 Commits: engine `fbc49ba`, openfire `fe20339`.
 
-**Next: S5.5d, the Drones.**
+**Next: S5.5d, the Drones ([document 169](169-deterministic-sim-14-the-drones)).**
