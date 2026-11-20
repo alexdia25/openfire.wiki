@@ -1,5 +1,7 @@
 # 87. Worked example: a vehicle's dying/wreck sequence
 
+> **Update ([document 170](170-deterministic-sim-15-wrecks-and-debris)):** the wreck is a solid object, not only a picture. It moves through the move test with the body's shape, blocks vehicles, soldiers, gates and Drones, stops shells (12.0 hit points, `FUN_0040cbe0`) and gives a tile it runs into 34 damage (`FUN_0040cea0`). Its behaviour ends when `made + 0x2d0 < clock`, one tick later than the port first had it.
+
 **Question:** on death the port just hides the vehicle and drops a flat Tank-shaped decal at its feet
 (`game/wreck_3d.gd`, document 48). NEXT_STEPS named "a vehicle's dying/wreck sequence is not modelled
 for any type" as one of the three biggest remaining mechanics, alongside the Heli's landing sequence

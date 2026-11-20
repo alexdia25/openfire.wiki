@@ -1,5 +1,7 @@
 # 119. Worked example: the flying wreckage
 
+> **Update ([document 170](170-deterministic-sim-15-wrecks-and-debris)):** an `FWall` piece has priority 0, no callbacks and a descriptor with no shape, so nothing meets it and it changes nothing in the game. Since stage S5.6 the port's pieces roll `FxRand` and are out of the deterministic simulation.
+
 **Question:** [document 118](118-worked-example-the-wreck-the-fall-and-the-hit-reaction) found that a wreck that lands hard (or is shot to below -40 hit points) calls `FUN_0042b4e0`, which makes `FWall` objects (class 3, table `0x44abb0`) from the body's parts. What are they, which parts make them, and what do they do? (Issue #81, a vertical-slice item.)
 
 ## Step 1: which parts make pieces

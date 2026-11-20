@@ -1,5 +1,7 @@
 # 118. Worked example: the wreck, its fall, and the Heli's hit reaction
 
+> **Update ([document 170](170-deterministic-sim-15-wrecks-and-debris)):** the two callbacks this document skipped are traced there. The tile callback (`+0x34`, `FUN_0040cea0`) gives the tile 34 damage, blocks, and lands a wreck more than 1.0 up; the hit callback (`+0x3c`, `FUN_0040cbe0`) takes damage off 12.0 hit points and sets the landed flag at 0, but a settled hulk never reaches the landing block, so it keeps its body. The update returns as soon as the wreck settles, and the move goes through `FUN_0042c830`, so the "Still open" item on the wreck's collision test is done. The port now steps the wreck in 16.16.
+
 **Question:** [document 87](87-worked-example-the-vehicle-dying-wreck-sequence) traced a dying vehicle's wreck object and stopped at a contradiction: the wreck class's mover slot (`+0x1c`) reads 0, so a fresh wreck should destroy itself on its first tick. The port guessed a fall (issue #29). Document 87 also found a `0x2000000` flag "written twice and never read", and [document 112](112-worked-example-the-submarine) left the Heli's hit reaction `FUN_0040e830` unbuilt (issue #70). All three are one object, class 6 `Destroyed Vehicle` (table `0x4453e8`; init `0x40c7e0`, end `0x40cbd0`, tick `0x40c8f0`), and the Heli's reaction is what a *surviving* hit does to the same state block, so they are traced together here.
 
 ## Step 1: the contradiction was not one
@@ -217,7 +219,7 @@ Verified by `tests/wreck_check.gd` in the engine (synthetic pack: the order of t
 ## Still open
 
 - ~~The `FWall` pieces~~ **Traced and built in [document 119](119-worked-example-the-flying-wreckage)** (only the Heli's body makes pieces).
-- The collision test of the wreck's own movement (`FUN_0042c830`): a sliding or falling wreck is not stopped by tiles or other vehicles in the port.
+- ~~The collision test of the wreck's own movement (`FUN_0042c830`)~~ **Traced and built in [document 170](170-deterministic-sim-15-wrecks-and-debris).**
 - The Heli's `0x440bd0` descriptor (above) and the lob's initial spin (for the Heli's push from a missile).
 - The `Stay` mark's removal (`FUN_0040aca0`): the original removes it only after it has been out of sight 720 ticks past its deadline; the port keeps it.
 - The camera's followed object (`FUN_00433910`) while the wreck lives, and what the loss sequence draws over it (document 88) are as before.

@@ -447,4 +447,4 @@ Every difference above comes from one of the eight findings.
 
 Commits: engine `f9bc080`, openfire `871f673`.
 
-**S5.5 is done. Next: S5.6, wrecks and gameplay debris.**
+**S5.5 is done. Next: S5.6, wrecks and gameplay debris ([document 170](170-deterministic-sim-15-wrecks-and-debris)).**

@@ -484,3 +484,4 @@ flowchart TB
 167. [deterministic sim 12: the gun turrets in 16.16 (S5.5b)](167-deterministic-sim-12-the-gun-turrets)
 168. [deterministic sim 13: the foot soldiers in 16.16 (S5.5c)](168-deterministic-sim-13-the-foot-soldiers)
 169. [deterministic sim 14: the Drones in 16.16 (S5.5d)](169-deterministic-sim-14-the-drones)
+170. [deterministic sim 15: wrecks and debris in 16.16 (S5.6)](170-deterministic-sim-15-wrecks-and-debris)
