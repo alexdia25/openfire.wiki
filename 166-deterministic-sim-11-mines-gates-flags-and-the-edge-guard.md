@@ -376,4 +376,4 @@ The golden check runs the same scripted scenes before and after: ten mines in a 
 
 Commits: engine `2602bf8`, openfire `e6ac96f`.
 
-**Next: S5.5b, the turrets, soldiers and drones.**
+**Next:** [deterministic sim 12: the gun turrets](167-deterministic-sim-12-the-gun-turrets), S5.5b: the gun turrets (S5.5c will be the soldiers and S5.5d the Drones).

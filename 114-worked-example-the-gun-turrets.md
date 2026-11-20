@@ -192,7 +192,7 @@ return 1;
 ```c
 target = obj->+0x2c;
 if (target == 0) { obj->+0x18 = FUN_00432060; return 1; }       // vehicle gone: RETURN
-A    = FUN_00422e70(&obj->pos, &target->pos);                   // heading toward the target
+A    = FUN_00410b80(obj->pos - target->pos) >> 2, a quarter turn back;   // the exact heading toward the target (document 167; read here first as FUN_00422e70)
 dist = FUN_0042cd70();
 // bookkeeping: DAT_0044e2c8[team] = the smallest distance of any turret to a vehicle, DAT_0045ae30[team] = that turret's position
 turn obj->heading toward A by 0x3333 * dt;                      // 1.125 degrees per tick
@@ -218,7 +218,9 @@ if (DAT_0048c310 == 0) {
 obj->+0x68 = next;  obj->+0x18 = FUN_00431d00;                                  // back to TRACK
 ```
 
-**RETURN**, `FUN_00432060` (no target): turn the heading back to the rest heading `+0x6c` at the same 0x3333, lower the gun to 0 at 0xa3d, then set `+0x18 = 0` so the tick function removes the object.
+**RETURN**, `FUN_00432060` (no target): turn the heading back to the rest heading `+0x6c` at the same 0x3333; only once it is there, bring the gun to 0 at 0xa3d (the arrival tick falls through to it); then set `+0x18 = 0` so the tick function removes the object.
+
+> **Corrected by [document 167](167-deterministic-sim-12-the-gun-turrets) (stage S5.5b):** this document first read TRACK's bearing as `FUN_00422e70` (whole steps); the code calls `FUN_00410b80` itself, so the bearing is exact. It also read RETURN as turning the heading and the gun together; the gun waits for the heading. Both are fixed above, and the port follows them.
 
 Translation, with the numbers worked out (the tick is 16 ms):
 
@@ -313,7 +315,7 @@ The hit handler (slot `+0x3c`, `0x431c90`, `DisasmForce.java 0x431c90 0x431ce0`)
 - **Initial facing.** `FUN_0042e150` reads the new object's heading (`byte 3 & 0x3f` steps) and pitch (`byte 0 << 14`) from a 4-byte per-tile block (`FUN_0042e4c0`: array at `0x45aa20`). Where that block is filled is not traced, so what a turret looks like before it sees you (and which way it returns to) is open. Until it is, face it along the tile's team direction and mark that as a choice.
 - **`DAT_0048c310`** (Step 4's FIRE) is read here, in the Drone and in projectile code and written nowhere found ([document 115](115-worked-example-the-drone-that-punishes-camping), Not traced). Treated as 0: the two-shot, 60-tick cycle above.
 - **The turret's draw callback and parts** (`0x44c0f8` / `0x44c158`: the red panel's turret top, barrel and muzzle ring). The registry has no names for them yet.
-- **What the nearest-distance bookkeeping (`DAT_0044e2c8`, `DAT_0045ae30`) feeds.** It is the same pattern the Drone uses for its voice's position, so it is probably the position of a turret sound; no turret sound cue was identified.
+- ~~**What the nearest-distance bookkeeping (`DAT_0044e2c8`, `DAT_0045ae30`) feeds.**~~ Nothing: [document 167](167-deterministic-sim-12-the-gun-turrets) found it written by TRACK and FIRE, reset by the end handler `FUN_00431be0`, and read nowhere.
 - **The size word** at class `+0x30` (`0x32`).
 
 **Next:** [Worked example: the infantry and their grenades](116-worked-example-the-infantry-and-their-grenades).
