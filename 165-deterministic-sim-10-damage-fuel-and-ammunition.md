@@ -308,4 +308,4 @@ Every difference was traced to one of the rules above:
 
 Commits: engine `f34051d`, openfire `26a404f`.
 
-**Next: S5.5, soldiers, turrets, drones, the edge guard, gates, mines and flags.**
+**Next: [document 166](166-deterministic-sim-11-mines-gates-flags-and-the-edge-guard), S5.5a: mines, gates, the flag and the edge guard.**

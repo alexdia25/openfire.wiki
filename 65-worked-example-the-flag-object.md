@@ -43,6 +43,12 @@ there is nothing left for an equivalent term to correct. Traced and consciously 
 - **The heading `obj+0x4c`** starts at `0x100000` (90 degrees) and eases toward `obj+0x6c` by `0x4ccc` a tick (1.69 degrees) the short way round. On the ground the target is 0.
   Carried, it is the carrier's heading clamped to `[0x471c7, 0x3b8e39]` (25 to 335 degrees) and then kept out of 155-205 degrees (below 180 it is at most `0x1b8e38`,
   above at least `0x2471c7`): the flag never points straight up or down the screen.
+
+> **Correction (stage S5.5a, [document 166](166-deterministic-sim-11-mines-gates-flags-and-the-edge-guard)):** two cases this step left out.
+> A waving counter at 10 or more (a carrier that stopped while the cloth ran on toward 13, then moved again) **shrinks** by `0x2aaa` a tick and,
+> below 4, steps up by sixes; the port had frozen it. And without a carrier the heading `obj+0x4c` and its target are both **set to 0 at once**,
+> not eased; the port had eased it.
+
 - **Attachment:** the flag is a child of its carrier (`FUN_0042cc50` links it in the carrier's child list, `flag+0x2c` = carrier). Each tick the update moves the flag
   (`FUN_0042c830`) to the carrier's position plus the triple `0x440260` = **(3.75, 6.75, -2)** turned by the carrier's heading matrix, so it hangs behind and beside the
   Jeep with no lag; the flag's height is the carrier's minus 2.

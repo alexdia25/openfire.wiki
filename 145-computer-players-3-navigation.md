@@ -269,6 +269,10 @@ sequenceDiagram
 
 The signature is a hash of the 3 x 3 coastal ids round a tile. A tile whose signature is unchanged keeps its answers; one that changed forgets them, with every step into or out of it and its neighbours.
 
+> **Correction (stage S5.5a, [document 166](166-deterministic-sim-11-mines-gates-flags-and-the-edge-guard)):** the 20 seconds were wall-clock
+> time (`Time.get_ticks_msec()`), so a headless run, many times faster than real time, watched for a varying number of ticks and could choose
+> differently from one run to the next. The watch now counts match ticks: `WATCH_TICKS` = 1250, 20 seconds at 62.5 ticks a second.
+
 ## Step 6: following the path
 
 `AINavigator.steer(mc, v, goal, prev)` returns the bits of the input word that take the vehicle toward `goal`:

@@ -26,6 +26,11 @@ removed. So a gate opens as an own-team vehicle enters its region (30 ticks, hal
 the vehicle is within 32 units, and closes behind it, not on anything in the doorway. An enemy-coloured gate
 (variant != player index) never wakes and stays a solid bar.
 
+> **Correction (stage S5.5a, [document 166](166-deterministic-sim-11-mines-gates-flags-and-the-edge-guard)):** "the gate reopens" is a loop in
+> `FUN_004322f0`. Blocked while closing, the target goes back to fully open, the opening to where it was, and the close decision runs again in the
+> same tick. So a gate blocked on its first closing step (still fully open) decides to close again at once, with GateMove, every tick it stays
+> blocked. The port had decided again only on the next tick, playing GateMove every other tick.
+
 ## Drawing
 
 Each descriptor's draw hook (`FUN_0042e240`, `0x42e2b0`, `0x42e320`, `0x42e390`) rewrites, per frame, corners

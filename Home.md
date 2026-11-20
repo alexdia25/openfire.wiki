@@ -480,3 +480,4 @@ flowchart TB
 163. [deterministic sim 8: projectiles in 16.16 (S5.2)](163-deterministic-sim-8-projectiles)
 164. [deterministic sim 9: collision in 16.16 (S5.3)](164-deterministic-sim-9-collision)
 165. [deterministic sim 10: damage, fuel and ammunition in 16.16 (S5.4)](165-deterministic-sim-10-damage-fuel-and-ammunition)
+166. [deterministic sim 11: mines, gates, the flag and the edge guard in 16.16 (S5.5a)](166-deterministic-sim-11-mines-gates-flags-and-the-edge-guard)
