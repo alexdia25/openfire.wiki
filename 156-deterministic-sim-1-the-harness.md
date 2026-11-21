@@ -1,5 +1,7 @@
 # 156. Deterministic sim 1: the harness (stage S0)
 
+> **Update ([document 178](178-deterministic-sim-23-determinism-in-ci)):** the check runs in CI (the engine's `.github/workflows/determinism.yml`): a match recorded on Linux is replayed on Linux, on Windows and in a web export in headless Chromium, and all 1500 per-tick hashes agree on every platform. The match's setup is now `tests/determinism/determinism_match.gd`, and `determinism_check.gd -- --record <log> <hashes>` records one.
+
 > **Update ([document 177](177-deterministic-sim-22-view-code-fenced-off)):** the float lint's allow-list is empty: 0 uses in the 36 simulation files. View code sits in `#region view` / `ai` / `load` regions; simulation code may call a view only as a whole statement, and a dotted read counts as a view read only when no simulation file has a name of its own spelled the same (and never for x, y, z, w).
 
 **Question:** before converting anything to fixed-point ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133)), how do we *measure* whether the simulation is deterministic, find the first place it isn't, and stop converted code from sliding back?
