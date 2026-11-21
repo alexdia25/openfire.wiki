@@ -85,7 +85,7 @@ Read these before starting any stage.
 
 | Stage | What the user can do when it is done | Issues | Doc |
 |---|---|---|---|
-| S7.1 | Play a level of their own game with no Return Fire word on screen | [#134](https://github.com/alexdia25/openfire/issues/134) | |
+| S7.1 | Play a level of their own game with no Return Fire word on screen | [#134](https://github.com/alexdia25/openfire/issues/134) | [181](181-deterministic-sim-26-the-engine-names-no-game) |
 | S7.2 | Draw any picture the game needs, in the tool or outside it | [#144](https://github.com/alexdia25/openfire/issues/144), [#12](https://github.com/alexdia25/openfire/issues/12), [#9](https://github.com/alexdia25/openfire/issues/9), [#8](https://github.com/alexdia25/openfire/issues/8) | |
 | S7.3 | Define tiles and paint a two-player map from nothing, and play it | [#135](https://github.com/alexdia25/openfire/issues/135), [#3](https://github.com/alexdia25/openfire/issues/3) | |
 | S7.4 | Set a vehicle's numbers and give it a weapon that fires the user's own shots and explosions | [#4](https://github.com/alexdia25/openfire/issues/4), [#136](https://github.com/alexdia25/openfire/issues/136) | |
@@ -202,4 +202,4 @@ When S7.8 is done, [#143](https://github.com/alexdia25/openfire/issues/143) clos
 - Engine `docs/STARTING_A_GAME.md`: the game's repo and export.
 - Tracking: [#143](https://github.com/alexdia25/openfire/issues/143).
 
-**Next: S7.1, the engine names no game ([#134](https://github.com/alexdia25/openfire/issues/134)).**
+**S7.1 is done: [document 181](181-deterministic-sim-26-the-engine-names-no-game). Next: S7.2, art ([#144](https://github.com/alexdia25/openfire/issues/144)), after the user's try-out.**
