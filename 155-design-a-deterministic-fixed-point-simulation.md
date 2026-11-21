@@ -208,7 +208,7 @@ S7 does not depend on the fixed-point stages: it is editor and engine work, and 
 - **It ships as its own build:** a pre-bundled export of that pack alone, with export filters that leave out `packs/original_pc` and the importer, as [#61](https://github.com/alexdia25/openfire/issues/61) decided for the "own game" release shape.
 - **A check proves it holds no original asset:** it compares every file in the export against the original pack's files (by hash) and against the registry of extracted assets, and fails on any match.
 - **The determinism check runs on it too:** a recorded match of the test game is part of S6's CI, so the netplay test bed is proven deterministic on every platform, not only Return Fire.
-- **First step: an audit.** Try to build the test game's first map and vehicle in the editor, and list every gap as an issue under one tracking issue.
+- **First step: an audit.** Try to build the test game's first map and vehicle in the editor, and list every gap as an issue under one tracking issue. **Done ([document 179](179-deterministic-sim-24-the-test-game-audit)):** the runtime runs a game with no Return Fire file; the tool writes 4 of about 40 pack tables. Tracking issue [#143](https://github.com/alexdia25/openfire/issues/143), stages S7.1 (the engine names no game) to S7.5 (the game, its build, the no-original-asset check, its CI recording).
 
 ## Risks and how the plan handles them
 
