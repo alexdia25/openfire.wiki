@@ -496,3 +496,4 @@ flowchart TB
 179. [deterministic sim 24: the test game audit (S7)](179-deterministic-sim-24-the-test-game-audit)
 180. [deterministic sim 25: the S7 plan, a toolset to make a whole game by hand](180-deterministic-sim-25-the-s7-plan)
 181. [deterministic sim 26: the engine names no game (S7.1)](181-deterministic-sim-26-the-engine-names-no-game)
+182. [deterministic sim 27: drawing in the mod tool (S7.2)](182-deterministic-sim-27-drawing-in-the-mod-tool)
