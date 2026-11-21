@@ -1,5 +1,7 @@
 # 52. Worked example: where a shell starts, how it flies, and the muzzle flash
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** the muzzle is the barrel point turned by the pitch with the exact matrix (`FUN_0041ae10`) plus the pivot, then turned by the shot heading's whole step (`FUN_00415480`), in 16.16. A raised shot's height and position differ from the float version by a few raw units.
+
 Document 51 could not play land/water/pavement impacts because it assumed a shot ends when it reaches the
 ground. Reading the fire handler and the projectile update shows that is only true for some shots.
 

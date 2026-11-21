@@ -1,5 +1,7 @@
 # 75. Worked example: the mines lying about at the start, the MSV's mine layer, and radar bit 31
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** the mine layer fires cooldown + 1 ticks apart and places the mine in 16.16 (`FUN_0040d820`).
+
 **Question:** document 60 traced the MSV's mines but noted a player-count test and left the level parameters open; document 69 left "tiles with bit 31 set" unexplained; document 73 found the level's `M` value.
 What is `M`, when can the MSV lay mines at all, and what does bit 31 mean? Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET).
 

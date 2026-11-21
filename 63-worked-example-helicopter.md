@@ -1,5 +1,7 @@
 # 63. Worked example: the helicopter (flight, guns, bombs, rotor)
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** the down button's gun shots leave at pitch 0x71c71 (not 7 steps), the mounts are 0x95999 out and 0x6cccc ahead, and each slot fires cooldown + 1 ticks apart (gun 16, bombs 31).
+
 > **Update ([document 172](172-deterministic-sim-17-heli-take-off-and-landing)):** the Heli's buttons run after its move, like every vehicle's; the port's "weapons first" order was never traced and is gone. "Moving" is the speed or the heading, not the drift.
 
 > **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the climb is not applied on its own: it is the third component of the move delta that `FUN_0040e0e0` returns, so a blocked Heli move does not climb, and the Heli bounces (or, turning, stays and keeps its speed) through the ground vehicles' move step.

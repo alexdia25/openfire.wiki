@@ -1,5 +1,7 @@
 # 58. Worked example: the MSV and its rocket salvo (first weapon of a second vehicle)
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** the salvo is `state+0x58`: the next tube, or -6.0 after the third rocket (or the last of the stock), counted up by 0x2666 a tick while there is ammunition, so the reload is 41 ticks. Level rockets leave at pitch 0x4f5c (DAT_00445490). The empty test comes before the reload test: an empty MSV clicks every 31 ticks.
+
 Documents 45 and 52 traced the Tank's cannon. This one generalises the shot so any vehicle can fire, and
 applies the MSV's first weapon. Everything below was read from the code (`FUN_0040d520` and its helpers), not
 guessed; the exceptions are named at the end.

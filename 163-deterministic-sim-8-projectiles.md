@@ -1,5 +1,7 @@
 # 163. Deterministic sim 8: projectiles in 16.16 (stage S5.2)
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** the shot specs now carry `heading_fx`, `position_fx`, `z_fx` and `pitch_fx`, which `Projectile.aim` takes before the float views.
+
 **Question:** how does a shot fly on the original's integers (its launch, its tick, the lobbed Jeep missile and the homing submarine missile), and what changes when the port flies it that way ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?
 
 **The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan; documents [156](156-deterministic-sim-1-the-harness) to [160](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes) are stages S0 to S4; [documents 161](161-deterministic-sim-6-vehicle-movement) and [162](162-deterministic-sim-7-heli-flight) are S5.1, vehicle movement; this document is S5.2, projectiles.

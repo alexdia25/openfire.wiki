@@ -1,5 +1,7 @@
 # 60. Worked example: the MSV's mines and the explosion damage box
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** mines come cooldown + 1 ticks apart (141), placed at the heading's direction step times the offsets in 16.16, not where the point is deep water.
+
 **Question:** how does the MSV lay a mine, what does a mine do, and how does its explosion hurt things? Document 50
 had found the one explosion that damages anything (record `0x445058`) and guessed it belonged to a mine, without
 tracing what spawns it. Field names and scripts are in the [tracing cheat sheet](TRACING_CHEATSHEET).

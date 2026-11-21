@@ -1,5 +1,7 @@
 # 45. Worked example: tracing the Tank's movement constants
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** a slot fires only once its ready tick is past (`ready < now`) and then waits the definition's cooldown, so shots held come cooldown + 1 ticks apart. The Tank and MSV start by rolling 15 ticks off the pad with the input forced to forward (no buttons); the Jeep waits 99 busy ticks, then sets off at half its top speed.
+
 **Question:** how fast does the Tank drive, how quickly does it speed up and turn, and how hard does its shell hit?
 [Document 44](44-worked-example-traced-world-scale) had dumped the Tank's *vehicle-type record* (a block of
 constants per vehicle) but left it unlabelled, and `Vehicle.MAX_SPEED = 220` was a placeholder. **Method:** find the

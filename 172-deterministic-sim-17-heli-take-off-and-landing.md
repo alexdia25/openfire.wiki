@@ -356,4 +356,4 @@ Before and after:
 
 Commits: engine `cfb236c`, openfire `e474df3`.
 
-**S6.2 is done. Next: S6.3, the weapons, gun mount and cooldowns on the original's integers.**
+**S6.2 is done. Next: S6.3, the weapons, gun mount and cooldowns on the original's integers ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)).**

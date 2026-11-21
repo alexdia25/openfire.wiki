@@ -1,5 +1,7 @@
 # 61. Worked example: the Jeep's "gun" is a lobbed missile that picks its own target
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** the random target draws `rand(15)` (the distance) before `rand(8)` (the step), in 16.16; the port had the order reversed. The enemy-in-range test is `distance < 0x3d3ab7` on the integers.
+
 **Question:** what does the Jeep's weapon do? Document 57 listed a "machine gun" (`FUN_0040df00` -> `FUN_00415b00`)
 and a homing missile object (`0x448c70`) as separate untraced items. Reading them shows they are **one weapon**: the
 Jeep fires a missile that is lobbed in an arc onto a target the game chooses. Field names and scripts are in the

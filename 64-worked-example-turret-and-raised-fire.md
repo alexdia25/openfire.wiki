@@ -1,5 +1,7 @@
 # 64. Worked example: the Tank's turret, the raised gun, and the MSV's raised rocket
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** the turret and elevation are raw angles (`state+0x58`/`+0x5c`, `+0x50`/`+0x54`) turned by 0x4ccc with `FUN_004319e0`. Both shoulder buttons together set the turret's target 0. The gun takes one step at once on the press when it is at the other end, so a raised shot held from tick 0 leaves on tick 14; a request while it moves is pending (`state+0x60`).
+
 **Question:** the Tank's hull and turret are drawn as separate things (documents 39-42), and the original has a second
 fire button whose shots the ground vehicles never used in the port. What moves the turret, what is the "raised" gun for,
 and what does the MSV's raised rocket do? Field names and scripts are in the [tracing cheat sheet](TRACING_CHEATSHEET).

@@ -1,5 +1,7 @@
 # 97. Worked example: the vehicles' continuous engine sounds
 
+> **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** the Jeep's engine loop starts when its start wait ends (sound 0x44b538 in `0x40d940`); the port holds the loop while the Jeep waits.
+
 **Question:** every sound cue of document 82 is a one-shot in the port, but the original's Tank, Jeep and Heli make a continuous sound while they exist (the "drone" of the reference footage), whose pitch follows how fast they go. What are the sounds, when do they start, and how is their pitch set? Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET).
 
 ## Step 1: three descriptors that the cue table's completion-callback column belongs to
