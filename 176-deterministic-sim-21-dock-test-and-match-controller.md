@@ -249,4 +249,4 @@ The death sequence (the darkening, the skull, the row fade) is identical in all 
 
 Commits: engine `6e2941c`, openfire `66dc1e9`.
 
-**S6.4c is done. Next: S6.4d, the view code fenced off from the lint.**
+**S6.4c is done. Next: S6.4d, the view code fenced off from the lint ([document 177](177-deterministic-sim-22-view-code-fenced-off)).**

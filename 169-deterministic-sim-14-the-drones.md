@@ -1,5 +1,7 @@
 # 169. Deterministic sim 14: the Drones in 16.16 (stage S5.5d)
 
+> **Update ([document 177](177-deterministic-sim-22-view-code-fenced-off)):** the port's fallbacks for missing pack keys are spelled as the raw values (`Pack.fx_of(fl, "turn_ahead", 0x6666)` ...), the same integers `Pack.fx` made of the old float defaults.
+
 **Question:** how does the Drone (class 9, "Drone") fly, aim and spawn on the original's integers? And what changes when the port steps it the same way ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?
 
 **The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan. Documents [156](156-deterministic-sim-1-the-harness) to [160](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes) are stages S0 to S4. Documents [161](161-deterministic-sim-6-vehicle-movement) to [165](165-deterministic-sim-10-damage-fuel-and-ammunition) are S5.1 to S5.4. [Document 166](166-deterministic-sim-11-mines-gates-flags-and-the-edge-guard) is S5.5a, [document 167](167-deterministic-sim-12-the-gun-turrets) S5.5b (the gun turrets) and [document 168](168-deterministic-sim-13-the-foot-soldiers) S5.5c (the foot soldiers). This is S5.5d, the last object of S5.5.

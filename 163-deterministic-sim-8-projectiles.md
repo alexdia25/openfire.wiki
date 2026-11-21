@@ -1,5 +1,7 @@
 # 163. Deterministic sim 8: projectiles in 16.16 (stage S5.2)
 
+> **Update ([document 177](177-deterministic-sim-22-view-code-fenced-off)):** a shot's launch (`Projectile.aim`) reads only the spec's integer keys (`z_fx`, `pitch_fx` / `bonus_fx`, `heading_fx`, `position_fx`). The computer players' turned copy of a shot writes them too (`AIGunner.pointed`), rounded as the old float setters rounded.
+
 > **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** the shot specs now carry `heading_fx`, `position_fx`, `z_fx` and `pitch_fx`, which `Projectile.aim` takes before the float views.
 
 **Question:** how does a shot fly on the original's integers (its launch, its tick, the lobbed Jeep missile and the homing submarine missile), and what changes when the port flies it that way ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?

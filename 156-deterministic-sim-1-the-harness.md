@@ -1,5 +1,7 @@
 # 156. Deterministic sim 1: the harness (stage S0)
 
+> **Update ([document 177](177-deterministic-sim-22-view-code-fenced-off)):** the float lint's allow-list is empty: 0 uses in the 36 simulation files. View code sits in `#region view` / `ai` / `load` regions; simulation code may call a view only as a whole statement, and a dotted read counts as a view read only when no simulation file has a name of its own spelled the same (and never for x, y, z, w).
+
 **Question:** before converting anything to fixed-point ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133)), how do we *measure* whether the simulation is deterministic, find the first place it isn't, and stop converted code from sliding back?
 
 **The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan; this document is stage S0, the harness. Each later stage gets its own document.

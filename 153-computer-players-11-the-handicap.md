@@ -1,5 +1,7 @@
 # 153. Computer players, part 11: the handicap
 
+> **Update ([document 177](177-deterministic-sim-22-view-code-fenced-off)):** the ammunition share reaches the vehicle as a whole percent (`AIHandicap.ammo_share_pct`), and `ammo_max = (ammo * pct + 99) / 100`: the old `ceil(ammo * share)` on integers.
+
 **Question:** how does a player even out a match against the computer, in either direction, without a skill level that cheats? Issue [#131](https://github.com/alexdia25/openfire/issues/131), a follow-up to [#77](https://github.com/alexdia25/openfire/issues/77).
 
 | Document | Covers |
