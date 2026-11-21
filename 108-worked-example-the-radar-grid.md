@@ -1,5 +1,7 @@
 # 108. Worked example: the radar's grid overlay
 
+> **Update ([document 176](176-deterministic-sim-21-dock-test-and-match-controller)):** the enemy-direction sector is computed in the vehicle's own tick (`FUN_0040b980`'s tail) from **the vehicle itself** (obj+0x40) toward the other player's vehicle, not from the base: `vehicle+0x5c` is the per-player record where the sector is stored (+0x80, every 0x3c ticks). The dead zone is `FUN_0041d5b0(enemy, vehicle, record + 0x2ac)` and the sector `((FUN_00422e70(vehicle, enemy) + 0x40000) & 0x380000) >> 19`, 0 = north.
+
 **Question:** continuing issue #17 after [document 107](107-worked-example-the-radar-ping)'s ping: document 68 already spotted cel 1963 ("a white grid on transparent") and cel 1964 ("four corner brackets with edge arrowheads") sitting in `FUN_004122d0`'s draw callback, but never pinned down exactly where or when either one draws. Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET).
 
 ## Step 1: two cels, two very different amounts of tracing needed

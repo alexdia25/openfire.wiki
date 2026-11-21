@@ -1,5 +1,7 @@
 # 99. Worked example: the flag's leftovers: its sound, the own-flag return, and what the lift does to things lying at the pad
 
+> **Update ([document 176](176-deterministic-sim-21-dock-test-and-match-controller)):** the lift (`FUN_0042ec50`) scans the pad's cell and its eight neighbours (table 0x44df90): a mine there goes when its whole-unit squared distance (`FUN_0042cda0`) is under 400; any flag in those cells is returned or captured, with no distance test.
+
 **Question:** the open list for the flag (issue #20) named a direction arrow, the own-flag return at the base, the flag sounds and the radar blip. Which of them are real, and what does the original do? Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET).
 
 ## Two of the four were already done

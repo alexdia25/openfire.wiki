@@ -135,4 +135,4 @@ Before and after: 19 runs are identical. In 10 the heading differs by 1 or 2 raw
 
 Commits: engine `7340d90`, openfire `d33c169`.
 
-**S6.4b is done. Next: S6.4c, the dock test and the rest of the match controller.**
+**S6.4b is done. Next: S6.4c, the dock test and the rest of the match controller ([document 176](176-deterministic-sim-21-dock-test-and-match-controller)).**

@@ -1,5 +1,7 @@
 # 81. Worked example: yes, the dock animates — the vehicle visibly sinks
 
+> **Update ([document 176](176-deterministic-sim-21-dock-test-and-match-controller)):** the sink and fade run on 16.16 integers: the fade is 0x11eb a tick, the loss sequence's darkening 0x51e.
+
 > **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the fade test is on the height **before** the tick's fall (`-0x100001 < z` skips it), and the object ends when the height is below -0x1fffff with the timer run out, set to exactly -0x200000. The port now steps the height as an integer.
 
 **Question:** the user asked, after document 80's dock-readiness work, whether the dock is supposed to animate at all — the port just made the vehicle vanish the instant it docked. Scripts and field names are in the

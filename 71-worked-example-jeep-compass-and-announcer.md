@@ -1,5 +1,7 @@
 # 71. Worked example: the Jeep's compass, and how the announcer chooses its lines
 
+> **Update ([document 176](176-deterministic-sim-21-dock-test-and-match-controller)):** the compass takes the exact bearing `FUN_00422e70(vehicle, target)` less the heading; nothing rounds it to a whole step first.
+
 **Question:** documents 68 and 70 left two interface items: what drives the Jeep panel's element of kind 8 (`state + 0x5c`), and what triggers the voice lines. Scripts and field names are in the
 [tracing cheat sheet](TRACING_CHEATSHEET).
 

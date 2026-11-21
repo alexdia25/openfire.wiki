@@ -1,5 +1,7 @@
 # 78. Worked example: the docked vehicle-choice screen (the hangar), its backdrop, its lift and the confirm script
 
+> **Update ([document 176](176-deterministic-sim-21-dock-test-and-match-controller)):** each confirm-script step has a continue flag (+0x10): `FUN_00418040` advances past a finished step and, if the flag is 0, ends the tick there. Tank and Heli: `[1,1,1,0,1,1,1,1]` (a wait after the slide); Jeep and MSV: `[1,1,1,1,0,0]` (a wait after the rise with the picture and after the last step). The fade step is 0x11eb a tick (0.06999), not 0.0702.
+
 **Question:** document 76 traced the choice logic but the port drew its own grid. What does the original actually show while a vehicle is docked, and how does confirming animate? Scripts and field names are in the
 [tracing cheat sheet](TRACING_CHEATSHEET).
 

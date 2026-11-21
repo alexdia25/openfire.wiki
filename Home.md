@@ -490,3 +490,4 @@ flowchart TB
 173. [deterministic sim 18: the weapons, gun mount and cooldowns in 16.16 (S6.3)](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)
 174. [deterministic sim 19: the explosion damage boxes in 16.16 (S6.4a)](174-deterministic-sim-19-explosion-damage-boxes)
 175. [deterministic sim 20: the Jeep's road assist in 16.16 (S6.4b)](175-deterministic-sim-20-road-assist)
+176. [deterministic sim 21: the dock test and the rest of the match controller in 16.16 (S6.4c)](176-deterministic-sim-21-dock-test-and-match-controller)

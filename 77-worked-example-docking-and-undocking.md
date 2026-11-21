@@ -1,5 +1,7 @@
 # 77. Worked example: docking and undocking at the base
 
+> **Update ([document 176](176-deterministic-sim-21-dock-test-and-match-controller)):** the dock test compares the whole-unit offset from the cell's centre, `(x & 0x1f0000) - 0x100000`, with the tolerance (+0x254), and within it skips the weapon dispatch (goto LAB_0040c029) whether or not a button docks: a button held on the pad does not fire.
+
 > **Update ([document 172](172-deterministic-sim-17-heli-take-off-and-landing)):** the Heli's automatic landing is run by its own handlers, started by its dock test: a brake to a standstill, then a descent in whole units of height to the pad's centre and heading step 24. The buttons fire during the descent.
 
 **Question:** document 76 found the vehicle-choice grid but the port still reached it with a placeholder key. How does a vehicle *get* into the base and out again in the original? Scripts and field names are in the
