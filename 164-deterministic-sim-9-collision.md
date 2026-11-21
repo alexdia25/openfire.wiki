@@ -1,5 +1,7 @@
 # 164. Deterministic sim 9: collision in 16.16 (stage S5.3)
 
+> **Update ([document 174](174-deterministic-sim-19-explosion-damage-boxes)):** explosion damage boxes now use this document's chain test (type 2, a box), cell by cell.
+
 > **Update ([document 171](171-deterministic-sim-16-height-and-water)):** the water class now uses this document's shape test. Its whole-unit segment cut has a visible effect there: an object less than a unit before a shore tile's centre on both axes never overlaps the coast shape.
 
 **Question:** how does the original decide that two things touch (a vehicle and a tile, two vehicles, a shot and anything), exactly, on its integers? And what changes when the port decides it the same way ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?

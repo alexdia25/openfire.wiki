@@ -1,5 +1,7 @@
 # 60. Worked example: the MSV's mines and the explosion damage box
 
+> **Update ([document 174](174-deterministic-sim-19-explosion-damage-boxes)):** the damage box now runs the record's script on integer progress (first step 0x10000), so it lives 145 ticks, and it is tested per scanned cell with the type-2 chain test like the original: tiles, gates, vehicles, soldiers, wrecks and Drones.
+
 > **Update ([document 173](173-deterministic-sim-18-weapons-gun-mount-and-cooldowns)):** mines come cooldown + 1 ticks apart (141), placed at the heading's direction step times the offsets in 16.16, not where the point is deep water.
 
 **Question:** how does the MSV lay a mine, what does a mine do, and how does its explosion hurt things? Document 50

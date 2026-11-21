@@ -404,4 +404,4 @@ Before and after:
 
 Commits: engine `d9325fd`, openfire `1126272`.
 
-**S6.3 is done. Next: S6.4, the explosion boxes, the road assist and the rest of the match controller.**
+**S6.3 is done. Next: S6.4a, the explosion damage boxes ([document 174](174-deterministic-sim-19-explosion-damage-boxes)).**

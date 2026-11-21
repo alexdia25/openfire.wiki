@@ -1,5 +1,7 @@
 # 165. Deterministic sim 10: damage, fuel and ammunition in 16.16 (stage S5.4)
 
+> **Update ([document 174](174-deterministic-sim-19-explosion-damage-boxes)):** explosion boxes deal their damage in 16.16 through the same take-damage path, from the cell walk.
+
 **Question:** how does the original count hit points, damage, fuel and ammunition, exactly, on its integers? And what changes when the port counts them the same way ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?
 
 **The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan. Documents [156](156-deterministic-sim-1-the-harness) to [160](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes) are stages S0 to S4. [Documents 161](161-deterministic-sim-6-vehicle-movement) and [162](162-deterministic-sim-7-heli-flight) are S5.1 (vehicle movement), [document 163](163-deterministic-sim-8-projectiles) is S5.2 (projectiles), [document 164](164-deterministic-sim-9-collision) is S5.3 (collision), and this document is S5.4.

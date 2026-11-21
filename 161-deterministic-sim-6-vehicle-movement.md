@@ -1,5 +1,7 @@
 # 161. Deterministic sim 6: vehicle movement in 16.16 (stage S5.1)
 
+> **Update ([document 175](175-deterministic-sim-20-road-assist)):** the road-assist block, the last float step in the Jeep's drive, is on raw angles now.
+
 **Question:** how does a ground vehicle's movement (position, heading, speed, acceleration, friction, turning) run on the original's integers instead of floats, and what changes when it does ([document 155](155-design-a-deterministic-fixed-point-simulation), issue [#133](https://github.com/alexdia25/openfire/issues/133))?
 
 **The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan; [document 156](156-deterministic-sim-1-the-harness) is stage S0, the harness; [document 157](157-deterministic-sim-2-one-fixed-tick) is stage S1, one fixed tick; [document 158](158-deterministic-sim-3-the-sims-own-random-numbers) is stage S2, the sim's own random numbers; [document 159](159-deterministic-sim-4-the-fixed-point-toolkit) is stage S3, the fixed-point toolkit; [document 160](160-deterministic-sim-5-sim-state-out-of-the-scene-nodes) is stage S4, sim state out of the scene nodes; this document is the first part of stage S5.

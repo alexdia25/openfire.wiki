@@ -1,5 +1,7 @@
 # 94. Worked example: what the terrain does to a vehicle, and the Jeep's road-following steering
 
+> **Update ([document 175](175-deterministic-sim-20-road-assist)):** the road assist now runs on raw angles exactly as the block at 0x40dd50: the lateral offset cut to 4 raw units, the open heading windows, and the turn by `FUN_004319e0`.
+
 **Question:** the next-steps list carried "terrain-based vehicle passability and height (elevation bits, height byte)" as not started since 2026-09-06. What does the terrain actually do to a vehicle in the original? Scripts and field names are in the [tracing cheat sheet](TRACING_CHEATSHEET).
 
 ## Step 1: the "elevation" lead is hit points, and there is no height

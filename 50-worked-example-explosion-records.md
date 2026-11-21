@@ -1,5 +1,7 @@
 # 50. Worked example: which explosion plays where, traced
 
+> **Update ([document 174](174-deterministic-sim-19-explosion-damage-boxes)):** the damage boxes these records start are on 16.16 integers now, with the original's script timing.
+
 Document 49 named the animation clips by look and stopped, because guessing which clip goes with which
 event is exactly what this project does not do. This document traces the linkage from the code.
 
