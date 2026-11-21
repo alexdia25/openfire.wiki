@@ -1,5 +1,7 @@
 # 179. Deterministic sim 24: the test game audit (stage S7, first step)
 
+> **Update ([document 180](180-deterministic-sim-25-the-s7-plan)):** the plan for the rest of S7 regroups the five stages below into eight: an art stage (S7.2) comes before maps, so the user can draw every picture the game needs, and the vehicle assembler, which builds a vehicle from 2D faces, is a stage of its own (S7.5). The stage numbers below are the audit's; [document 180](180-deterministic-sim-25-the-s7-plan) has the current ones.
+
 **Question:** S6 is done: the simulation gives the same state on Linux, Windows and in a browser ([document 178](178-deterministic-sim-23-determinism-in-ci)). Before netplay is built, [document 155](155-design-a-deterministic-fixed-point-simulation)'s S7 asks for a game with no copyrighted assets, designed and shipped with the modding tools alone, to be the netplay test bed, so test builds can be handed out freely. What does it take today to make such a game, and what is missing (issue [#133](https://github.com/alexdia25/openfire/issues/133))?
 
 **The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan. Documents [156](156-deterministic-sim-1-the-harness) to [178](178-deterministic-sim-23-determinism-in-ci) are stages S0 to S6. This document is the first step of **S7**, the audit its plan asks for: "list every gap as an issue under one tracking issue". The tracking issue is [#143](https://github.com/alexdia25/openfire/issues/143).
@@ -97,3 +99,5 @@ S7.2 and S7.3 are the bulk: they are the editor's phases E2 to E4 (`EDITOR_PLAN.
 - Engine `game/placeholder_hud.gd` `_objective_text`, the controls line: the Return Fire text ([#134](https://github.com/alexdia25/openfire/issues/134)).
 
 **S7's audit is done. Next: S7.1, the engine names no game ([#134](https://github.com/alexdia25/openfire/issues/134)), and the user's choice of which game to build.**
+
+**Next: [document 180](180-deterministic-sim-25-the-s7-plan), the plan for the rest of S7.**

@@ -494,3 +494,4 @@ flowchart TB
 177. [deterministic sim 22: the view code fenced off, the float lint at zero (S6.4d)](177-deterministic-sim-22-view-code-fenced-off)
 178. [deterministic sim 23: the determinism check in CI, on Linux, Windows and the web (S6.5)](178-deterministic-sim-23-determinism-in-ci)
 179. [deterministic sim 24: the test game audit (S7)](179-deterministic-sim-24-the-test-game-audit)
+180. [deterministic sim 25: the S7 plan, a toolset to make a whole game by hand](180-deterministic-sim-25-the-s7-plan)
