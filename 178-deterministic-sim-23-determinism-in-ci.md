@@ -176,4 +176,4 @@ The jobs take about a minute and a half each; the whole run takes about 3 minute
 
 Commits: engine `a76b5f9`, `77d3dba`; openfire `4e675f3`.
 
-**S6.5 is done, and with it S6: the simulation gives the same hashes on Linux, Windows and in the browser, and CI checks it on every push. Next: S7, a test game with no copyrighted assets made with the modding tools, before netplay (Phase 5); its audit is [document 179](179-deterministic-sim-24-the-test-game-audit).**
+**S6.5 is done, and with it S6: the simulation gives the same hashes on Linux, Windows and in the browser, and CI checks it on every push. Next: S7, a test game with no copyrighted assets made with the modding tools, before netplay (Phase 5); its audit is [document 179](179-mod-tool-1-the-test-game-audit).**

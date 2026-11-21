@@ -1,8 +1,8 @@
-# 181. Deterministic sim 26: the engine names no game (stage S7.1)
+# 181. Mod tool 3: the engine names no game (stage S7.1)
 
-**Question:** the S7 audit ([document 179](179-deterministic-sim-24-the-test-game-audit)) ran the engine's synthetic test pack as a game. That game has a tank, a buggy and a copter, but its HUD told the player to "destroy the enemy building (a Tank's shells...)" and to "drive the Jeep onto the flag", and its key help named the MSV, the Jeep and the Heli. One of the engine's pack tables was also called `projectiles/jeep_missile.json`. How does the engine get every word it shows the player and the tool user from the pack, so that a game made with the toolset never shows a Return Fire word, while Return Fire keeps its own wording (issue [#134](https://github.com/alexdia25/openfire/issues/134), tracking issue [#143](https://github.com/alexdia25/openfire/issues/143))?
+**Question:** the S7 audit ([document 179](179-mod-tool-1-the-test-game-audit)) ran the engine's synthetic test pack as a game. That game has a tank, a buggy and a copter, but its HUD told the player to "destroy the enemy building (a Tank's shells...)" and to "drive the Jeep onto the flag", and its key help named the MSV, the Jeep and the Heli. One of the engine's pack tables was also called `projectiles/jeep_missile.json`. How does the engine get every word it shows the player and the tool user from the pack, so that a game made with the toolset never shows a Return Fire word, while Return Fire keeps its own wording (issue [#134](https://github.com/alexdia25/openfire/issues/134), tracking issue [#143](https://github.com/alexdia25/openfire/issues/143))?
 
-**The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan. Documents [156](156-deterministic-sim-1-the-harness) to [178](178-deterministic-sim-23-determinism-in-ci) are stages S0 to S6. S7 began with the audit, [document 179](179-deterministic-sim-24-the-test-game-audit), and the plan for the rest of S7, [document 180](180-deterministic-sim-25-the-s7-plan). This document is **S7.1**, the first of S7's eight stages.
+**The mod tool series:** stage S7 builds the mod tool into a toolset that makes a whole game by hand. It began as the last stage of the [deterministic simulation plan](155-design-a-deterministic-fixed-point-simulation) (whose stages S0 to S6 are documents [156](156-deterministic-sim-1-the-harness) to [178](178-deterministic-sim-23-determinism-in-ci)), because netplay is tested on a game made with the tool, but the work is the mod tool's. S7 began with the audit, [document 179](179-mod-tool-1-the-test-game-audit), and the plan for the rest of S7, [document 180](180-mod-tool-2-the-s7-plan). This document is **S7.1**, the first of S7's eight stages.
 
 Nothing in this stage is traced from the original: the HUD it changes is the port's own placeholder, and the words it moves are the port's.
 
@@ -258,7 +258,7 @@ The engine's sprite-id-looking strings are rule paths (`"terrain.blocked_by_bush
 ## Try it
 
 1. **Re-import Return Fire's pack** first (Settings > Game files..., or `python tools/import_original.py C:/Users/Alex/Documents/returnfire packs/original_pc` in the main checkout).
-2. **The test pack as a game, with neutral text:** make the audit's throwaway project ([document 179](179-deterministic-sim-24-the-test-game-audit), step 1): a folder with the engine at `addons/openfire_engine`, this `project.godot`, and the synthetic pack built into `packs/`:
+2. **The test pack as a game, with neutral text:** make the audit's throwaway project ([document 179](179-mod-tool-1-the-test-game-audit), step 1): a folder with the engine at `addons/openfire_engine`, this `project.godot`, and the synthetic pack built into `packs/`:
    ```ini
    config_version=5
    [application]

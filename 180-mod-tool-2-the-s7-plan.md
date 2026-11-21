@@ -1,8 +1,8 @@
-# 180. Deterministic sim 25: the S7 plan, a toolset to make a whole game by hand
+# 180. Mod tool 2: the S7 plan, a toolset to make a whole game by hand
 
-**Question:** the audit ([document 179](179-deterministic-sim-24-the-test-game-audit)) found the engine ready to run a game with no Return Fire content, and the mod tool able to write only 4 of the 40 or so tables a game is made of. The netplay test game must be made by the user, art included: nothing in it is generated. What does the toolset need, in what order, so that the user can draw, build and ship that game with it, and how does each piece get built and checked (issue [#133](https://github.com/alexdia25/openfire/issues/133), tracking issue [#143](https://github.com/alexdia25/openfire/issues/143))?
+**Question:** the audit ([document 179](179-mod-tool-1-the-test-game-audit)) found the engine ready to run a game with no Return Fire content, and the mod tool able to write only 4 of the 40 or so tables a game is made of. The netplay test game must be made by the user, art included: nothing in it is generated. What does the toolset need, in what order, so that the user can draw, build and ship that game with it, and how does each piece get built and checked (issue [#133](https://github.com/alexdia25/openfire/issues/133), tracking issue [#143](https://github.com/alexdia25/openfire/issues/143))?
 
-**The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan. Documents [156](156-deterministic-sim-1-the-harness) to [178](178-deterministic-sim-23-determinism-in-ci) are stages S0 to S6. S7 began with the audit, [document 179](179-deterministic-sim-24-the-test-game-audit). This document is the plan for the rest of S7, written so that a new session can execute it stage by stage.
+**The mod tool series:** stage S7 builds the mod tool into a toolset that makes a whole game by hand. It began as the last stage of the [deterministic simulation plan](155-design-a-deterministic-fixed-point-simulation) (whose stages S0 to S6 are documents [156](156-deterministic-sim-1-the-harness) to [178](178-deterministic-sim-23-determinism-in-ci)), because netplay is tested on a game made with the tool, but the work is the mod tool's. S7 began with the audit, [document 179](179-mod-tool-1-the-test-game-audit). This document is the plan for the rest of S7, written so that a new session can execute it stage by stage.
 
 ## Glossary
 
@@ -69,7 +69,7 @@ The Godot editor is fine for people working on the engine itself (scenes of the 
 
 Read these before starting any stage.
 
-- **Read first:** this document, [document 179](179-deterministic-sim-24-the-test-game-audit), `docs/EDITOR_PLAN.md` (openfire) for the stage's section, the engine's `README.md` and `docs/ARCHITECTURE.md`, and the stage's issues. The memory notes on the two-repo workflow apply: the engine is its own repo (`alexdia25/openfire-engine`), mounted in openfire as `addons/openfire_engine`.
+- **Read first:** this document, [document 179](179-mod-tool-1-the-test-game-audit), `docs/EDITOR_PLAN.md` (openfire) for the stage's section, the engine's `README.md` and `docs/ARCHITECTURE.md`, and the stage's issues. The memory notes on the two-repo workflow apply: the engine is its own repo (`alexdia25/openfire-engine`), mounted in openfire as `addons/openfire_engine`.
 - **Work in a worktree**, never in the shared main checkout (it has other sessions' uncommitted edits). Make one from openfire (`git worktree add ../openfire-s7N -b s7-N origin/main`, then `git submodule update --init`), and switch the submodule to `main` before editing engine files. Remove the worktree and branch when the stage is pushed.
 - **No art, sound or map in commits except test fixtures made in code.** A check that needs a picture makes a flat-colour image in code, as `tests/fixtures/synthetic_pack.gd` does. A screenshot of the tool for a doc is fine; it is documentation, not content.
 - **Never take anything from `packs/original_pc` into a standalone project**, not even as a placeholder. Tools for a standalone project must not offer original art in their pickers (the stack has none, since there is no base pack; keep it that way).
@@ -85,8 +85,8 @@ Read these before starting any stage.
 
 | Stage | What the user can do when it is done | Issues | Doc |
 |---|---|---|---|
-| S7.1 | Play a level of their own game with no Return Fire word on screen | [#134](https://github.com/alexdia25/openfire/issues/134) | [181](181-deterministic-sim-26-the-engine-names-no-game) |
-| S7.2 | Draw any picture the game needs, in the tool or outside it | [#144](https://github.com/alexdia25/openfire/issues/144), [#12](https://github.com/alexdia25/openfire/issues/12), [#9](https://github.com/alexdia25/openfire/issues/9), [#8](https://github.com/alexdia25/openfire/issues/8) | [182](182-deterministic-sim-27-drawing-in-the-mod-tool) |
+| S7.1 | Play a level of their own game with no Return Fire word on screen | [#134](https://github.com/alexdia25/openfire/issues/134) | [181](181-mod-tool-3-the-engine-names-no-game) |
+| S7.2 | Draw any picture the game needs, in the tool or outside it | [#144](https://github.com/alexdia25/openfire/issues/144), [#12](https://github.com/alexdia25/openfire/issues/12), [#9](https://github.com/alexdia25/openfire/issues/9), [#8](https://github.com/alexdia25/openfire/issues/8) | [182](182-mod-tool-4-drawing-art) |
 | S7.3 | Define tiles and paint a two-player map from nothing, and play it | [#135](https://github.com/alexdia25/openfire/issues/135), [#3](https://github.com/alexdia25/openfire/issues/3) | |
 | S7.4 | Set a vehicle's numbers and give it a weapon that fires the user's own shots and explosions | [#4](https://github.com/alexdia25/openfire/issues/4), [#136](https://github.com/alexdia25/openfire/issues/136) | |
 | S7.5 | Build a vehicle's body from 2D faces painted with their own art, and drive it | [#5](https://github.com/alexdia25/openfire/issues/5), [#6](https://github.com/alexdia25/openfire/issues/6) | |
@@ -103,7 +103,7 @@ Read these before starting any stage.
 
 **Checks:** an engine check that loads the synthetic test pack, builds the HUD for a level and asserts no string names a vehicle the pack does not have. The openfire suite stays green (Return Fire's text unchanged, through its table).
 
-**Try-out:** run the engine's test pack as a game (the audit's throwaway project, [document 179](179-deterministic-sim-24-the-test-game-audit) step 1) and see neutral text; run Return Fire and see the old text.
+**Try-out:** run the engine's test pack as a game (the audit's throwaway project, [document 179](179-mod-tool-1-the-test-game-audit) step 1) and see neutral text; run Return Fire and see the old text.
 
 ### S7.2: art ([#144](https://github.com/alexdia25/openfire/issues/144), [#12](https://github.com/alexdia25/openfire/issues/12), [#9](https://github.com/alexdia25/openfire/issues/9), [#8](https://github.com/alexdia25/openfire/issues/8))
 
@@ -198,8 +198,8 @@ When S7.8 is done, [#143](https://github.com/alexdia25/openfire/issues/143) clos
 - openfire `docs/EDITOR_PLAN.md`: the editor's design (sections 3 to 5, build order in 7; S7 brings E6 forward, see its note). Section 2: why the tool is its own program and not a Godot editor plugin.
 - Engine `game/vehicle_render_3d.gd`: the faces the assembler builds.
 - Engine `editor/`: the mod tool. `editor/sprite_canvas.gd` is the canvas the pixel tools join; `editor/workspace.gd` the undoable actions; `editor/pack_writer.gd` the saving.
-- Engine `game/pack.gd`: every pack table the tool must write ([document 179](179-deterministic-sim-24-the-test-game-audit) step 2 lists them by area).
+- Engine `game/pack.gd`: every pack table the tool must write ([document 179](179-mod-tool-1-the-test-game-audit) step 2 lists them by area).
 - Engine `docs/STARTING_A_GAME.md`: the game's repo and export.
 - Tracking: [#143](https://github.com/alexdia25/openfire/issues/143).
 
-**S7.1 is done: [document 181](181-deterministic-sim-26-the-engine-names-no-game). S7.2 is done: [document 182](182-deterministic-sim-27-drawing-in-the-mod-tool). Next: S7.3, maps, after the user's try-out.**
+**S7.1 is done: [document 181](181-mod-tool-3-the-engine-names-no-game). S7.2 is done: [document 182](182-mod-tool-4-drawing-art). Next: S7.3, maps, after the user's try-out.**

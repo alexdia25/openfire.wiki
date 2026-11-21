@@ -1,8 +1,8 @@
-# 182. Deterministic sim 27: drawing in the mod tool (stage S7.2)
+# 182. Mod tool 4: drawing art (stage S7.2)
 
 **Question:** the S7 test game's art is drawn by the user, in the toolset, and nothing generates it. Until now the mod tool could only bring art in as a finished PNG. What does it need to start art from nothing, draw it, animate it, make it team-coloured and tileable, and keep track of where every frame came from (issues [#144](https://github.com/alexdia25/openfire/issues/144), [#12](https://github.com/alexdia25/openfire/issues/12), [#9](https://github.com/alexdia25/openfire/issues/9), [#8](https://github.com/alexdia25/openfire/issues/8); tracking issue [#143](https://github.com/alexdia25/openfire/issues/143))?
 
-**The deterministic simulation series:** [document 155](155-design-a-deterministic-fixed-point-simulation) is the plan. Documents [156](156-deterministic-sim-1-the-harness) to [178](178-deterministic-sim-23-determinism-in-ci) are stages S0 to S6. S7 began with the audit ([document 179](179-deterministic-sim-24-the-test-game-audit)) and the plan for the rest of S7 ([document 180](180-deterministic-sim-25-the-s7-plan)). [Document 181](181-deterministic-sim-26-the-engine-names-no-game) is S7.1. This document is **S7.2, art**.
+**The mod tool series:** stage S7 builds the mod tool into a toolset that makes a whole game by hand. It began as the last stage of the [deterministic simulation plan](155-design-a-deterministic-fixed-point-simulation) (whose stages S0 to S6 are documents [156](156-deterministic-sim-1-the-harness) to [178](178-deterministic-sim-23-determinism-in-ci)), because netplay is tested on a game made with the tool, but the work is the mod tool's. S7 began with the audit ([document 179](179-mod-tool-1-the-test-game-audit)) and the plan for the rest of S7 ([document 180](180-mod-tool-2-the-s7-plan)). [Document 181](181-mod-tool-3-the-engine-names-no-game) is S7.1. This document is **S7.2, art**.
 
 Nothing here is traced from the original: the mod tool is the port's own. There is no decompiled code to quote, only the port's.
 
