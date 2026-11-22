@@ -498,3 +498,4 @@ flowchart TB
 181. [mod tool 3: the engine names no game (S7.1)](181-mod-tool-3-the-engine-names-no-game)
 182. [mod tool 4: drawing art (S7.2)](182-mod-tool-4-drawing-art)
 183. [mod tool 5: tiles and maps (S7.3)](183-mod-tool-5-tiles-and-maps)
+184. [mod tool 6: vehicles and weapons (S7.4)](184-mod-tool-6-vehicles-and-weapons)
