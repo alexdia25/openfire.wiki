@@ -497,3 +497,4 @@ flowchart TB
 180. [mod tool 2: the S7 plan, a toolset to make a whole game by hand](180-mod-tool-2-the-s7-plan)
 181. [mod tool 3: the engine names no game (S7.1)](181-mod-tool-3-the-engine-names-no-game)
 182. [mod tool 4: drawing art (S7.2)](182-mod-tool-4-drawing-art)
+183. [mod tool 5: tiles and maps (S7.3)](183-mod-tool-5-tiles-and-maps)

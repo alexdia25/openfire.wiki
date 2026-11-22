@@ -87,7 +87,7 @@ Read these before starting any stage.
 |---|---|---|---|
 | S7.1 | Play a level of their own game with no Return Fire word on screen | [#134](https://github.com/alexdia25/openfire/issues/134) | [181](181-mod-tool-3-the-engine-names-no-game) |
 | S7.2 | Draw any picture the game needs, in the tool or outside it | [#144](https://github.com/alexdia25/openfire/issues/144), [#12](https://github.com/alexdia25/openfire/issues/12), [#9](https://github.com/alexdia25/openfire/issues/9), [#8](https://github.com/alexdia25/openfire/issues/8) | [182](182-mod-tool-4-drawing-art) |
-| S7.3 | Define tiles and paint a two-player map from nothing, and play it | [#135](https://github.com/alexdia25/openfire/issues/135), [#3](https://github.com/alexdia25/openfire/issues/3) | |
+| S7.3 | Define tiles and paint a two-player map from nothing, and play it | [#135](https://github.com/alexdia25/openfire/issues/135), [#3](https://github.com/alexdia25/openfire/issues/3) | [183](183-mod-tool-5-tiles-and-maps) |
 | S7.4 | Set a vehicle's numbers and give it a weapon that fires the user's own shots and explosions | [#4](https://github.com/alexdia25/openfire/issues/4), [#136](https://github.com/alexdia25/openfire/issues/136) | |
 | S7.5 | Build a vehicle's body from 2D faces painted with their own art, and drive it | [#5](https://github.com/alexdia25/openfire/issues/5), [#6](https://github.com/alexdia25/openfire/issues/6) | |
 | S7.6 | Give the game sounds, soldiers, turrets, a flag, computer players and controls | [#137](https://github.com/alexdia25/openfire/issues/137), [#138](https://github.com/alexdia25/openfire/issues/138) | |
@@ -123,6 +123,8 @@ The tool's Assets tab today imports finished PNGs, sets pivots, opens a frame in
 **Try-out:** in a new standalone project, draw a 32 x 32 tile and check it tiles; draw a 4-frame explosion and play it; draw a vehicle body, make its team mask, and see it in every team colour; draw one frame in an outside editor and see it reload.
 
 ### S7.3: maps ([#135](https://github.com/alexdia25/openfire/issues/135), [#3](https://github.com/alexdia25/openfire/issues/3))
+
+**Done: [document 183](183-mod-tool-5-tiles-and-maps).**
 
 **Build:** first the tile types ([#135](https://github.com/alexdia25/openfire/issues/135)): a Tiles panel that writes `terrain/tileset.json` (each art id: its sprite, terrain class, road, hole, water class, hit points and what it becomes when destroyed), `terrain/water.json`, `terrain/coastal_shapes.json` and `coastal_damage.json`, `terrain/decorations.json` (types), `terrain/gates.json` and `terrain/home_pad.json`. Then map editing as EDITOR_PLAN.md section 5 designs it, drawn on Godot's `TileSet` and `TileMapLayer` (which scroll, zoom and redraw a grid of tiles for free; the tool's own brush, rectangle and fill write both the layer and `art.bin`) ([#3](https://github.com/alexdia25/openfire/issues/3)), starting from the existing read-only map viewer (`editor/map_view_panel.gd`): New map (size, name, players); paint tiles into `art.bin` with brush, rectangle and fill; place decorations, gates, spawn points, home pads, target pools and the flag; the rules panel (sides, colours, roster); Play this map (it exists). Start at the original's 128 x 128 and allow smaller sizes; anything that breaks at other sizes (EDITOR_PLAN.md section 8 lists the 128 x 128 assumptions) is fixed in the engine, with a check.
 
@@ -202,4 +204,4 @@ When S7.8 is done, [#143](https://github.com/alexdia25/openfire/issues/143) clos
 - Engine `docs/STARTING_A_GAME.md`: the game's repo and export.
 - Tracking: [#143](https://github.com/alexdia25/openfire/issues/143).
 
-**S7.1 is done: [document 181](181-mod-tool-3-the-engine-names-no-game). S7.2 is done: [document 182](182-mod-tool-4-drawing-art). Next: S7.3, maps, after the user's try-out.**
+**S7.1 is done: [document 181](181-mod-tool-3-the-engine-names-no-game). S7.2 is done: [document 182](182-mod-tool-4-drawing-art). S7.3 is done: [document 183](183-mod-tool-5-tiles-and-maps). Next: S7.4, vehicle numbers and weapons, after the user's try-out.**
