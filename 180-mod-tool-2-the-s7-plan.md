@@ -89,7 +89,7 @@ Read these before starting any stage.
 | S7.2 | Draw any picture the game needs, in the tool or outside it | [#144](https://github.com/alexdia25/openfire/issues/144), [#12](https://github.com/alexdia25/openfire/issues/12), [#9](https://github.com/alexdia25/openfire/issues/9), [#8](https://github.com/alexdia25/openfire/issues/8) | [182](182-mod-tool-4-drawing-art) |
 | S7.3 | Define tiles and paint a two-player map from nothing, and play it | [#135](https://github.com/alexdia25/openfire/issues/135), [#3](https://github.com/alexdia25/openfire/issues/3) | [183](183-mod-tool-5-tiles-and-maps) |
 | S7.4 | Set a vehicle's numbers and give it a weapon that fires the user's own shots and explosions | [#4](https://github.com/alexdia25/openfire/issues/4), [#136](https://github.com/alexdia25/openfire/issues/136) | [184](184-mod-tool-6-vehicles-and-weapons) |
-| S7.5 | Build a vehicle's body from 2D faces painted with their own art, and drive it | [#5](https://github.com/alexdia25/openfire/issues/5), [#6](https://github.com/alexdia25/openfire/issues/6) | |
+| S7.5 | Build a vehicle's body from 2D faces painted with their own art, and drive it | [#5](https://github.com/alexdia25/openfire/issues/5), [#6](https://github.com/alexdia25/openfire/issues/6) | [185](185-mod-tool-7-the-vehicle-assembler) |
 | S7.6 | Give the game sounds, soldiers, turrets, a flag, computer players and controls | [#137](https://github.com/alexdia25/openfire/issues/137), [#138](https://github.com/alexdia25/openfire/issues/138) | |
 | S7.7 | Give the game its own title, menus, skin and HUD | [#139](https://github.com/alexdia25/openfire/issues/139) | |
 | S7.8 | Hand out a build that is proven free of original files and deterministic | [#140](https://github.com/alexdia25/openfire/issues/140), [#141](https://github.com/alexdia25/openfire/issues/141), [#142](https://github.com/alexdia25/openfire/issues/142) | |
@@ -143,6 +143,8 @@ The tool's Assets tab today imports finished PNGs, sets pivots, opens a frame in
 **Try-out:** make a new vehicle from blank, set its speed and turn rate, give it a weapon whose shot and explosion are the user's own sequences, test-drive it, add it to the roster, and play the S7.3 map with it in split screen.
 
 ### S7.5: the vehicle assembler, a vehicle from 2D faces ([#5](https://github.com/alexdia25/openfire/issues/5), [#6](https://github.com/alexdia25/openfire/issues/6))
+
+**Done: [document 185](185-mod-tool-7-the-vehicle-assembler).**
 
 A vehicle's look is nothing but flat faces in 3D: each **face** is one sprite stretched over four corners. This is the render descriptor's vocabulary, the one `game/vehicle_render_3d.gd` already draws, so the assembler needs no engine change. One face of a pack's `vehicle.json` `render.parts`:
 
@@ -206,4 +208,4 @@ When S7.8 is done, [#143](https://github.com/alexdia25/openfire/issues/143) clos
 - Engine `docs/STARTING_A_GAME.md`: the game's repo and export.
 - Tracking: [#143](https://github.com/alexdia25/openfire/issues/143).
 
-**S7.1 is done: [document 181](181-mod-tool-3-the-engine-names-no-game). S7.2 is done: [document 182](182-mod-tool-4-drawing-art). S7.3 is done: [document 183](183-mod-tool-5-tiles-and-maps). S7.4 is done: [document 184](184-mod-tool-6-vehicles-and-weapons). Next: S7.5, the vehicle assembler, after the user's try-out.**
+**S7.1 is done: [document 181](181-mod-tool-3-the-engine-names-no-game). S7.2 is done: [document 182](182-mod-tool-4-drawing-art). S7.3 is done: [document 183](183-mod-tool-5-tiles-and-maps). S7.4 is done: [document 184](184-mod-tool-6-vehicles-and-weapons). S7.5 is done: [document 185](185-mod-tool-7-the-vehicle-assembler). Next: S7.6, sounds, world objects and rules, after the user's try-out.**

@@ -4,7 +4,7 @@
 
 **The mod tool series:** stage S7 builds the mod tool into a toolset that makes a whole game by hand. It began as the last stage of the [deterministic simulation plan](155-design-a-deterministic-fixed-point-simulation) (whose stages S0 to S6 are documents [156](156-deterministic-sim-1-the-harness) to [178](178-deterministic-sim-23-determinism-in-ci)), because netplay is tested on a game made with the tool, but the work is the mod tool's. S7 began with the audit ([document 179](179-mod-tool-1-the-test-game-audit)) and the plan for the rest of S7 ([document 180](180-mod-tool-2-the-s7-plan)). [Document 181](181-mod-tool-3-the-engine-names-no-game) is S7.1, [document 182](182-mod-tool-4-drawing-art) is S7.2 and [document 183](183-mod-tool-5-tiles-and-maps) is S7.3. This document is **S7.4, vehicle numbers and weapons**.
 
-The weapon tables move Return Fire's traced weapon behaviour (documents [45](45-port-the-tank-shell), [46](46-projectile-types), [50](50-impact-effects) and [84](84-mines)) further out of the engine into its pack, so this document cites them. The mod tool itself is the port's own; there is no decompiled code to quote, only the port's.
+The weapon tables move Return Fire's traced weapon behaviour (documents [33](33-worked-example-phase4-projectiles-markers-flag), [50](50-worked-example-explosion-records), [52](52-worked-example-shell-flight-and-muzzle) and [60](60-worked-example-mines)) further out of the engine into its pack, so this document cites them. The mod tool itself is the port's own; there is no decompiled code to quote, only the port's.
 
 ## Glossary
 
