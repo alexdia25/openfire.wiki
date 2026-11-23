@@ -275,12 +275,25 @@ Open the mod tool on the S7.3 game. In the Assets tab, draw a body sprite, a tur
 - Rotate and scale are typed (an angle, a factor), not dragged; the move arrows, corner dragging and the nudge keys are the gizmo.
 - New from one of the user's own vehicles is S7.4's *Duplicate*.
 
-## Not done here
+## Added after the first try: the rest of the plan
 
-- **The wreck's look**: the wreck stays the definition's `wreck` block, as JSON in the Vehicles tab.
-- **Mount points**: only the cannon has markers. The mine layer's drop point mixes the original's axes (its offset is scaled by the vehicle's direction per axis), so it is not a plain point on the body; the rocket salvo, lobbed missile and Heli guns fire from their own numbers.
-- Corner sets picked by a channel (`corners_by`), rigs and `scale_by` (the stock Tank barrel's, the MSV's rack) are drawn and kept, but edited as JSON; their corners do not move with the arrows.
-- The hangar's look of a new vehicle and its rise script (S7.7).
+The first version of this stage left out four parts of S7.5's plan, a scope cut of the session's own, not the user's. They were added before S7.6 (engine commit `5a7f268`), so nothing of S7.5's plan is left as JSON-only:
+
+- **Every weapon's markers.** Each weapon module with a position now says where its points are on the body and turns a moved point back into its parameters, as the cannon does (Step 5): the Heli guns' mounts and bomb flash, the rocket salvo's tubes (`salvo_x` and the shared `offset_y`, `offset_z`) and where the first rocket starts and its back-blast shows at the level pitch (`rocket_point`, `blast_point`, turned back through the pitch the module fires at), the lobbed missile's launch height, the mine layer's drop point.
+- **Poses** (`corners_by`, the stock MSV rack that slides): *Store as pose n* keeps the selected faces' corners as pose n picked by a channel; *Load pose n* puts a pose back into the corners to edit. While a face is being edited the view draws its own corners, not the pose the channel picks (`VehicleRender3D.static_corners`).
+- **Rigs** (the stock Tank barrel's tip that follows the gun's elevation): make a rig that tips by a channel about an offset, tie a face's corner to it (the corner becomes one of its points), untie it (it stays where it is drawn), and drag the rig's points with the same arrows.
+- **The wreck's look:** flat decals the wreck shows once it has landed (`wreck.quads`, drawn by `Wreck3D`, sized and placed from above), a burnt sprite per face (`wreck_sprite_ids`), a group left out of the wreck (a rotor that flies off, `wreck.body_hidden_groups`), and whether the wreck burns before it lands (`mid_descriptor_is_decal`).
+
+```gdscript
+# engine editor/workspace.gd
+## Ties corner `corner` of face `face` to rig `rig`: its point at rest becomes a point of the rig (one it already has, or a new one),
+## so the corner follows the rig's channel. One undo step.
+func tie_corner(id: String, face: int, corner: int, rig: String) -> bool:
+```
+
+Validate also checks rigs (a corner tied to a rig or point that does not exist), poses (each four corners), the burnt sprites and the decals. **Engine, `tests/vehicle_body_more_check.gd`** (47 checks) covers each part, and `vehicle_body_ui_check` the new controls.
+
+Still not here: the hangar's look of a new vehicle and its rise script (S7.7).
 
 ## Where the code is
 
@@ -289,7 +302,8 @@ Open the mod tool on the S7.3 game. In the Assets tab, draw a body sprite, a tur
 - Engine `game/vehicle_render_3d.gd`: a group's `pivot`; a face with no sprite draws nothing.
 - Engine `game/vehicle_modules/vehicle_module.gd` and `cannon.gd`: `markers`, `marker_params`.
 - Engine `editor/validator.gd`: `check_body`.
-- Engine `tests/vehicle_body_check.gd`, `tests/vehicle_body_ui_check.gd`.
+- Engine `tests/vehicle_body_check.gd`, `tests/vehicle_body_more_check.gd`, `tests/vehicle_body_ui_check.gd`.
+- Engine `game/vehicle_modules/heli_guns.gd`, `rocket_salvo.gd`, `lobbed_missile.gd`, `mine_layer.gd`: their `markers`, `marker_params`.
 - openfire `docs/EDITOR_PLAN.md`.
 
-**Next: S7.6, sounds, world objects and rules, after the user's try-out.**
+**Next: [S7.6, sounds, world objects and rules](186-mod-tool-8-sounds-and-the-world).**
