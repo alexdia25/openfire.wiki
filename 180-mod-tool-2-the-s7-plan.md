@@ -91,7 +91,7 @@ Read these before starting any stage.
 | S7.4 | Set a vehicle's numbers and give it a weapon that fires the user's own shots and explosions | [#4](https://github.com/alexdia25/openfire/issues/4), [#136](https://github.com/alexdia25/openfire/issues/136) | [184](184-mod-tool-6-vehicles-and-weapons) |
 | S7.5 | Build a vehicle's body from 2D faces painted with their own art, and drive it | [#5](https://github.com/alexdia25/openfire/issues/5), [#6](https://github.com/alexdia25/openfire/issues/6) | [185](185-mod-tool-7-the-vehicle-assembler) |
 | S7.6 | Give the game sounds, soldiers, turrets, a flag, computer players and controls | [#137](https://github.com/alexdia25/openfire/issues/137), [#138](https://github.com/alexdia25/openfire/issues/138) | [186](186-mod-tool-8-sounds-and-the-world) |
-| S7.7 | Give the game its own title, menus, skin and HUD | [#139](https://github.com/alexdia25/openfire/issues/139) | |
+| S7.7 | Give the game its own title, menus, skin and HUD | [#139](https://github.com/alexdia25/openfire/issues/139) | [187](187-mod-tool-9-the-front-end-and-hud) |
 | S7.8 | Hand out a build that is proven free of original files and deterministic | [#140](https://github.com/alexdia25/openfire/issues/140), [#141](https://github.com/alexdia25/openfire/issues/141), [#142](https://github.com/alexdia25/openfire/issues/142) | |
 
 ### S7.1: the engine names no game ([#134](https://github.com/alexdia25/openfire/issues/134))
@@ -208,4 +208,4 @@ When S7.8 is done, [#143](https://github.com/alexdia25/openfire/issues/143) clos
 - Engine `docs/STARTING_A_GAME.md`: the game's repo and export.
 - Tracking: [#143](https://github.com/alexdia25/openfire/issues/143).
 
-**S7.1 is done: [document 181](181-mod-tool-3-the-engine-names-no-game). S7.2 is done: [document 182](182-mod-tool-4-drawing-art). S7.3 is done: [document 183](183-mod-tool-5-tiles-and-maps). S7.4 is done: [document 184](184-mod-tool-6-vehicles-and-weapons). S7.5 is done: [document 185](185-mod-tool-7-the-vehicle-assembler). S7.6 is done: [document 186](186-mod-tool-8-sounds-and-the-world). Next: S7.7, the front end and HUD, after the user's try-out.**
+**S7.1 is done: [document 181](181-mod-tool-3-the-engine-names-no-game). S7.2 is done: [document 182](182-mod-tool-4-drawing-art). S7.3 is done: [document 183](183-mod-tool-5-tiles-and-maps). S7.4 is done: [document 184](184-mod-tool-6-vehicles-and-weapons). S7.5 is done: [document 185](185-mod-tool-7-the-vehicle-assembler). S7.6 is done: [document 186](186-mod-tool-8-sounds-and-the-world). S7.7 is done: [document 187](187-mod-tool-9-the-front-end-and-hud). Next: S7.8, the game, its build and its checks, after the user's try-out.**

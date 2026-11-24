@@ -501,3 +501,4 @@ flowchart TB
 184. [mod tool 6: vehicles and weapons (S7.4)](184-mod-tool-6-vehicles-and-weapons)
 185. [mod tool 7: the vehicle assembler (S7.5)](185-mod-tool-7-the-vehicle-assembler)
 186. [mod tool 8: sounds and the world (S7.6)](186-mod-tool-8-sounds-and-the-world)
+187. [mod tool 9: the front end and HUD (S7.7)](187-mod-tool-9-the-front-end-and-hud)
