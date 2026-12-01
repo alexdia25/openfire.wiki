@@ -96,7 +96,20 @@ The "Web" preset excludes `tests/*`, `tools/*` and the engine's `tests/*` and `t
 
 `web.yml` installs Godot and its export templates with the engine's own `tools/ci/install_godot.sh`, runs `tools/run_checks.sh`, exports, and uploads the build as the Pages artifact. On a push to `main` a second job deploys it to **https://alexdia25.github.io/openfire-nettest/** (Pages is set to build from Actions).
 
-**Open (2026-12-01):** the first run stopped at the checkout. The game's repo is public, but `openfire-engine` is private, so a public repo's CI cannot fetch the submodule, and nobody else can clone the game whole. The choice is the user's: make the engine public (as `STARTING_A_GAME.md` already draws it), or keep it private and give the game's CI a read-only key to fetch it. Even then, the published web build carries the engine's scripts to anyone who opens the page.
+**The engine is private** (the user's choice, 2026-12-01): the game's CI fetches the submodule over SSH with a **read-only deploy key** on `openfire-engine`, kept in the game's `ENGINE_DEPLOY_KEY` secret. Only CI holds the private half. Pull requests from forks get no secrets, so they cannot build. The published web build still carries the engine's scripts to anyone who opens the page.
+
+```yaml
+# openfire-nettest/.github/workflows/web.yml
+      - name: Fetch the engine
+        env:
+          KEY: ${{ secrets.ENGINE_DEPLOY_KEY }}
+        run: |
+          ...
+          git -c url."git@github.com:alexdia25/openfire-engine.git".insteadOf=https://github.com/alexdia25/openfire-engine.git               -c core.sshCommand="ssh -i ~/.ssh/engine_key -o IdentitiesOnly=yes" submodule update --init --depth 1
+          rm -f ~/.ssh/engine_key
+```
+
+The first green run built and published the page; the link reaches the title screen.
 
 ## Menus hide what has no map
 
@@ -134,7 +147,7 @@ Return Fire is unchanged: its campaign and two-player lists both have levels.
   - the side-pick screen's title survives a rebuild.
 - The whole engine suite and the openfire suite pass.
 - The web export was opened in the built-in browser (title, menu, Match screen; after the menu change, a menu with only Settings).
-- CI: not yet run past the checkout (see [CI and the link](#ci-and-the-link)).
+- CI: the game's check passes, the web build is published, and the Pages link reaches the title screen.
 
 ## Where the code is (today)
 
