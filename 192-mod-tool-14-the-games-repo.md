@@ -23,7 +23,9 @@
 7. **Menus hide what has no map** (the user, 2026-12-01). A menu item leading to a level select or a side-pick screen with no map to offer is not shown. A new game with no campaign maps has no Campaign button, and its Multiplayer and Match buttons appear with its first maps.
 8. **A fix to the side-pick screen:** in the plain skin, the screen's rebuild cleared its own title. It now rebuilds in a box of its own.
 
-**Not done yet:** #140's done-condition also asks that the web build plays a level. That needs the user's first map, so it waits for the user's content. [#141](https://github.com/alexdia25/openfire/issues/141) (no original asset in the build) and [#142](https://github.com/alexdia25/openfire/issues/142) (the recorded 4-player match in CI) come after it.
+9. **Placeholder content, at the user's request** (see [Placeholder map and vehicles](#placeholder-map-and-vehicles)): one four-side map and two cube vehicles, so the link plays a match. They are flat-colour stand-ins for the user's own.
+
+**Done:** the web build on the link plays a four-side match, which meets #140's web done-condition. Windows and Linux builds come later. [#141](https://github.com/alexdia25/openfire/issues/141) (no original asset in the build) and [#142](https://github.com/alexdia25/openfire/issues/142) (the recorded 4-player match in CI) come after it.
 
 ## The repo
 
@@ -137,6 +139,38 @@ and `_show_dialog` skips an item whose `{"screen": id}` has none. The level sele
 
 Return Fire is unchanged: its campaign and two-player lists both have levels.
 
+## Placeholder map and vehicles
+
+The user asked for "a really simple map capable of housing 4 players", then for vehicles: "a small cube with a small rectangle coming out of the front, with the heavier vehicle being a different cube". Both were made with the mod tool's own edits (`ModWorkspace`, from one-off scripts), so the files are exactly what the tool writes. Everything is flat colour, for the user to replace:
+
+| What | In the pack |
+|---|---|
+| **Crossroads** (`levels/MAP01`): 32 x 32 grass, a road cross and a road ring, four homes near the corners (sides 1-4: red, blue, yellow, purple). Rules: no flag, score limit 10, 5 minutes | `levels/MAP01/`, `terrain/tileset.json`, `teams/colours.json`, `sprites/tile/` |
+| **Light**: an 8-unit cube with a thin barrel; 6 hit points, quick, fires a fast weak shell every 12 ticks. 5 per player | `vehicles/light/vehicle.json` |
+| **Heavy**: a 12-unit cube, its faces marked with a dark square, with a thicker barrel; 18 hit points, slow, fires a slower shell that does 3 damage, every 40 ticks. 3 per player | `vehicles/heavy/vehicle.json` |
+| The two shells (types 0 and 1) and the shell's art | `vehicles/projectile_types.json` |
+| Grey bodies with a team-paint mask each, so every side's colour paints them | `sprites/veh/`, `sprites/team_sets.json` |
+| The roster | `vehicles/roster.json` |
+
+Each vehicle is the tool's blank vehicle with a new body (five faces of a box for the cube, five more for the barrel) and one `cannon` weapon whose barrel length, pivot and height match the drawn barrel:
+
+```gdscript
+# the one-off script's vehicle step (ModWorkspace calls)
+ws.new_vehicle(id, vname, "", body)
+var def := ws.vehicle_def(id).duplicate(true)
+def["render"] = {"parts": parts}   # the cube's faces, then the barrel's
+def["weapons"] = {"ammo": [999, 0], "cooldown_ticks": [cooldown, 0],
+	"slots": [{"handler": "cannon", "params": {"projectile": projectile, "barrel": bl, "pivot_ahead": half, "pivot_height": bz}}]}
+ws.set_vehicle(id, def, "Cube vehicle %s" % id)
+ws.set_roster_stock(id, stock)
+```
+
+Two tool gaps showed up:
+- No panel writes `projectile_types.json`'s `"art"` (the plain shell's sprite and its shadow), so the script wrote it directly.
+- `ModWorkspace.save()` also rewrote the untouched map and tileset, with every whole number as `4.0`. Those two files were put back by hand. `LevelData.peek_sides` and `peek_players` still read such a file.
+
+A headless four-side match on Crossroads (three computer players) ran for 3,600 ticks: the computers drove, fired, killed each other and came back from their stock, and the scores rose. In the browser the shells fly, each side's cubes show its colour, and a kill scores.
+
 ## How it was checked
 
 - `tests/pack_check.gd` (the game): the base pack is `res://packs/nettest`, standalone, with id `nettest`, and loads; the mod tool opens it; the front end starts on it, on the title screen, and shows the menu.
@@ -158,4 +192,4 @@ Return Fire is unchanged: its campaign and two-player lists both have levels.
 | Hiding a menu item with no map | engine `game/game_flow.gd` `screen_has_maps`, `_show_dialog`; `game/level_data.gd` `peek_sides` |
 | The game's repo | `alexdia25/openfire-nettest`: see [The repo](#the-repo) |
 
-**Next:** the user makes the game's content with the mod tool (its first map makes the link play a level and closes #140). Then [#141](https://github.com/alexdia25/openfire/issues/141) and [#142](https://github.com/alexdia25/openfire/issues/142).
+**Next:** the user replaces the placeholder content with their own, made with the mod tool. Then [#141](https://github.com/alexdia25/openfire/issues/141) and [#142](https://github.com/alexdia25/openfire/issues/142).
