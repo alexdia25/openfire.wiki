@@ -240,6 +240,8 @@ A `"default"` panel serves every vehicle type without its own, and bars use buil
 
 **Skill.** nettest's `ai/profiles.json` makes `easy` the default. It also slows easy down (reaction 70 ticks, aim error 14 degrees, sight 260 px) and slows normal down (35 ticks, 7 degrees, 340 px). The engine's built-in levels, which Return Fire uses, are unchanged.
 
+**No roll off the pad.** The user: "the player moves forward automatically a bit on match start". That is Return Fire's traced start handler: the ground drive's `start_roll_ticks` (default 15, document 173) forces the forward key for 15 ticks after the rise. nettest's two vehicles set `drive.params.start_roll_ticks` to 0, so they rise and stand still. The engine's default stays Return Fire's.
+
 Checked: engine `hud_panel_plain_check` (new) and all engine checks; openfire's checks, where `hud_bar_colour_check` caught a colour fallback that replaced Return Fire's ammunition colours, fixed in engine a96e558; nettest `pack_check`; the panel seen on the live link.
 
 ## How it was checked
