@@ -224,9 +224,9 @@ The plan said lockstep first and rollback only if latency proved unacceptable. T
 
 | Piece | Where |
 |---|---|
-| Up to four sides: homes, flags, targets, colours, the map editor's sides 2 and 3, the HUD and split screen for them | engine |
-| Score limit and time limit as rules, beside the flag; any combination, set per match; score and timer in the sim | engine |
-| The side-pick screen (pack data, plain default), local rows only, the match settings, results then back to it | engine |
+| Up to four sides: homes, flags, targets, colours, the map editor's sides 2 and 3, the HUD and split screen for them | engine, [#146](https://github.com/alexdia25/openfire/issues/146) |
+| Score limit and time limit as rules, beside the flag; any combination, set per match; score and timer in the sim | engine, [#147](https://github.com/alexdia25/openfire/issues/147) |
+| The side-pick screen (pack data, plain default), local rows only, the match settings, results then back to it | engine, [#148](https://github.com/alexdia25/openfire/issues/148) |
 | The game's repo, its pack (the user's content), the web export plugin, CI publishing the web build | openfire-nettest ([#140](https://github.com/alexdia25/openfire/issues/140)) |
 | The no-original-asset check on the web export | openfire-nettest + openfire's importer ([#141](https://github.com/alexdia25/openfire/issues/141)) |
 | A recorded 4-player match on the small map, with every rule and object in play, replayed on Linux, Windows and the web | openfire-nettest CI ([#142](https://github.com/alexdia25/openfire/issues/142)) |
@@ -265,4 +265,4 @@ The plan said lockstep first and rollback only if latency proved unacceptable. T
 - Engine `tests/determinism/`: the recording and replay that #142 copies.
 - Engine `docs/STARTING_A_GAME.md`: the game's repo and export.
 
-**Next: the engine pieces of S7.8 (four sides, the score and time rules, the side-pick screen), then the game's repo when the user says so.**
+**Next: the engine pieces of S7.8 (four sides [#146](https://github.com/alexdia25/openfire/issues/146), the score and time rules [#147](https://github.com/alexdia25/openfire/issues/147), the side-pick screen [#148](https://github.com/alexdia25/openfire/issues/148)), then the game's repo when the user says so.**
