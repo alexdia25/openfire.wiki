@@ -36,6 +36,8 @@
 
 - **2 to 4 players per match.** The engine's match is two-sided today (`MatchController`'s side slots, `menu_def.gd`'s `"sides"`, Swap Sides). It becomes **up to four sides**, each with its own home, flag, targets and team colour. This fulfils `PORTING_PLAN.md` section 0's 4-player goal: the plan asked for "a netcode design that isn't quietly assuming 2 participants", and this game is where that is proven.
 - **Teams come from the side-pick screen.** A side may hold one or more players. Free-for-all is one player per side; 2v2 is two sides of two. A side with no player is not in play, unless the host fills it with a computer player.
+- **Teammates share their side's home** (user, 2026-12-01, [#146](https://github.com/alexdia25/openfire/issues/146)): one pad, and teammates take turns on it. A home's vehicle stock is a host setting: one pool shared by the side, or the level's full counts for each player. A side is out when all its players are out. On a 4-home map, homes no side plays are **neutral**: their buildings are scenery, their turrets sleep, and their flag never appears.
+- **Host settings for more than two sides:** whether a flag capture wins the match or only knocks the captured side out (play goes on until one side is left), and friendly fire between teammates (off by default). A side's vehicles and home take the side's colour.
 - **Up to two players per machine.** The two players on one peer share its screen in split screen ([documents 134-141](134-worked-example-the-two-player-screen)), and each sends its own input word. A 4-player match can be four machines, two machines with two players each, or a mix.
 
 ### The side-pick screen
