@@ -242,6 +242,10 @@ A `"default"` panel serves every vehicle type without its own, and bars use buil
 
 **No roll off the pad.** The user: "the player moves forward automatically a bit on match start". That is Return Fire's traced start handler: the ground drive's `start_roll_ticks` (default 15, document 173) forces the forward key for 15 ticks after the rise. nettest's two vehicles set `drive.params.start_roll_ticks` to 0, so they rise and stand still. The engine's default stays Return Fire's.
 
+**No stutter.** The user: "the player looks very stuttery as it moves". The vehicle is drawn between ticks (TickDraw, document 157), but the camera rig moved only in whole ticks. On a 60 Hz screen, with 62.5 ticks a second, every 24th frame ran two camera ticks at once. So the view jumped double, and the smoothly drawn vehicle lurched against it. `CameraRig` now keeps its state from before its last `tick()`, and `PlayerView._apply_rig` draws between that state and the current one (`draw_centre`, `draw_tilt_deg`, `draw_eye_distance`), across the whole ticks that `tick()` covered. The rig's own numbers and the original's traced easing are unchanged. Measured headless at a fixed 60 fps while driving straight: the camera's per-frame step went from 1.38 with a 2.76 jump every 24 frames to a steady 1.42-1.45 (mean deviation 0.11 to 0.01). Engine f82401e.
+
+The user then: "easy is still too hard to avoid". nettest's easy is now reaction 110 ticks, aim error 25 degrees, sight 200 px, fires without checking its line, and searches at random. Normal is 45 ticks, 10 degrees, 300 px.
+
 Checked: engine `hud_panel_plain_check` (new) and all engine checks; openfire's checks, where `hud_bar_colour_check` caught a colour fallback that replaced Return Fire's ammunition colours, fixed in engine a96e558; nettest `pack_check`; the panel seen on the live link.
 
 ## How it was checked
