@@ -92,7 +92,7 @@ Read these before starting any stage.
 | S7.5 | Build a vehicle's body from 2D faces painted with their own art, and drive it | [#5](https://github.com/alexdia25/openfire/issues/5), [#6](https://github.com/alexdia25/openfire/issues/6) | [185](185-mod-tool-7-the-vehicle-assembler) |
 | S7.6 | Give the game sounds, soldiers, turrets, a flag, computer players and controls | [#137](https://github.com/alexdia25/openfire/issues/137), [#138](https://github.com/alexdia25/openfire/issues/138) | [186](186-mod-tool-8-sounds-and-the-world) |
 | S7.7 | Give the game its own title, menus, skin and HUD | [#139](https://github.com/alexdia25/openfire/issues/139) | [187](187-mod-tool-9-the-front-end-and-hud) |
-| S7.8 | Hand out a build that is proven free of original files and deterministic | [#140](https://github.com/alexdia25/openfire/issues/140), [#141](https://github.com/alexdia25/openfire/issues/141), [#142](https://github.com/alexdia25/openfire/issues/142) | |
+| S7.8 | Hand out a build that is proven free of original files and deterministic | [#140](https://github.com/alexdia25/openfire/issues/140), [#141](https://github.com/alexdia25/openfire/issues/141), [#142](https://github.com/alexdia25/openfire/issues/142) | [188](188-mod-tool-10-the-netplay-test-game) (design) |
 
 ### S7.1: the engine names no game ([#134](https://github.com/alexdia25/openfire/issues/134))
 
@@ -185,6 +185,8 @@ A vehicle's look is nothing but flat faces in 3D: each **face** is one sprite st
 
 ### S7.8: the game, its build and its checks ([#140](https://github.com/alexdia25/openfire/issues/140), [#141](https://github.com/alexdia25/openfire/issues/141), [#142](https://github.com/alexdia25/openfire/issues/142))
 
+> **Update ([document 188](188-mod-tool-10-the-netplay-test-game), 2026-12-01):** the choices below are made. The game is a small netplay test game, `openfire-nettest` (public): 2 to 4 players, two vehicles, two maps, flag / score / time rules, a side-pick screen. It ships **web first** (desktop later). It needs engine work first: up to four sides, the score and time rules, the side-pick screen. Netplay will be rollback from the start, with lockstep as a setting.
+
 **Build:** the game's own repo, as the engine's `docs/STARTING_A_GAME.md` describes (the engine as a submodule, the user's pack inside, the export plugin that adds the pack's files, the engine's `tests/` and `tools/` left out) ([#140](https://github.com/alexdia25/openfire/issues/140)). Which game it is (Invasive Species or a small game made for netplay testing), its name, and whether the repo is public is the user's choice when this stage starts. CI in that repo: export for Windows, Linux and the web; the no-original-asset check ([#141](https://github.com/alexdia25/openfire/issues/141): every exported file's hash, and every image's decoded pixels, against a hash list of Return Fire's pack written by openfire's importer, only the hashes committed, plus every frame's provenance); and the determinism workflow of [document 178](178-deterministic-sim-23-determinism-in-ci) on a match of the game's own map ([#142](https://github.com/alexdia25/openfire/issues/142)).
 
 **Checks:** the CI run itself: three exports reach the title screen from an empty folder, the asset check passes (and fails on a planted original file in a check of its own), and the recording agrees on every platform.
@@ -208,4 +210,4 @@ When S7.8 is done, [#143](https://github.com/alexdia25/openfire/issues/143) clos
 - Engine `docs/STARTING_A_GAME.md`: the game's repo and export.
 - Tracking: [#143](https://github.com/alexdia25/openfire/issues/143).
 
-**S7.1 is done: [document 181](181-mod-tool-3-the-engine-names-no-game). S7.2 is done: [document 182](182-mod-tool-4-drawing-art). S7.3 is done: [document 183](183-mod-tool-5-tiles-and-maps). S7.4 is done: [document 184](184-mod-tool-6-vehicles-and-weapons). S7.5 is done: [document 185](185-mod-tool-7-the-vehicle-assembler). S7.6 is done: [document 186](186-mod-tool-8-sounds-and-the-world). S7.7 is done: [document 187](187-mod-tool-9-the-front-end-and-hud). Next: S7.8, the game, its build and its checks, after the user's try-out.**
+**S7.1 is done: [document 181](181-mod-tool-3-the-engine-names-no-game). S7.2 is done: [document 182](182-mod-tool-4-drawing-art). S7.3 is done: [document 183](183-mod-tool-5-tiles-and-maps). S7.4 is done: [document 184](184-mod-tool-6-vehicles-and-weapons). S7.5 is done: [document 185](185-mod-tool-7-the-vehicle-assembler). S7.6 is done: [document 186](186-mod-tool-8-sounds-and-the-world). S7.7 is done: [document 187](187-mod-tool-9-the-front-end-and-hud). S7.8's design is agreed: [document 188](188-mod-tool-10-the-netplay-test-game). Next: S7.8's engine pieces, then the game.**

@@ -195,6 +195,7 @@ S6 is split into sub-stages, each taking one area's last floats out of the simul
 
 - The S0 check joins a CI workflow that already knows how to install Godot and the export templates (`.github/workflows/release.yml` does it for releases). It runs on **Linux and Windows runners**, plus a **web export run in a headless browser**, comparing every platform's per-tick hashes for the same recordings.
 - The float lint's allow-list is empty.
+- **Update ([document 188](188-mod-tool-10-the-netplay-test-game), 2026-12-01):** netplay is rollback from the start, with lockstep as a rollback window of 0; the host sets the input delay and the window per match. The test game is `openfire-nettest`, web first.
 - Then, with S7 done, Phase 5 starts: the transport interface ([section 2.5.4](https://github.com/alexdia25/openfire/blob/main/docs/PORTING_PLAN.md)), lockstep with input delay, and the pack id + version in the handshake ([#16](https://github.com/alexdia25/openfire/issues/16)). The per-tick hash also becomes netplay's desync detector: peers swap hashes every few ticks and stop at the first mismatch.
 
 ### S7. A test game with no copyrighted assets, made with the modding tools
