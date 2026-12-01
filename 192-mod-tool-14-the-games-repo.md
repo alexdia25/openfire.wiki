@@ -105,7 +105,8 @@ The "Web" preset excludes `tests/*`, `tools/*` and the engine's `tests/*` and `t
           KEY: ${{ secrets.ENGINE_DEPLOY_KEY }}
         run: |
           ...
-          git -c url."git@github.com:alexdia25/openfire-engine.git".insteadOf=https://github.com/alexdia25/openfire-engine.git               -c core.sshCommand="ssh -i ~/.ssh/engine_key -o IdentitiesOnly=yes" submodule update --init --depth 1
+          git -c url."git@github.com:alexdia25/openfire-engine.git".insteadOf=https://github.com/alexdia25/openfire-engine.git \
+              -c core.sshCommand="ssh -i ~/.ssh/engine_key -o IdentitiesOnly=yes" submodule update --init --depth 1
           rm -f ~/.ssh/engine_key
 ```
 
