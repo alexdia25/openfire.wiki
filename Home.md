@@ -506,3 +506,4 @@ flowchart TB
 189. [mod tool 11: up to four sides (S7.8, #146)](189-mod-tool-11-up-to-four-sides)
 190. [mod tool 12: score and time limits (S7.8, #147)](190-mod-tool-12-score-and-time-limits)
 191. [mod tool 13: the side-pick screen (S7.8, #148)](191-mod-tool-13-the-side-pick-screen)
+192. [mod tool 14: the game's repo, openfire-nettest (S7.8, #140)](192-mod-tool-14-the-games-repo)
