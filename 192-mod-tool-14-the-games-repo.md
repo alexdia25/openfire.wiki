@@ -24,6 +24,7 @@
 8. **A fix to the side-pick screen:** in the plain skin, the screen's rebuild cleared its own title. It now rebuilds in a box of its own.
 
 9. **Placeholder content, at the user's request** (see [Placeholder map and vehicles](#placeholder-map-and-vehicles)): one four-side map and two cube vehicles, so the link plays a match. They are flat-colour stand-ins for the user's own.
+10. **The old placeholder HUD text is removed** from the engine (the user, 2026-12-01): see [The old HUD text is gone](#the-old-hud-text-is-gone).
 
 **Done:** the web build on the link plays a four-side match, which meets #140's web done-condition. Windows and Linux builds come later. [#141](https://github.com/alexdia25/openfire/issues/141) (no original asset in the build) and [#142](https://github.com/alexdia25/openfire/issues/142) (the recorded 4-player match in CI) come after it.
 
@@ -170,6 +171,39 @@ Two tool gaps showed up:
 - `ModWorkspace.save()` also rewrote the untouched map and tileset, with every whole number as `4.0`. Those two files were put back by hand. `LevelData.peek_sides` and `peek_players` still read such a file.
 
 A headless four-side match on Crossroads (three computer players) ran for 3,600 ticks: the computers drove, fired, killed each other and came back from their stock, and the scores rose. In the browser the shells fly, each side's cubes show its colour, and a kill scores.
+
+## The old HUD text is gone
+
+The user, after playing the placeholder match: "the old hud that has a bunch of controls etc can probably be removed in general". So the engine's `PlaceholderHud` no longer draws the port's placeholder text. That was:
+- the vehicle and its hit points (with "DOCK READY");
+- the objective (which spoke of the flag even with the flag rule off);
+- "vehicles left (placeholder display)";
+- the key help;
+- the frame rate.
+
+What stays:
+
+| Part | Shows |
+|---|---|
+| The traced panel | `hud/panels.json`: the vehicle, its fuel and ammunition |
+| The view fade, the vehicle-choice screen, the loss skull | as before |
+| The score line | only when a score or time rule is on |
+| The win ribbon, the end banner, the results | at the end |
+
+A game shows its vehicle and stock through its panel, and its keys on the Controls screen.
+
+```gdscript
+# addons/openfire_engine/game/placeholder_hud.gd: the per-frame update is the score line and the fade
+func _process(_delta: float) -> void:
+	if _score != null:
+		_score.text = score_line(mc)
+	if _fade == null:
+		return
+	_fade.color.a = 1.0 - ps.view_fade
+	...
+```
+
+The wording keys for the objective and the key help left `DEFAULT_STRINGS`. Return Fire's own wording for them (openfire `tools/data/ui_strings.json`) was deleted. An already imported pack's `ui/strings.json` may still hold those keys; nothing reads them. Both repos' HUD checks now check that a match shows no text until it ends, apart from the score line.
 
 ## How it was checked
 
