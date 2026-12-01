@@ -505,3 +505,4 @@ flowchart TB
 188. [mod tool 10: the netplay test game, openfire-nettest (S7.8 design)](188-mod-tool-10-the-netplay-test-game)
 189. [mod tool 11: up to four sides (S7.8, #146)](189-mod-tool-11-up-to-four-sides)
 190. [mod tool 12: score and time limits (S7.8, #147)](190-mod-tool-12-score-and-time-limits)
+191. [mod tool 13: the side-pick screen (S7.8, #148)](191-mod-tool-13-the-side-pick-screen)
