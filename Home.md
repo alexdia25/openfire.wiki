@@ -503,3 +503,4 @@ flowchart TB
 186. [mod tool 8: sounds and the world (S7.6)](186-mod-tool-8-sounds-and-the-world)
 187. [mod tool 9: the front end and HUD (S7.7)](187-mod-tool-9-the-front-end-and-hud)
 188. [mod tool 10: the netplay test game, openfire-nettest (S7.8 design)](188-mod-tool-10-the-netplay-test-game)
+189. [mod tool 11: up to four sides (S7.8, #146)](189-mod-tool-11-up-to-four-sides)

@@ -227,7 +227,7 @@ The plan said lockstep first and rollback only if latency proved unacceptable. T
 
 | Piece | Where |
 |---|---|
-| Up to four sides: homes, flags, targets, colours, the map editor's sides 2 and 3, the HUD and split screen for them; computer players on any side | engine, [#146](https://github.com/alexdia25/openfire/issues/146) (absorbs [#40](https://github.com/alexdia25/openfire/issues/40); delivers [#132](https://github.com/alexdia25/openfire/issues/132)) |
+| Up to four sides: homes, flags, targets, colours, the map editor's sides 2 and 3, the HUD and split screen for them; computer players on any side | engine, [#146](https://github.com/alexdia25/openfire/issues/146), done: [document 189](189-mod-tool-11-up-to-four-sides) (absorbs [#40](https://github.com/alexdia25/openfire/issues/40); delivers [#132](https://github.com/alexdia25/openfire/issues/132)) |
 | Score limit and time limit as rules, beside the flag; any combination, set per match; score and timer in the sim | engine, [#147](https://github.com/alexdia25/openfire/issues/147) |
 | The side-pick screen (pack data, plain default), local rows only, the match settings, each side's colour; results then back to it | engine, [#148](https://github.com/alexdia25/openfire/issues/148) (absorbs [#14](https://github.com/alexdia25/openfire/issues/14)) |
 | The game's repo, its pack (the user's content), the web export plugin, CI publishing the web build | openfire-nettest ([#140](https://github.com/alexdia25/openfire/issues/140)) |
