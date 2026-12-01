@@ -205,6 +205,43 @@ func _process(_delta: float) -> void:
 
 The wording keys for the objective and the key help left `DEFAULT_STRINGS`. Return Fire's own wording for them (openfire `tools/data/ui_strings.json`) was deleted. An already imported pack's `ui/strings.json` may still hold those keys; nothing reads them. Both repos' HUD checks now check that a match shows no text until it ends, apart from the score line.
 
+## A plain vehicle panel and fairer computers
+
+The user, next: "make a simple vehicle panel showing hp, stock, fuel, ammo", then "also the AI is way too good by default" and "the AI only goes after me if I'm alive".
+
+**The panel.** The traced panel was a picture with bars drawn over it, and it had no hit points or stock. The engine's `HudPanel` now treats every part of a panel record as optional, and a record may add:
+
+| Key | What it draws |
+|---|---|
+| `background` | a plain `[r, g, b, a]` rectangle of the panel's size, when there is no `sprite_id` picture |
+| `hp` | a hit-point bar (fuel's colours and steps, from `hp_rgb` or `fuel_rgb`) |
+| `stock` | `{pos, size, text}`: the vehicles of this type left, `{stock}` in the text |
+| `labels` | `[{text, pos, size, rgb}]`: the pack's own words |
+
+A `"default"` panel serves every vehicle type without its own, and bars use built-in colours when the pack has no colour tables. nettest's `hud/panels.json` is one default panel: HP, FUEL and AMMO bars and "Vehicles left: N". Ammunition went from 999 to 40 (Light) and 15 (Heavy), so the AMMO bar moves.
+
+```gdscript
+# addons/openfire_engine/game/hud_panel.gd: the hit-point bar's value
+	if int(b["slot"]) == -2:
+		return clampf(v.hp_fx / float(v.max_hp_fx), 0.0, 1.0) if v.max_hp_fx > 0 else 0.0
+```
+
+**Which foe a computer fights.** `AIStrategy._foe` took the player whose pad was nearest its own pad, for the whole match. With four pads, a computer could keep picking the one person and withdraw whenever that person was down. It now picks the nearest other side's player whose vehicle is out in the field. If nobody is out, it takes the nearest pad. Teammates and knocked-out sides are never foes. With the person idle in the hangar, the three computers now kill each other.
+
+```gdscript
+# addons/openfire_engine/game/ai/ai_strategy.gd
+	for s in mc.slots:
+		if s == ps or s.side == ps.side or mc.sides_out.has(s.side):
+			continue
+		...
+		if AIBrain._is_up(s):
+			var d := from.distance_to(s.vehicle.position)
+```
+
+**Skill.** nettest's `ai/profiles.json` makes `easy` the default. It also slows easy down (reaction 70 ticks, aim error 14 degrees, sight 260 px) and slows normal down (35 ticks, 7 degrees, 340 px). The engine's built-in levels, which Return Fire uses, are unchanged.
+
+Checked: engine `hud_panel_plain_check` (new) and all engine checks; openfire's checks, where `hud_bar_colour_check` caught a colour fallback that replaced Return Fire's ammunition colours, fixed in engine a96e558; nettest `pack_check`; the panel seen on the live link.
+
 ## How it was checked
 
 - `tests/pack_check.gd` (the game): the base pack is `res://packs/nettest`, standalone, with id `nettest`, and loads; the mod tool opens it; the front end starts on it, on the title screen, and shows the menu.
