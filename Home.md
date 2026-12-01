@@ -507,3 +507,4 @@ flowchart TB
 190. [mod tool 12: score and time limits (S7.8, #147)](190-mod-tool-12-score-and-time-limits)
 191. [mod tool 13: the side-pick screen (S7.8, #148)](191-mod-tool-13-the-side-pick-screen)
 192. [mod tool 14: the game's repo, openfire-nettest (S7.8, #140)](192-mod-tool-14-the-games-repo)
+193. [mod tool 15: proving the build holds no original asset (S7.8, #141)](193-mod-tool-15-no-original-asset-in-the-build)

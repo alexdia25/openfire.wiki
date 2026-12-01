@@ -269,4 +269,4 @@ Checked: engine `hud_panel_plain_check` (new) and all engine checks; openfire's 
 | Hiding a menu item with no map | engine `game/game_flow.gd` `screen_has_maps`, `_show_dialog`; `game/level_data.gd` `peek_sides` |
 | The game's repo | `alexdia25/openfire-nettest`: see [The repo](#the-repo) |
 
-**Next:** the user replaces the placeholder content with their own, made with the mod tool. Then [#141](https://github.com/alexdia25/openfire/issues/141) and [#142](https://github.com/alexdia25/openfire/issues/142).
+**Next:** the user replaces the placeholder content with their own, made with the mod tool. [#141](https://github.com/alexdia25/openfire/issues/141) is done ([document 193](193-mod-tool-15-no-original-asset-in-the-build)); then [#142](https://github.com/alexdia25/openfire/issues/142).
