@@ -509,3 +509,4 @@ flowchart TB
 192. [mod tool 14: the game's repo, openfire-nettest (S7.8, #140)](192-mod-tool-14-the-games-repo)
 193. [mod tool 15: proving the build holds no original asset (S7.8, #141)](193-mod-tool-15-no-original-asset-in-the-build)
 194. [mod tool 16: the game's recorded match on Linux, Windows and the web (S7.8, #142)](194-mod-tool-16-the-games-recorded-match)
+195. [netplay 1: the plan, rollback on the deterministic sim (Phase 5, #43)](195-netplay-1-the-plan)
