@@ -118,4 +118,4 @@ Every stage keeps what is there green: the engine's determinism workflow and the
 - **The disconnect policy's default** (N7): the options are the host's setting; which one the game starts with is the user's.
 - **The try-outs** (N3 between two of the user's machines, N8 over the internet).
 
-**Next:** N1, save and restore.
+**Next:** N1, save and restore ([document 196](196-netplay-2-save-and-restore)).
