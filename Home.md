@@ -511,3 +511,4 @@ flowchart TB
 194. [mod tool 16: the game's recorded match on Linux, Windows and the web (S7.8, #142)](194-mod-tool-16-the-games-recorded-match)
 195. [netplay 1: the plan, rollback on the deterministic sim (Phase 5, #43)](195-netplay-1-the-plan)
 196. [netplay 2: save and restore of the match; the tile collapse moves into the sim (N1, #149)](196-netplay-2-save-and-restore)
+197. [netplay 3: the rollback session with no network; peers over a fake network agree on every tick; costs in a browser (N2, #150)](197-netplay-3-the-rollback-session)

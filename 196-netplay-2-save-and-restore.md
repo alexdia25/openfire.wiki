@@ -256,4 +256,4 @@ The key holds the n-th time in that tick, so two identical explosions on one tic
 | The views after a restore | `game/terrain_view_3d.gd` (`_on_restored`, `_live_objects`, `_fresh`), `game/presented_events.gd`, `game/sound_manager.gd` (`events`) |
 | The checks | engine `tests/snapshot_check.gd`, `restore_view_check.gd`, `tile_collapse_check.gd`; openfire-nettest `tests/rollback_check.gd` |
 
-**Next:** N2, [#150](https://github.com/alexdia25/openfire/issues/150): the rollback session (`NetSession`, `NetControls`), peers joined by a fake transport that delays, reorders and drops, the snapshot cost measured on the web, and a rollback replay in the game's CI.
+**Next:** N2, [#150](https://github.com/alexdia25/openfire/issues/150): the rollback session (`NetSession`, `NetControls`), peers joined by a fake transport that delays, reorders and drops, the snapshot cost measured on the web, and a rollback replay in the game's CI. Done in [document 197](197-netplay-3-the-rollback-session).
