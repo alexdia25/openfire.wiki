@@ -182,4 +182,4 @@ The step runs before `upload-pages-artifact`, so a build with a match is never p
 | The list and its check | openfire `packs/registry/original_pc_prints.json`, `tools/tests/asset_prints_list_check.gd` |
 | The game's step | openfire-nettest `tools/check_assets.sh`, `.github/workflows/web.yml`, `tools/web_export.sh` (`.gdignore`) |
 
-**Next:** [#142](https://github.com/alexdia25/openfire/issues/142), a recorded four-player match in CI, then netplay.
+**Next:** [#142](https://github.com/alexdia25/openfire/issues/142), the recorded four-player match in CI ([document 194](194-mod-tool-16-the-games-recorded-match)), then netplay.
