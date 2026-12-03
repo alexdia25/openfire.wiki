@@ -205,4 +205,4 @@ What it means:
 | The transport and the fake network | `game/net/net_transport.gd` (`NetTransport`), `game/net/loopback_net.gd` (`LoopbackNet`) |
 | The checks | engine `tests/net_session_check.gd`; openfire-nettest `tests/recorded_match/session_replay.gd`, `tests/match_check.gd` (`--session`), `tests/recorded_match/match_web.gd`; the engine's `tools/ci/web_replay.mjs` takes extra `name=file` pairs |
 
-**Next:** N3, [#151](https://github.com/alexdia25/openfire/issues/151): the transport for real, WebRTC data channels first, with link codes; two browser pages play a match over it in CI.
+**Next:** N3, [#151](https://github.com/alexdia25/openfire/issues/151), [document 198](198-netplay-4-webrtc-and-link-codes): the transport for real, WebRTC data channels with link codes; two browser pages play a match over it in CI.

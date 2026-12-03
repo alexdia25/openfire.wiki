@@ -512,3 +512,4 @@ flowchart TB
 195. [netplay 1: the plan, rollback on the deterministic sim (Phase 5, #43)](195-netplay-1-the-plan)
 196. [netplay 2: save and restore of the match; the tile collapse moves into the sim (N1, #149)](196-netplay-2-save-and-restore)
 197. [netplay 3: the rollback session with no network; peers over a fake network agree on every tick; costs in a browser (N2, #150)](197-netplay-3-the-rollback-session)
+198. [netplay 4: WebRTC and link codes; two machines link by pasted codes, no server; the Link play menu; two browser pages agree in CI (N3, #151)](198-netplay-4-webrtc-and-link-codes)
