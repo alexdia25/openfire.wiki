@@ -514,3 +514,4 @@ flowchart TB
 197. [netplay 3: the rollback session with no network; peers over a fake network agree on every tick; costs in a browser (N2, #150)](197-netplay-3-the-rollback-session)
 198. [netplay 4: WebRTC and link codes; two machines link by pasted codes, no server; the Link play menu; two browser pages agree in CI (N3, #151)](198-netplay-4-webrtc-and-link-codes)
 199. [netplay 5: the handshake; same build and gameplay data or a refusal with the reason; art-only mods still play; a countdown starts every machine on the same tick (N4, #152, #16)](199-netplay-5-the-handshake)
+200. [netplay 6: the room; the side-pick screen shared by every linked machine, each moving its own people's rows, the host's picks and netplay settings seen by all, Start once every machine is ready (N5, #153)](200-netplay-6-the-room)

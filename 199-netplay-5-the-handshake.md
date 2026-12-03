@@ -26,8 +26,6 @@
 
 ## The handshake
 
-<details><summary>Mermaid source</summary>
-
 ![Both machines send hello with their identity; a different build or gameplay data is refused both ways with the reason; otherwise the host pings the joiner five times and keeps the shortest round trip and the clock offset; Start becomes possible; the host sends start with the match setup and the netplay settings; both load the level and hold it at tick 0; the joiner sends ready with its match hash; the host compares it with its own and refuses a different one as setup; when all are ready the host sends go with a moment three seconds ahead in the joiner's clock; both show the countdown and start their sessions when their own clock reaches it](images/199-handshake.svg)
 
 <details><summary>Mermaid source</summary>
@@ -57,8 +55,6 @@ sequenceDiagram
     Note over H,J: countdown 3, 2, 1, then both sessions start
   end
 ```
-
-</details>
 
 </details>
 
@@ -271,4 +267,4 @@ The engine's `docs/STARTING_A_GAME.md` (step 5) now tells a new game to do the s
 | Build id | openfire-nettest `addons/nettest_export/plugin.gd`; the engine's `docs/STARTING_A_GAME.md` step 5 |
 | The checks | engine `tests/net_handshake_check.gd`, `tests/net_link_check.gd`, `tools/ci/web_pair.mjs`; openfire-nettest `tests/recorded_match/net_pair.gd` |
 
-**Next:** N5, [#153](https://github.com/alexdia25/openfire/issues/153): the room. The side-pick screen gets remote rows (each machine's people, the host's computers) and the host's settings, which every machine sees as they change; Next when every machine is ready.
+**Next:** N5, [#153](https://github.com/alexdia25/openfire/issues/153), [document 200](200-netplay-6-the-room): the room. The side-pick screen gets remote rows (each machine's people, the host's computers) and the host's settings, which every machine sees as they change; Next when every machine is ready.
