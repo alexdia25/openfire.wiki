@@ -341,4 +341,4 @@ Each page types two of the recording's four players, its words by tick taken fro
 | The match's side | `game/match_setup.gd` (`peer` per row, `match_seed`, `me`, `owners`, `to_dict`/`from_dict`), `game/match_controller.gd` (`remote_players`), `game/terrain_view_3d.gd` (`net_transport`, `net_session`) |
 | The checks | engine `tests/net_link_check.gd`, `tools/ci/web_pair.mjs`; openfire-nettest `tests/recorded_match/net_pair.gd`, `match_web.gd`, `.github/workflows/web.yml` |
 
-**Next:** N4, [#152](https://github.com/alexdia25/openfire/issues/152): the handshake. Both sides check they run the same build and pack, then share the seed, the setup and the settings, and a countdown starts every peer on the same tick.
+**Next:** N4, [#152](https://github.com/alexdia25/openfire/issues/152), [document 199](199-netplay-5-the-handshake): the handshake. Both sides check they run the same build and pack, then share the seed, the setup and the settings, and a countdown starts every peer on the same tick.
