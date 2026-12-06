@@ -300,4 +300,4 @@ Two smaller fixes came with it: `MatchSetup.from_dict` turns only JSON's floats 
 | Settings | `game/match_setup.gd` (`net_settings["on_disconnect"]`, `ON_DISCONNECT`) |
 | The checks | engine `tests/net_room_check.gd`, `tools/ci/web_pair.mjs`; openfire-nettest `tests/recorded_match/net_pair.gd` |
 
-**Next:** N6, [#154](https://github.com/alexdia25/openfire/issues/154): signalling and room codes. A small server passes the link offers along, so players type a short room code instead of pasting long ones, and more than two machines can meet. The user chooses where it runs.
+**Next:** N6, [#154](https://github.com/alexdia25/openfire/issues/154), [document 201](201-netplay-7-room-codes): signalling and room codes. A small server passes the link offers along, so players type a short room code instead of pasting long ones, and more than two machines can meet. The user chooses where it runs.
