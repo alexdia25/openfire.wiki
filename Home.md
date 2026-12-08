@@ -516,3 +516,4 @@ flowchart TB
 199. [netplay 5: the handshake; same build and gameplay data or a refusal with the reason; art-only mods still play; a countdown starts every machine on the same tick (N4, #152, #16)](199-netplay-5-the-handshake)
 200. [netplay 6: the room; the side-pick screen shared by every linked machine, each moving its own people's rows, the host's picks and netplay settings seen by all, Start once every machine is ready (N5, #153)](200-netplay-6-the-room)
 201. [netplay 7: room codes; a room server (Cloudflare Worker, or Node) passes link codes so players type a five-letter code; every machine links to every other (N6, #154)](201-netplay-7-room-codes)
+202. [the camera at the map's edge; the camera stops where the view's own edges reach the world's edge, so a home near the bottom edge stays on screen (user's netplay try-out, blue)](202-the-camera-at-the-map-edge)
