@@ -115,7 +115,7 @@ Every stage keeps what is there green: the engine's determinism workflow and the
 
 - **Where the signalling server runs** (N6): a free host is preferred; the candidates in [document 188](188-mod-tool-10-the-netplay-test-game) are unverified.
 - **The default input delay and window** for the game's pack, after N2's measurements and N8's try-out.
-- **The disconnect policy's default** (N7): the options are the host's setting; which one the game starts with is the user's.
+- **The disconnect policy's default** (N7): the options are the host's setting; which one the game starts with is the user's. Chosen 2026-12-26: a computer takes over.
 - **The try-outs** (N3 between two of the user's machines, N8 over the internet).
 
 **Next:** N1, save and restore ([document 196](196-netplay-2-save-and-restore)).

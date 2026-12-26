@@ -202,7 +202,7 @@ Session packets (now version 2) carry the sender's clock, the newest stamp it go
 - **A reloaded page cannot come back into its match.** It would need the match's state sent to it and proof that it is the same machine. To the others it is a machine that went away.
 - **A machine whose own connection to the room server broke as well** (a change of Wi-Fi network, say) cannot make a new link. It can only come back if the old link heals.
 - **Two groups cut off from each other** each go on by themselves, since neither can know the other still plays. With two machines, both players end up against computers.
-- **The policy the game starts with** is the user's choice: `computer` for now.
+- **The policy the game starts with** is `computer`: the user's choice (2026-12-26).
 
 ## Where the code is (today)
 
