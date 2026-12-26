@@ -229,12 +229,12 @@ The Link play screen's two new pages (`host_room_pressed`, `join_room_pressed`) 
 
 ## Seen, not explained
 
-- **Under `wrangler dev`, the Worker's own close of a hibernating WebSocket never reached the machine**, from either Node's built-in WebSocket or the `ws` package. The server's close went to CLOSING and stopped there. Closes the Worker makes on a socket it never hibernated (the refusals) do arrive. So a machine closes its own connection when told `closed`, and the server test checks the server's close only on the Node server. Whether deployed Cloudflare behaves the same is not yet known.
+- **Under `wrangler dev`, the Worker's own close of a hibernating WebSocket never reached the machine**, from either Node's built-in WebSocket or the `ws` package. The server's close went to CLOSING and stopped there. Closes the Worker makes on a socket it never hibernated (the refusals) do arrive. So a machine closes its own connection when told `closed`, and the server test checks the server's close only on the Node server. Deployed on Cloudflare it does arrive, but late: about 12 s after the `closed` message in three tries out of three (2026-12-26), where the Worker asks for it after 2 s.
 - **The browser pane's `type` action does not reach a Godot text box on the web**, but single key presses do. This is a quirk of the tool, not of the game, and it is why N5's hand test could not paste a link code (document 200). Typing a room code works.
 
 ## Not done here
 
-- **The server is not deployed yet.** Deploying needs the user's Cloudflare account: `npx wrangler login`, then `npx wrangler deploy` in `server/`, then the `wss://` address goes into `project.godot` (`server/README.md`). Until then the published build has no room server, and Link play offers link codes only.
+- **The server is deployed** (2026-12-26) at `wss://openfire-rooms.alexdiakovsky.workers.dev`, on the user's Cloudflare account, and `server/test/server_test.mjs` passes against it. The address is in openfire-nettest's `project.godot` (`0bcfce0`), so the published build's room buttons work without `?server=`. Tried on the published page the same day: two tabs met by room code and started a match, red against blue. The recorded pair test in CI reads only the page's own `?server=`, never the project setting (`net_pair.gd`, `55e3eee`), so CI does not lean on the live server. For the first minutes after the first deploy, some requests got Cloudflare's `error code: 1042` while the new address spread; it then went away by itself. To put a change live: `npx wrangler deploy` in `server/` (`server/README.md`).
 - **No TURN relay.** Two machines whose routers both refuse direct links still cannot link. Signalling does not change that.
 - **No limits on abuse.** Anyone can open rooms. Cloudflare's daily request cap is the only limit.
 - **Desktop builds still lack WebRTC**, so room codes are web-only, like link codes.
