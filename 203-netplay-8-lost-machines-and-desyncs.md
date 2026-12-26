@@ -120,7 +120,7 @@ for p in _have[me]:
 - **The host goes.** The arbiter is the lowest machine not away, so the next one takes over, with no election.
 - **The arbiter goes while asking.** The next one asks again. A machine that already has the first decision answers with that decision, and every decision is passed on until each machine left has acknowledged it.
 - **Only the link between two joiners breaks.** Both still reach the host. Each reports the other (`match_lost`); the one reported first goes and is told so. Without this both would wait for ever.
-- **A machine that slept.** A paused browser tab runs no frames, so on waking it might think everyone *else* went away. `NetWatch` counts a frame as 100 ms at most, so it doesn't. If the others gave it up meanwhile, it learns that and stops: "The others went on without you."
+- **A machine that slept.** A paused browser tab runs no frames, so on waking it might think everyone *else* went away. `NetWatch` counts a frame as one second at most, less than the 3 seconds of quiet that mean "away", so it doesn't. (The first version said 100 ms. A browser drawing two frames a second then counted the 15 seconds down in over a minute.) If the others gave it up meanwhile, it learns that and stops: "The others went on without you."
 - **A player who leaves on purpose** (Escape, or Back) says `match_leave`, and nobody waits.
 
 ## The three policies
@@ -160,6 +160,10 @@ A browser keeps trying a broken link for a while by itself. After 2 seconds, and
 
 The handshake forgets a machine whose link broke, so the new link starts with hello again: whoever opens it must show the same build and gameplay data. The room (`NetRoom.in_match`) keeps a lost machine's rows while a match runs, and clears out the ones still missing when everyone returns for a rematch.
 
+## The room screen scrolls
+
+The new "Wait for it" row pushed Start to the bottom edge of an 850-pixel window, and off a smaller one. The rows of the side-pick screen now scroll when the window is too low for them, and the status line, Back and Start stay below them in sight (`SidePickScreen._fit`).
+
 ## Desync reports
 
 The sessions already compared hashes (document 197). Now a difference halts every machine. They send each other their part, and each writes `user://net_reports/desync_<seed>_machine<n>_tick<t>.json`. On the web, where that folder is out of the player's reach, a "Save the report" button downloads it.
@@ -186,11 +190,12 @@ Session packets (now version 2) carry the sender's clock, the newest stamp it go
 
 | Check | What it proves |
 |---|---|
-| engine `net_watch_check`, ten cases, two to four machines over `LoopbackNet` with late, lost and doubled packets | Cut and mended in time: nothing handed over. Each policy after a cut for good. The host going. A second machine (the host) going while the first is being settled. Only the link between two joiners breaking. A machine asleep past the limit. A player leaving. Where the match goes on, the machines left agree on every hash to tick 500, and in four of the cases the match is played again offline from its words and hand-overs with the same hashes |
+| engine `net_watch_check`, ten cases, two to four machines over `LoopbackNet` with late, lost and doubled packets | Cut and mended in time: nothing handed over. Each policy after a cut for good. The host going. A second machine (the host) going while the first is being settled. Only the link between two joiners breaking. A machine asleep past the limit, and one whose frame comes 20 seconds late. A player leaving. Where the match goes on, the machines left agree on every hash to tick 500, and in four of the cases the match is played again offline from its words and hand-overs with the same hashes |
 | the same check, the forced desync | One machine's stock is changed behind its back: all three stop, the reports name the tick and `slots` / `vehicle_stock`, and the match replayed from the saved file has the host's hash and not the changed machine's |
 | engine `net_link_check`, two real level scenes | While the link is down each says who it waits for; then why it stopped, with a Back button that works |
-| engine `net_room_check` | A link lost during a match keeps the rows; one lost in the room takes them out; linked again, the machine says hello and joins again |
+| engine `net_room_check` | In a 900 by 480 window the rows scroll and Start is in sight. A link lost during a match keeps the rows; one lost in the room takes them out; linked again, the machine says hello and joins again |
 | two browser pages through the local room server, link closed at tick 200 | They link again and both still play 600 identical ticks. nettest's CI now does this too, against the recording |
+| by hand, the whole game in two frames of one page, the local room server | Room code, sides, Ready, Start; machine 2 is closed 8 seconds in. Machine 1 counts down, then its log says `machine 2 is gone: its players (2) go on from tick 498 as computer on machine 1`. The match goes on, and the computer now playing blue destroys the idle red vehicle |
 
 ## Not done here
 
